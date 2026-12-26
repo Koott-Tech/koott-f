@@ -20,6 +20,7 @@ import LoadError from '@/components/finance/LoadError';
 import { loadAllPages } from '@/lib/loadAllPages';
 import { sessionTypeText } from '@/lib/sessionTypeText';
 import { signedRupees } from '@/lib/signedRupees';
+import { notDivided } from '@/lib/payouts';
 import { personName } from '@/components/admin/bookings/forms/formUtils';
 import ForecastTargetCard from '@/components/finance/ForecastTargetCard';
 import {
@@ -622,7 +623,7 @@ export default function FinanceDashboard() {
         </section>
 
         {/* Row 2: Revenue, Profit, Doctor Wallet */}
-        <section aria-label="Revenue" className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-3">
+        <section aria-label="Revenue" className={`grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 ${notDivided(stats) ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
           <StatCard label="Total revenue" value={`₹${Math.round(stats.total_revenue || 0).toLocaleString('en-IN')}`} />
           <StatCard
             label="Net profit"
@@ -630,6 +631,13 @@ export default function FinanceDashboard() {
             valueClassName={(stats.net_profit || 0) < 0 ? 'text-text-destructive' : 'text-accent-700'}
           />
           <StatCard label="Therapist total wallet" value={`₹${Math.round(stats.total_doctor_wallet || 0).toLocaleString('en-IN')}`} />
+          {notDivided(stats) && (
+            <StatCard
+              label="Not yet divided"
+              value={notDivided(stats).amount == null ? '—' : `₹${Math.round(notDivided(stats).amount).toLocaleString('en-IN')}`}
+              hint={`${notDivided(stats).words} · not in net profit`}
+            />
+          )}
         </section>
 
         {/* Target & forecast for the months the filter covers (default: this month) */}

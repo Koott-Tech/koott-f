@@ -35,6 +35,7 @@ import {
   createDefaultPayoutReceiptData,
   generatePayoutReceiptPDF,
 } from '@/lib/payoutReceipt';
+import { waitingInWords } from '@/lib/payouts';
 import {
   salaryEmployeeKey,
   salaryEmployeeList,
@@ -364,7 +365,8 @@ export default function ReceiptsPage() {
         autoRows = buildReceiptRowsFromProfile(profile, 'payoutReceipt');
         autoRows = capPayoutReceiptRows(autoRows, payoutPendingCap);
         if (autoRows.length === 0) {
-          alert('No unpaid sessions found for this doctor in the selected receipt month.');
+          const waiting = profile?.summary?.waiting_sessions;
+          alert(waiting > 0 ? `${waitingInWords(waiting)}.` : 'No unpaid sessions found for this doctor in the selected receipt month.');
         }
       } catch (e) {
         if (autofillSeq.current !== seq) return;

@@ -1,6 +1,6 @@
 /** @jest-environment node */
-import { canMarkPaid, markPaidBody, markPaidRefusal, payoutPeriod, payoutQuery, payoutTotals, sessionsToPay, receiptFigures, receiptMatches, amountsProblem, paise, commissionEdit, noClearAnswer, savedDiffers } from '@/lib/payouts';
-import { payoutReceiptTotals } from '@/lib/payoutReceipt';
+import { canMarkPaid, markPaidBody, markPaidRefusal, payoutPeriod, payoutQuery, payoutTotals, sessionsToPay, receiptFigures, receiptMatches, amountsProblem, paise, commissionEdit, noClearAnswer, savedDiffers, amountBoxes, sessionShares, shownTotals, typeAmount, waitingInWords, waitsForRate, notDivided, knownSum } from '@/lib/payouts';
+import { buildReceiptRowsFromProfile, payoutReceiptTotals } from '@/lib/payoutReceipt';
 
 const range = (from, to) => ({ from: new Date(`${from}T00:00:00+05:30`), to: new Date(`${to}T23:59:59+05:30`) });
 const NOW = new Date('2026-12-20T06:00:00Z');
@@ -164,4 +164,111 @@ test('it may have worked all the same: no answer, a gateway, an answer nobody ca
   [{ status: 0 }, { status: 408 }, { status: 502 }, { status: 504, body: { message: 'Endpoint request timed out' } }, { status: 200, code: 'invalid_json' }]
     .forEach((e) => expect(noClearAnswer(e)).toBe(true));
   [{ status: 500, body: { success: false } }, { status: 409 }, { status: 400, body: { success: false } }].forEach((e) => expect(noClearAnswer(e)).toBe(false));
+});
+
+describe('a session that waits for a rate (story 5.8)', () => {
+  // As koott-b sends them: the shares are null, which is "not known".
+  const waits = { session_id: 'w', session_amount: 2000, doctor_wallet: null, company_commission: null, status: 'completed', payout_status: 'not_due', waits_for_rate: true, wait_reason: 'no rate entered' };
+  const later = { ...waits, session_id: 'l', status: 'booked', waits_for_rate: false }; // still to be held, and no rate either
+  const due = { session_id: 'd', session_amount: 1000, doctor_wallet: 600, company_commission: 400, status: 'completed', payout_status: 'pending' }; // an older koott-b: no new field
+  const NO_RATE = { problem: 'No rate is entered for this session, so its payout waits. Enter the rate, or type the therapist\'s amount. Nothing was saved.' };
+
+  test('a missing field means that nothing waits', () => {
+    expect([waits, later, due, { ...due, wait_reason: null, waits_for_rate: false }, null].map(waitsForRate)).toEqual([true, true, false, false, false]);
+    expect(waitingInWords(1)).toBe('1 session waits: no rate entered');
+    expect(waitingInWords(2)).toBe('2 sessions wait: no rate entered');
+  });
+
+  test('its shares are unknown, under the names of both pages; a real ₹0 stays ₹0', () => {
+    expect(sessionShares(waits)).toEqual({ therapist: null, company: null });
+    expect(sessionShares({ wait_reason: 'no rate entered', doctor_amount: 0, company_amount: 0 })).toEqual({ therapist: null, company: null });
+    expect(sessionShares({ doctor_amount: 0, company_amount: 500 })).toEqual({ therapist: 0, company: 500 });
+  });
+
+  test('totals: only what is known is added; unknown when nothing is; ₹0 when there is no row', () => {
+    expect(shownTotals([due, waits, due, later])).toEqual({ amount: 6000, doctor: 1200, company: 800 });
+    expect(shownTotals([waits, later])).toEqual({ amount: 4000, doctor: null, company: null });
+    expect(shownTotals([{ ...due, doctor_wallet: 0, company_commission: 0 }, waits])).toEqual({ amount: 3000, doctor: 0, company: 0 });
+    expect(shownTotals([])).toEqual({ amount: 0, doctor: 0, company: 0 });
+  });
+
+  test('it is never among the sessions to pay, whatever its status says', () => {
+    expect(sessionsToPay({ session_details: [due, waits, { ...waits, session_id: 'x', payout_status: 'pending' }] })).toMatchObject({ sessionIds: ['d'], count: 1, amount: 600 });
+  });
+
+  test('its boxes are empty, and a new session amount fills none; one share typed fills the other', () => {
+    const boxes = amountBoxes(waits);
+    expect(boxes).toEqual({ session_amount: '2000', doctor_amount: '', company_amount: '' });
+    expect(typeAmount(boxes, 'session_amount', '2500')).toEqual({ session_amount: '2500', doctor_amount: '', company_amount: '' });
+    expect(typeAmount(boxes, 'doctor_amount', '1200')).toEqual({ session_amount: '2000', doctor_amount: '1200', company_amount: '800' });
+    expect(typeAmount(boxes, 'company_amount', '0')).toEqual({ session_amount: '2000', doctor_amount: '2000', company_amount: '0' });
+    expect(amountBoxes(due)).toEqual({ session_amount: '1000', doctor_amount: '600', company_amount: '400' });
+    expect(typeAmount(amountBoxes(due), 'session_amount', '1200')).toEqual({ session_amount: '1200', doctor_amount: '800', company_amount: '400' });
+  });
+
+  test('typing, clearing and typing again never makes a share that nobody typed', () => {
+    const type = (values, ...steps) => steps.reduce((v, [field, value]) => typeAmount(v, field, value), values);
+    const boxes = amountBoxes(waits);
+    const cleared = type(boxes, ['doctor_amount', '1200'], ['doctor_amount', '']);
+    expect(cleared).toEqual(boxes);
+    const around = type(cleared, ['session_amount', '200'], ['session_amount', '2000']);
+    expect(around).toEqual(boxes);
+    expect(commissionEdit(around, boxes, { status: 'completed', payoutStatus: 'paid' })).toEqual(NO_RATE);
+    // Without a session amount the other share is not worked out, not as −1,200 either.
+    const noAmount = type(boxes, ['session_amount', ''], ['doctor_amount', '1200'], ['session_amount', '2000']);
+    expect(noAmount).toEqual({ session_amount: '2000', doctor_amount: '1200', company_amount: '' });
+    expect(commissionEdit(noAmount, boxes, { status: 'completed' }).problem).toMatch(/valid amount/);
+    // An ordinary row too: an emptied share is not ₹0 for the therapist.
+    const known = amountBoxes(due);
+    expect(commissionEdit(type(known, ['doctor_amount', ''], ['session_amount', '900'], ['session_amount', '1000']), known, { status: 'completed' }).problem).toMatch(/valid amount/);
+    expect(type(known, ['session_amount', ''], ['session_amount', '1200'])).toEqual({ session_amount: '1200', doctor_amount: '800', company_amount: '400' });
+  });
+
+  test('as before for every row of an older koott-b: totals, boxes and the share that follows', () => {
+    const rows = [[1000, 600, 400], [366.67, 600, -233.33], [1000, 0, 0], [0, 900, 0], [4500, 900, 1800]].map(([session_amount, doctor_amount, company_amount]) => ({ session_amount, doctor_amount, company_amount }));
+    const old = rows.reduce((t, r) => ({ amount: paise(t.amount + r.session_amount), doctor: paise(t.doctor + r.doctor_amount), company: paise(t.company + r.company_amount) }), { amount: 0, doctor: 0, company: 0 });
+    expect(shownTotals(rows)).toEqual(old);
+    rows.forEach((r) => {
+      const boxes = amountBoxes(r);
+      expect(boxes).toEqual({ session_amount: String(r.session_amount), doctor_amount: String(r.doctor_amount), company_amount: String(r.company_amount) });
+      expect(typeAmount(boxes, 'company_amount', '-50').doctor_amount).toBe(String(paise(r.session_amount + 50)));
+      expect(typeAmount(boxes, 'session_amount', '700').doctor_amount).toBe(String(paise(700 - r.company_amount)));
+    });
+  });
+
+  test('the price that is not divided: also when only a session still to come has no rate; nothing from an older koott-b', () => {
+    expect(notDivided({ waiting_sessions: 1, not_split_amount: 4000 })).toEqual({ amount: 4000, words: 'No rate entered · 1 session waits' });
+    expect(notDivided({ waiting_sessions: 0, not_split_amount: 2000 })).toEqual({ amount: 2000, words: 'No rate entered' });
+    expect(notDivided({ waiting_sessions: 2, not_split_amount: null })).toEqual({ amount: null, words: 'No rate entered · 2 sessions wait' });
+    [undefined, {}, { waiting_sessions: 0, not_split_amount: 0 }, { waiting_sessions: null, not_split_amount: null }].forEach((f) => expect(notDivided(f)).toBeNull());
+  });
+
+  test('a sum that is ₹0 only because a rate is missing is not known', () => {
+    expect(knownSum(0, [waits])).toBeNull();
+    expect(knownSum(600, [waits, due])).toBe(600);
+    expect(knownSum(0, [due])).toBe(0);
+    expect(knownSum(0, undefined)).toBe(0);
+    expect(knownSum(null, [due])).toBeNull();
+  });
+
+  test('saving: a typed split goes, paid or First / Follow-up alone does not, and no empty amount is ever sent', () => {
+    const boxes = amountBoxes(waits);
+    expect(commissionEdit(boxes, boxes, { status: 'completed' })).toEqual({});
+    expect(commissionEdit(boxes, boxes, { status: 'completed', payoutStatus: 'paid' })).toEqual(NO_RATE);
+    expect(commissionEdit(boxes, boxes, { status: 'completed', sequence: 'first' })).toEqual(NO_RATE);
+    expect(commissionEdit(typeAmount(boxes, 'session_amount', '2500'), boxes, { status: 'completed' }).problem).toMatch(/valid amount/);
+    expect(commissionEdit(typeAmount(boxes, 'doctor_amount', '1200'), boxes, { status: 'completed' })).toEqual({ body: { commission_amount: 800, session_amount: 2000, doctor_wallet: 1200 } });
+    expect(commissionEdit(typeAmount(boxes, 'company_amount', '0'), boxes, { status: 'completed', payoutStatus: 'paid' })).toEqual({ body: { commission_amount: 0, session_amount: 2000, doctor_wallet: 2000, payout_status: 'paid' } });
+  });
+
+  test('koott-b’s refusal at Mark as paid: its words, the window closes, the lists are read again', () => {
+    const message = 'No rate is entered for 1 of these sessions, so it waits. Nothing was marked. Reload to pay the others.';
+    expect(markPaidRefusal({ status: 409, code: 'NO_RATE_ENTERED', message, body: { success: false } })).toEqual({ message, dialog: 'close', reload: true });
+  });
+
+  test('the receipt’s rows leave it out', () => {
+    const row = (over) => ({ session_type: 'individual', status: 'completed', payout_status: 'pending', doctor_amount: 600, ...over });
+    const rows = buildReceiptRowsFromProfile({ summary: { payout_pending: 600 }, sessions: [row(), row({ doctor_amount: null, payout_status: 'not_due', waits_for_rate: true, wait_reason: 'no rate entered' })] }, 'payoutReceipt');
+    expect(rows.map((r) => [r.number, r.amount])).toEqual([['1', '600']]);
+  });
 });

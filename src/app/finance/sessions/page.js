@@ -25,6 +25,7 @@ import { CARD, FIELD, FinancePage, PageSpinner, TABLE, TableScroll } from '@/com
 import { Tabs, TabList, Tab } from '@/components/board/base/tabs/tabs';
 import { EmptyState, StatCard } from '@/components/admin/kit';
 import { commissionEdit, paise } from '@/lib/payouts';
+import { WaitsLabel } from '@/components/finance/WaitsForRate';
 import RateReason from '@/components/finance/RateReason';
 import { childNameOf } from '@/lib/childName';
 
@@ -206,6 +207,8 @@ export default function FinanceSessionsPage() {
             session_amount,
             company_commission: commission_amount,
             doctor_wallet,
+            waits_for_rate: false,
+            wait_reason: null,
             source: 'commission_history',
           },
         });
@@ -370,17 +373,18 @@ export default function FinanceSessionsPage() {
         doctorWallet: split.doctor_wallet == null ? null : Number(split.doctor_wallet || 0),
         paymentStatus: split.commission_payment_status || split.payment_status || null,
         paidTo: split.paid_to || null,
+        wait_reason: split.wait_reason || null,
       };
     }
 
     const commission = session?.commission || null;
     if (commission) {
       const sessionAmount = Number(commission.session_amount || session?.price || 0);
-      const companyCommission = Number(commission.commission_amount || 0);
+      const companyCommission = commission.commission_amount === null ? null : Number(commission.commission_amount || 0);
       return {
         sessionAmount,
         companyCommission,
-        doctorWallet: Math.max(0, sessionAmount - companyCommission),
+        doctorWallet: companyCommission === null ? null : Math.max(0, sessionAmount - companyCommission),
         paymentStatus: commission.payment_status || null,
       };
     }
@@ -1085,7 +1089,7 @@ export default function FinanceSessionsPage() {
                       const split = getCommissionSplit(selectedSession);
                       if (!split) return null;
                       const liveDocWallet = isEditingCommission
-                        ? Math.max(0, split.sessionAmount - (parseFloat(commissionEditValue) || 0))
+                        ? (split.doctorWallet == null && !commissionEditValue.trim() ? null : Math.max(0, split.sessionAmount - (parseFloat(commissionEditValue) || 0)))
                         : split.doctorWallet;
                       return (
                         <div className="rounded-xl border border-separator-border bg-background-secondary-default/30 p-4">
@@ -1163,6 +1167,7 @@ export default function FinanceSessionsPage() {
                                   const ps = split.paymentStatus;
                                   // Paid to someone else than the therapist it is under now (older data).
                                   if (ps === 'paid' && split.paidTo) return <span className="normal-case">Paid to {personName(split.paidTo)}</span>;
+                                  if (split.wait_reason) return <WaitsLabel session={split} />;
                                   if (ps && ps !== 'null') return ps;
                                   const src = selectedSession?.commission_split?.source;
                                   if (src === 'none') return '—'; // no commission settings at all

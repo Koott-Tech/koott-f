@@ -74,12 +74,76 @@ export function payoutTotals(rows, tab) {
 const sessionIdOf = (s) => s?.session_id || s?.id || null;
 export const therapistAmount = (s) => Number(s?.doctor_wallet ?? s?.doctor_amount ?? 0) || 0;
 
+/** koott-b holds a session's payout back until a rate is entered. An older koott-b sends no such field: nothing waits. */
+export const WAITS_LABEL = 'Waits: no rate entered';
+export const waitsForRate = (s) => Boolean(s?.wait_reason);
+export const waitingInWords = (count) => `${count} ${Number(count) === 1 ? 'session waits' : 'sessions wait'}: no rate entered`;
+
+/**
+ * The price that is not divided between therapist and Koott yet: null when there is none, or when koott-b
+ * does not say. It can be there without a held session: one still to come may have no rate either.
+ */
+export function notDivided(figures) {
+  const [amount, count] = [num(figures?.not_split_amount), Number(figures?.waiting_sessions) || 0];
+  if (!count && !amount) return null;
+  return { amount, words: `No rate entered${count ? ` · ${count} ${count === 1 ? 'session waits' : 'sessions wait'}` : ''}` };
+}
+
+/** A sum of shares as koott-b sends it, or null when it is ₹0 only because a session's rate is not entered. */
+export const knownSum = (value, sessions) => (num(value) === 0 && (sessions || []).some(waitsForRate) ? null : num(value));
+/** Of these sessions: the ones that were held and wait, and the ones still to come without a rate. */
+export const heldWithoutRate = (sessions) => (sessions || []).filter((s) => waitsForRate(s) && s.waits_for_rate);
+export const laterWithoutRate = (sessions) => (sessions || []).filter((s) => waitsForRate(s) && !s.waits_for_rate);
+
+/** A session's two shares, null when not known: never ₹0 for that. */
+export const sessionShares = (s) => (waitsForRate(s) ? { therapist: null, company: null } : {
+  therapist: num(s?.doctor_wallet ?? s?.doctor_amount),
+  company: num(s?.company_commission ?? s?.company_amount),
+});
+
+/** The totals of the rows on screen. A share is the sum of those that are known, or null when none is. */
+export function shownTotals(rows) {
+  const sumKnown = (values) => {
+    const known = values.filter((v) => v != null);
+    return values.length && !known.length ? null : paise(known.reduce((a, b) => a + b, 0));
+  };
+  const shares = rows.map(sessionShares);
+  return {
+    amount: sumKnown(rows.map((r) => num(r.session_amount) ?? 0)),
+    doctor: sumKnown(shares.map((s) => s.therapist)),
+    company: sumKnown(shares.map((s) => s.company)),
+  };
+}
+
+/** A row's three amounts as its boxes show them: a share that is not known is an empty box. */
+export function amountBoxes(row) {
+  const { therapist, company } = sessionShares(row);
+  const box = (share) => (share == null && waitsForRate(row) ? '' : String(share ?? 0));
+  return { session_amount: String(Number(row.session_amount || 0)), doctor_amount: box(therapist), company_amount: box(company) };
+}
+
+/**
+ * One box was typed in: the other share follows. Only from amounts that are there: an emptied share empties
+ * the other one too, and an empty session amount settles neither, so nobody's ₹0 is ever sent.
+ */
+export function typeAmount(values, field, value) {
+  const next = { ...values, [field]: value };
+  const amount = num(next.session_amount);
+  if (field === 'session_amount') {
+    if (amount != null && num(values.doctor_amount) != null && num(values.company_amount) != null) next.doctor_amount = String(paise(amount - num(values.company_amount)));
+    return next;
+  }
+  const typed = num(value);
+  next[field === 'doctor_amount' ? 'company_amount' : 'doctor_amount'] = amount == null || typed == null ? '' : String(paise(amount - typed));
+  return next;
+}
+
 /** Exactly what Mark as paid will settle: the due sessions, their ids, and their count and amount. */
 export function sessionsToPay(row) {
   const seen = new Set();
   const sessions = (row?.session_details || []).filter((s) => {
     const id = sessionIdOf(s);
-    if (!id || seen.has(id) || String(s.payout_status || '').toLowerCase() !== 'pending') return false;
+    if (!id || seen.has(id) || waitsForRate(s) || String(s.payout_status || '').toLowerCase() !== 'pending') return false;
     seen.add(id);
     return true;
   });
@@ -193,6 +257,8 @@ export function amountsProblem({ session_amount, doctor_amount, company_amount }
   return paise(amount - share) === paise(therapist) ? '' : 'The therapist’s amount and Koott’s share must add up to the session amount.';
 }
 
+/** koott-b's own sentence for a session that waits, when nobody typed its amounts. */
+const NO_RATE = 'No rate is entered for this session, so its payout waits. Enter the rate, or type the therapist\'s amount. Nothing was saved.';
 const CLOSED = { cancelled: 'cancelled', canceled: 'cancelled', refunded: 'refunded' };
 
 /**
@@ -221,6 +287,7 @@ export function commissionEdit(typed, loaded, { status, payoutStatus, sequence }
   if (!closed && !unknown && paise(amount - share) !== paise(therapist)) {
     return { problem: 'The amounts of this session don’t add up, so they can’t be changed here.' };
   }
+  if (unknown && !moneyChanged) return { problem: NO_RATE }; // there is no amount to send with it
   const problem = moneyChanged && amountsProblem(typed);
   if (problem) return { problem };
   return {

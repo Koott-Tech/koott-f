@@ -1,5 +1,6 @@
 import writeXlsxFile from 'write-excel-file/browser';
 import { sessionTypeText } from '@/lib/sessionTypeText';
+import { sessionShares, WAITS_LABEL, waitsForRate } from '@/lib/payouts';
 
 /*
  * The finance Excel exports, written with write-excel-file (story 13.7; it
@@ -138,10 +139,10 @@ export function exportFinanceRowsToExcel({
       // Resolve by presence, not by row "shape": a row patched after an inline edit carries
       // BOTH field names, and the old isProfileRow guess could then read a different field
       // than the popup did — which is how the sheet ended up with different doctor amounts.
-      'Doctor Commission': Number(row.doctor_wallet ?? row.doctor_amount ?? 0),
-      'Company Commission': Number(row.company_commission ?? row.company_amount ?? 0),
+      'Doctor Commission': sessionShares(row).therapist ?? '—',
+      'Company Commission': sessionShares(row).company ?? '—',
       'Booked Date': formatBookedDate(row.booked_at || row.booking_created_at || row.created_at),
-      'Payout Status': labelFromMap(payoutStyles, payoutStatus, payoutStatus),
+      'Payout Status': [labelFromMap(payoutStyles, payoutStatus, payoutStatus), waitsForRate(row) && WAITS_LABEL].filter(Boolean).join(' · '),
       'Order ID': row.order_id || '',
       'Session ID': row.session_id || row.id || '',
     };
@@ -162,8 +163,8 @@ export function exportFinanceRowsToExcel({
   if (totals) {
     summaryRows.push(
       { Field: 'Total Session Amount', Value: Number(totals.amount || 0) },
-      { Field: 'Total Doctor Commission', Value: Number(totals.doctor || 0) },
-      { Field: 'Total Company Commission', Value: Number(totals.company || 0) },
+      { Field: 'Total Doctor Commission', Value: totals.doctor === null ? '—' : Number(totals.doctor || 0) },
+      { Field: 'Total Company Commission', Value: totals.company === null ? '—' : Number(totals.company || 0) },
     );
   }
 

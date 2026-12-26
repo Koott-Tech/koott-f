@@ -11,7 +11,8 @@ import { financeApi } from '@/lib/api/staff';
 import { useAuth } from '@/contexts/AuthContext';
 import DateRangePicker from '@/components/admin/kit/RangePresetPicker';
 import { istCalendarMonthBounds } from '@/lib/istCalendarDates';
-import { commissionEdit, canMarkPaid, markPaidBody, markPaidRefusal, paise, payoutAmount, payoutPeriod, payoutQuery, payoutTotals, savedDiffers, sessionsToPay, therapistAmount } from '@/lib/payouts';
+import { amountBoxes, commissionEdit, canMarkPaid, heldWithoutRate, knownSum, laterWithoutRate, markPaidBody, markPaidRefusal, payoutAmount, payoutPeriod, payoutQuery, payoutTotals, savedDiffers, sessionShares, sessionsToPay, shownTotals, typeAmount, waitingInWords, waitsForRate } from '@/lib/payouts';
+import { WaitingNote, WaitsLabel } from '@/components/finance/WaitsForRate';
 import { sayPriceBack } from '@/lib/priceBack';
 import { sessionChanged } from '@/lib/sessionEdit';
 import RateReason from '@/components/finance/RateReason';
@@ -30,6 +31,9 @@ import { EmptyState, StatCard } from '@/components/admin/kit';
 
 const inr = (n) =>
   `₹${(Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** A share that is not known is a dash, never ₹0.00. */
+const share = (n) => (n == null ? '—' : inr(n));
 
 /** An amount in a card or a row; a dash when it is not known, never ₹0. */
 const rupees = (n) => (n == null ? '—' : `₹${Number(n).toLocaleString('en-IN')}`);
@@ -153,7 +157,7 @@ const LIST_NAME = { pending: 'Pending payouts', completed: 'Completed payouts' }
 /** A therapist who is no longer in the open tab's list. */
 const NOTHING_LEFT = {
   session_details: [], total_sessions: 0, profile_total_sessions: 0, completed_sessions: 0, pending_payout_amount: 0, total_doctor_wallet: 0,
-  total_company_commission: 0, profile_company_earnings: 0, profile_payout_not_due: 0,
+  total_company_commission: 0, profile_company_earnings: 0, profile_payout_not_due: 0, waiting_sessions: 0,
 };
 
 export default function FinancePayouts() {
@@ -289,17 +293,10 @@ export default function FinancePayouts() {
     setDetailClientSearch('');
   };
 
-  /** The row's amounts as its boxes show them, under the names the table shows first: only those are set after an edit. */
-  const detailAmounts = (row) => ({
-    session_amount: String(Number(row.session_amount || 0)),
-    doctor_amount: String(Number(row.doctor_wallet ?? row.doctor_amount ?? 0)),
-    company_amount: String(Number(row.company_commission ?? row.company_amount ?? 0)),
-  });
-
   const startEditDetailRow = (row) => {
     setEditingDetailRowId(row.session_id || row.id);
     setDetailEditValues({
-      ...detailAmounts(row),
+      ...amountBoxes(row),
       status: String(row.status || 'booked').toLowerCase(),
       payout_status: String(row.payout_status || row.payment_status || 'pending').toLowerCase() === 'paid' ? 'paid' : 'pending',
       session_sequence: (row.session_sequence || (row.is_first_session || row.is_package_first_for_client ? 'first' : 'followup')),
@@ -312,14 +309,7 @@ export default function FinancePayouts() {
   };
 
   const updateDetailEditValue = (field, value) => {
-    const next = { ...detailEditValues, [field]: value };
-    const sessionAmount = Number(field === 'session_amount' ? value : next.session_amount) || 0;
-    if (field === 'doctor_amount') {
-      next.company_amount = String(paise(sessionAmount - (Number(value) || 0)));
-    } else if (field === 'company_amount' || field === 'session_amount') {
-      next.doctor_amount = String(paise(sessionAmount - (Number(next.company_amount) || 0)));
-    }
-    setDetailEditValues(next);
+    setDetailEditValues(typeAmount(detailEditValues, field, value));
   };
 
   const saveDetailRow = async (row) => {
@@ -330,7 +320,7 @@ export default function FinancePayouts() {
     const payoutStatusChanged = nextPayoutStatus !== originalPayoutStatus;
     const originalSequence = row.session_sequence || (row.is_first_session || row.is_package_first_for_client ? 'first' : 'followup');
     const sequenceChanged = detailEditValues.session_sequence && detailEditValues.session_sequence !== originalSequence;
-    const { problem, body } = commissionEdit(detailEditValues, detailAmounts(row), {
+    const { problem, body } = commissionEdit(detailEditValues, amountBoxes(row), {
       status: row.status,
       payoutStatus: payoutStatusChanged ? nextPayoutStatus : undefined,
       sequence: sequenceChanged ? detailEditValues.session_sequence : undefined,
@@ -361,7 +351,7 @@ export default function FinancePayouts() {
       const { session_amount, commission_amount, doctor_wallet } = response.data || {};
       const saved = [session_amount, commission_amount, doctor_wallet].some((v) => v == null)
         ? {}
-        : { session_amount: Number(session_amount), company_commission: Number(commission_amount), doctor_wallet: Number(doctor_wallet), rate_reason: null }; // the reason was for the old amount
+        : { session_amount: Number(session_amount), company_commission: Number(commission_amount), doctor_wallet: Number(doctor_wallet), rate_reason: null, waits_for_rate: false, wait_reason: null }; // the reason was for the old amount
       setSelectedPayout((prev) => (prev ? {
         ...prev,
         session_details: (prev.session_details || []).map((session) => ((session.session_id || session.id) !== rowId ? session : {
@@ -592,9 +582,12 @@ export default function FinancePayouts() {
   const selectedDetailCount = visibleSelectedDetailRows.length;
   const detailReady = !detailLoading && !detailError;
   const selectedSummaryTotalSessions = selectedPayout?.profile_total_sessions ?? selectedPayout?.total_sessions ?? '—';
-  const selectedSummaryCompanyEarnings = selectedPayout?.profile_company_earnings ?? selectedPayout?.total_company_commission ?? null;
-  const selectedSummaryPayout = payoutAmount(selectedPayout, activeTab);
-  const selectedSummaryNotDue = selectedPayout?.profile_payout_not_due ?? null;
+  // koott-b leaves a session without a rate out of these sums. ₹0 for that reason is not known, and not ₹0.
+  // Until the sessions are read nobody can tell; an older koott-b has no `waiting_sessions`, and nothing waits.
+  const sumOf = (value, sessions) => (!detailReady && selectedPayout?.waiting_sessions != null && Number(value) === 0 ? null : knownSum(value, sessions));
+  const selectedSummaryCompanyEarnings = sumOf(selectedPayout?.profile_company_earnings ?? selectedPayout?.total_company_commission, selectedDetailRows);
+  const selectedSummaryPayout = sumOf(payoutAmount(selectedPayout, activeTab), heldWithoutRate(selectedDetailRows));
+  const selectedSummaryNotDue = sumOf(selectedPayout?.profile_payout_not_due, laterWithoutRate(selectedDetailRows));
   /**
    * Completed / pending counts for the summary, derived from the SAME rows the table below
    * renders and via the SAME display rule it uses — so the header can never disagree with the
@@ -609,12 +602,7 @@ export default function FinancePayouts() {
     else if (shown === 'no_show' || shown === 'noshow') acc.noShow += 1;
     return acc;
   }, { completed: 0, pending: 0, noShow: 0 });
-  const selectedDetailTotals = visibleSelectedDetailRows.reduce((acc, session) => {
-    acc.amount = paise(acc.amount + Number(session.session_amount || 0));
-    acc.doctor = paise(acc.doctor + therapistAmount(session));
-    acc.company = paise(acc.company + Number(session.company_commission ?? session.company_amount ?? 0));
-    return acc;
-  }, { amount: 0, doctor: 0, company: 0 });
+  const selectedDetailTotals = shownTotals(visibleSelectedDetailRows);
   const selectedDoctorName = [
     selectedPayout?.psychologist?.first_name,
     selectedPayout?.psychologist?.last_name,
@@ -623,6 +611,8 @@ export default function FinancePayouts() {
   const handleDownloadPayoutExcel = async () => {
     if (!visibleSelectedDetailRows.length) return;
     const { dateFrom, dateTo } = period;
+    /** As on screen: a dash where a rate is missing; 0 as before where koott-b sent nothing. */
+    const sheetSum = (n) => (n == null && selectedDetailRows.some(waitsForRate) ? '—' : Number(n || 0));
     // Loaded on the click, so write-excel-file is not in the page's first JavaScript.
     const { exportFinanceRowsToExcel } = await import('@/lib/financeExcelExport');
     exportFinanceRowsToExcel({
@@ -641,9 +631,10 @@ export default function FinancePayouts() {
         completed_sessions: selectedStatusCounts.completed,
         pending_sessions: selectedStatusCounts.pending,
         ...(selectedStatusCounts.noShow ? { no_show_sessions: selectedStatusCounts.noShow } : {}),
-        company_earnings: Number(selectedSummaryCompanyEarnings || 0),
+        company_earnings: sheetSum(selectedSummaryCompanyEarnings),
+        ...(selectedPayout?.waiting_sessions > 0 ? { waiting_sessions: waitingInWords(selectedPayout.waiting_sessions) } : {}),
         ...(activeTab === 'pending'
-          ? { pending_payout: Number(selectedSummaryPayout || 0), not_due_payout: Number(selectedSummaryNotDue || 0) }
+          ? { pending_payout: sheetSum(selectedSummaryPayout), not_due_payout: sheetSum(selectedSummaryNotDue) }
           : { paid_payout: Number(selectedSummaryPayout || 0) }),
       },
       totals: selectedDetailTotals,
@@ -767,6 +758,7 @@ export default function FinancePayouts() {
                             <span className={`inline-flex px-2 py-1 text-caption-1-regular font-medium rounded-full ${payoutStyle.cls}`}>
                               {payoutState === 'pending' ? 'Pending Payout' : payoutStyle.label}
                             </span>
+                            <WaitingNote count={payout.waiting_sessions} />
                           </td>
                           <td className="whitespace-nowrap text-center">
                             <DropdownMenu>
@@ -837,6 +829,9 @@ export default function FinancePayouts() {
                       </span>
                     </div>
                   </div>
+                  {markDetail?.waiting_sessions > 0 && (
+                    <p className="mt-3 text-body-regular text-text-secondary">Left out: {waitingInWords(markDetail.waiting_sessions)}.</p>
+                  )}
                 </div>
                 {markError && (
                   <div role="alert" className="mb-4 rounded-xl bg-notification-error-background px-3 py-2 text-body-regular text-notification-error-foreground">
@@ -948,6 +943,7 @@ export default function FinancePayouts() {
                     {activeTab === 'pending' && (
                       <p className="mt-0.5 text-caption-1-regular text-text-secondary">Not yet due: {rupees(selectedSummaryNotDue)}</p>
                     )}
+                    <WaitingNote count={selectedPayout.waiting_sessions} />
                   </div>
                   <div>
                     <label className="text-body-regular font-medium text-text-secondary">Status</label>
@@ -1023,8 +1019,7 @@ export default function FinancePayouts() {
                             const statusKey = String(status || '').toLowerCase();
                             const payoutStyle = PAYOUT_STYLES[session.payout_status] || PAYOUT_STYLES.not_due;
                             // Same resolution as the Excel export, so the two can never disagree.
-                            const companyAmount = Number(session.company_commission ?? session.company_amount ?? 0);
-                            const doctorAmount = therapistAmount(session);
+                            const { therapist: doctorAmount, company: companyAmount } = sessionShares(session);
                             const source = sourceStyleFor(session.source);
                             const rowId = session.session_id || session.id || idx;
                             const isEditing = editingDetailRowId === rowId;
@@ -1103,7 +1098,7 @@ export default function FinancePayouts() {
                                       onChange={(e) => updateDetailEditValue('doctor_amount', e.target.value)}
                                       className={`${FIELD_SM} w-24 text-right`}
                                     />
-                                  ) : inr(doctorAmount)}
+                                  ) : share(doctorAmount)}
                                 </td>
                                 <td className={`px-4 py-2.5 text-right ${Number(companyAmount) < 0 ? 'text-text-tertiary' : 'text-accent-700'}`}>
                                   {isEditing ? (
@@ -1113,7 +1108,7 @@ export default function FinancePayouts() {
                                       onChange={(e) => updateDetailEditValue('company_amount', e.target.value)}
                                       className={`${FIELD_SM} w-24 text-right`}
                                     />
-                                  ) : inr(companyAmount)}
+                                  ) : share(companyAmount)}
                                 </td>
                                 <td className="whitespace-nowrap text-text-secondary">
                                   {fmtBookedDate(session.booked_at || session.booking_created_at || session.created_at)}
@@ -1134,6 +1129,7 @@ export default function FinancePayouts() {
                                       {payoutStyle.label}
                                     </span>
                                   )}
+                                  <WaitsLabel session={session} />
                                 </td>
                                 <td className="text-center">
                                   {isEditing ? (
@@ -1162,8 +1158,8 @@ export default function FinancePayouts() {
                             <tr>
                               <td colSpan={7} className="text-right font-semibold text-text-secondary">Totals shown</td>
                               <td className="text-right text-text-primary">{inr(selectedDetailTotals.amount)}</td>
-                              <td className="text-right text-accent-700">{inr(selectedDetailTotals.doctor)}</td>
-                              <td className="text-right text-accent-700">{inr(selectedDetailTotals.company)}</td>
+                              <td className="text-right text-accent-700">{share(selectedDetailTotals.doctor)}</td>
+                              <td className="text-right text-accent-700">{share(selectedDetailTotals.company)}</td>
                               <td colSpan={2} />
                             </tr>
                           </tfoot>

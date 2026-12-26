@@ -41,6 +41,7 @@ export default function ProfitLossPage() {
 
   const pickPreset = (k) => { setPreset(k); if (k !== 'custom') setRange(presetRange(k)); };
   const P = data?.previous || null;
+  const waiting = data?.expenses?.therapist_fees_waiting; // part of the therapist fees, not on top of them
   const cols = P ? 3 : 2;
   const pv = (fn) => (P ? fn(P) : undefined);
 
@@ -111,6 +112,9 @@ export default function ProfitLossPage() {
 
                   <SectionTitle cols={cols}>Expenses</SectionTitle>
                   <Row label="Therapist fees (direct cost)" value={data.expenses.therapist_fees} prev={pv((p) => p.expenses.therapist_fees)} indent={1} note="Therapists' share of the sessions above" />
+                  {(waiting?.amount || P?.expenses.therapist_fees_waiting?.amount || waiting?.sessions > 0) && (
+                    <Row label="Of this, set aside until the rate is entered" value={waiting?.amount ?? 0} prev={pv((p) => p.expenses.therapist_fees_waiting?.amount ?? 0)} indent={3} muted />
+                  )}
                   <Row label="Gross profit" value={data.gross_profit} prev={pv((p) => p.gross_profit)} bold top note={data.gross_margin_pct != null ? `${data.gross_margin_pct}% of revenue from operations` : undefined} />
                   {data.expenses.operating.map((g) => {
                     const pg = P?.expenses.operating.find((x) => x.group === g.group);

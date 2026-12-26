@@ -122,6 +122,9 @@ export default function PsychologistDashboard() {
     let incomeEarned = 0; // Commission from completed sessions
     let pendingPayout = 0; // Commission from upcoming sessions
 
+    // Only sessions whose amount is not settled yet: the sum is not known, and not ₹0.
+    const unknownOnly = (rows) => rows.some((s) => s.wait_reason) && rows.every((s) => s.wait_reason || !(parseFloat(s.doctor_wallet) > 0));
+
     // Process completed sessions for earned commission
     completedSessions.forEach(session => {
       const wallet = parseFloat(session.doctor_wallet);
@@ -148,12 +151,13 @@ export default function PsychologistDashboard() {
     });
 
     setPayoutStats({
-      incomeEarned: incomeEarned,
-      pendingPayout: pendingPayout
+      incomeEarned: unknownOnly(completedSessions) ? null : incomeEarned,
+      pendingPayout: unknownOnly(upcomingSessions) ? null : pendingPayout
     });
   }, [scheduledInRange, allSessions.length]);
 
   const formatCurrency = (amount) => {
+    if (amount === null) return '—';
     return new Intl.NumberFormat('en-IN', {
       style: 'currency',
       currency: 'INR',

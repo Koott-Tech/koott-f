@@ -22,7 +22,8 @@ import LoadError from '@/components/finance/LoadError';
 import RateReason from '@/components/finance/RateReason';
 import { sessionTypeText } from '@/lib/sessionTypeText';
 import { cx } from '@/lib/board/cx';
-import { commissionEdit, paise } from '@/lib/payouts';
+import { amountBoxes, commissionEdit, heldWithoutRate, knownSum, laterWithoutRate, notDivided, sessionShares, shownTotals, typeAmount, WAITS_LABEL, waitsForRate } from '@/lib/payouts';
+import { WaitsLabel } from '@/components/finance/WaitsForRate';
 import { sayPriceBack } from '@/lib/priceBack';
 import { sessionChanged } from '@/lib/sessionEdit';
 import { hasDateRangeBounds } from '@/lib/dateRangeBounds';
@@ -30,6 +31,9 @@ import { formatIstCalendarYmd, istCalendarMonthBounds } from '@/lib/istCalendarD
 
 const inr = (n) =>
   `₹${(Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** A share that is not known is a dash, never ₹0.00. */
+const share = (n) => (n == null ? '—' : inr(n));
 
 const fmtDate = (d) => {
   if (!d) return '—';
@@ -167,17 +171,10 @@ export default function DoctorFinanceProfilePage() {
 
   useEffect(() => { load(); }, [load]);
 
-  /** The row's amounts as its boxes show them. */
-  const rowAmounts = (row) => ({
-    session_amount: String(Number(row.session_amount || 0)),
-    doctor_amount: String(Number(row.doctor_amount || 0)),
-    company_amount: String(Number(row.company_amount || 0)),
-  });
-
   const startEditRow = (row) => {
     setEditingRowId(row.session_id);
     setEditValues({
-      ...rowAmounts(row),
+      ...amountBoxes(row),
       status: String(row.status || 'booked').toLowerCase(),
     });
   };
@@ -188,18 +185,11 @@ export default function DoctorFinanceProfilePage() {
   };
 
   const updateEditValue = (field, value) => {
-    const next = { ...editValues, [field]: value };
-    const sessionAmount = Number(field === 'session_amount' ? value : next.session_amount) || 0;
-    if (field === 'doctor_amount') {
-      next.company_amount = String(paise(sessionAmount - (Number(value) || 0)));
-    } else if (field === 'company_amount' || field === 'session_amount') {
-      next.doctor_amount = String(paise(sessionAmount - (Number(next.company_amount) || 0)));
-    }
-    setEditValues(next);
+    setEditValues(typeAmount(editValues, field, value));
   };
 
   const saveEditRow = async (row) => {
-    const { problem, body } = commissionEdit(editValues, rowAmounts(row), { status: row.status });
+    const { problem, body } = commissionEdit(editValues, amountBoxes(row), { status: row.status });
     if (problem) {
       showError(problem);
       return;
@@ -244,17 +234,13 @@ export default function DoctorFinanceProfilePage() {
   }), [sessions, clientSearch, statusFilter, payoutFilter]);
 
   // Totals for exactly what's on screen, so the table foots to the filters applied.
-  const shown = useMemo(() => filtered.reduce((t, r) => ({
-    amount: paise(t.amount + (Number(r.session_amount) || 0)),
-    doctor: paise(t.doctor + (Number(r.doctor_amount) || 0)),
-    company: paise(t.company + (Number(r.company_amount) || 0)),
-  }), { amount: 0, doctor: 0, company: 0 }), [filtered]);
+  const shown = useMemo(() => shownTotals(filtered), [filtered]);
 
   const exportCsv = () => {
     const head = ['Date', 'Time', 'Client', 'Type', 'First / Follow-up', 'Source', 'Payment Proof', 'Status', 'Session Amount', 'Doctor Commission', 'Company Commission', 'Booked At', 'Payout', 'Order'];
     const lines = filtered.map((r) => [
       r.session_date, r.session_time, r.client_name, sessionTypeText(r, r.package_label ?? ''), r.session_sequence_label || (r.is_first_session || r.is_package_first_for_client ? 'First' : 'Follow-up'), sourceStyleFor(r.source).label, r.payment_proof_url || '', r.status,
-      r.session_amount, r.doctor_amount, r.company_amount, fmtBookedDate(r.booked_at), r.payout_status, r.order_id || '',
+      r.session_amount, sessionShares(r).therapist ?? '—', sessionShares(r).company ?? '—', fmtBookedDate(r.booked_at), [r.payout_status, waitsForRate(r) && WAITS_LABEL].filter(Boolean).join(' · '), r.order_id || '',
     ].map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
     const csv = [head.join(','), ...lines].join('\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
@@ -284,17 +270,27 @@ export default function DoctorFinanceProfilePage() {
         total_sessions: s?.total_sessions || 0,
         completed_sessions: s?.completed_sessions || 0,
         gross_revenue: Number(s?.gross_revenue || 0),
-        doctor_earnings: Number(s?.doctor_earnings || 0),
-        company_earnings: Number(s?.company_earnings || 0),
+        doctor_earnings: sums.doctor ?? '—',
+        company_earnings: sums.company ?? '—',
         payout_paid: Number(s?.payout_paid || 0),
-        payout_pending: Number(s?.payout_pending || 0),
-        payout_not_due: Number(s?.payout_not_due || 0),
+        payout_pending: sums.pending ?? '—',
+        payout_not_due: sums.notDue ?? '—',
+        ...(undivided ? { not_yet_divided: undivided.amount ?? '—', waiting: undivided.words } : {}),
       },
       totals: shown,
     });
   };
 
   const s = data?.summary;
+  const undivided = notDivided(s);
+  // koott-b leaves a session without a rate out of these sums. ₹0 for that reason is not known, and not ₹0.
+  const sums = {
+    doctor: knownSum(s?.doctor_earnings || 0, sessions),
+    // Also when the session that waits is of the same package but outside these dates.
+    company: undivided?.amount && !Number(s?.company_earnings) ? null : knownSum(s?.company_earnings || 0, sessions),
+    pending: knownSum(s?.payout_pending || 0, heldWithoutRate(sessions)),
+    notDue: knownSum(s?.payout_not_due || 0, laterWithoutRate(sessions)),
+  };
   const NUM = cx(FIELD_SM, 'w-24 text-right');
 
   return (
@@ -335,16 +331,17 @@ export default function DoctorFinanceProfilePage() {
             <StatCard label="Void / cancelled" value={s.cancelled_sessions || 0} hint="No payout counted" />
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className={cx('grid grid-cols-1 gap-3', undivided ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3')}>
             <StatCard label="Gross revenue" value={inr(s.gross_revenue)} hint="Client payments" />
-            <StatCard label="Therapist earnings" value={inr(s.doctor_earnings)} hint="Therapist share" />
-            <StatCard label="Company earnings" value={inr(s.company_earnings)} hint="After therapist share" />
+            <StatCard label="Therapist earnings" value={share(sums.doctor)} hint="Therapist share" />
+            <StatCard label="Company earnings" value={share(sums.company)} hint="After therapist share" />
+            {undivided && <StatCard label="Not yet divided" value={share(undivided.amount)} hint={undivided.words} />}
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <StatCard label="Payout paid" value={inr(s.payout_paid)} hint="Already settled" />
-            <StatCard label="Payout pending" value={inr(s.payout_pending)} hint={s.no_show_sessions == null ? 'Completed, awaiting payout' : 'Completed and no-shows, awaiting payout'} />
-            <StatCard label="Not yet due" value={inr(s.payout_not_due)} hint="Upcoming sessions" />
+            <StatCard label="Payout pending" value={share(sums.pending)} hint={s.no_show_sessions == null ? 'Completed, awaiting payout' : 'Completed and no-shows, awaiting payout'} />
+            <StatCard label="Not yet due" value={share(sums.notDue)} hint="Upcoming sessions" />
           </div>
 
           <section className={CARD} aria-labelledby="doctor-sessions-title">
@@ -447,15 +444,15 @@ export default function DoctorFinanceProfilePage() {
                         <td className="text-right font-semibold text-status-lime-text">
                           {isEditing ? (
                             <input type="number" aria-label="Therapist amount" value={editValues.doctor_amount} onChange={(e) => updateEditValue('doctor_amount', e.target.value)} className={NUM} />
-                          ) : inr(r.doctor_amount)}
+                          ) : share(sessionShares(r).therapist)}
                         </td>
                         <td className={cx('text-right', Number(r.company_amount) < 0 ? 'text-text-tertiary' : 'text-accent-700')}>
                           {isEditing ? (
                             <input type="number" aria-label="Company amount" value={editValues.company_amount} onChange={(e) => updateEditValue('company_amount', e.target.value)} className={NUM} />
-                          ) : inr(r.company_amount)}
+                          ) : share(sessionShares(r).company)}
                         </td>
                         <td className="whitespace-nowrap text-caption-1-regular text-text-secondary">{fmtBookedDate(r.booked_at)}</td>
-                        <td><Chip variant="caption" color={po.color}>{po.label}</Chip></td>
+                        <td><Chip variant="caption" color={po.color}>{po.label}</Chip><WaitsLabel session={r} /></td>
                         <td className="text-center">
                           {isEditing ? (
                             <div className="flex justify-center gap-1">
@@ -475,8 +472,8 @@ export default function DoctorFinanceProfilePage() {
                     <tr className="font-semibold">
                       <td colSpan={7} className="text-right text-text-secondary">Totals shown</td>
                       <td className="text-right text-text-primary">{inr(shown.amount)}</td>
-                      <td className="text-right text-status-lime-text">{inr(shown.doctor)}</td>
-                      <td className="text-right text-accent-700">{inr(shown.company)}</td>
+                      <td className="text-right text-status-lime-text">{share(shown.doctor)}</td>
+                      <td className="text-right text-accent-700">{share(shown.company)}</td>
                       <td colSpan={3} />
                     </tr>
                   </tfoot>
@@ -486,7 +483,7 @@ export default function DoctorFinanceProfilePage() {
             <p className="border-t border-separator-border px-4 py-2.5 text-caption-1-regular text-text-tertiary">
               Each session of a package shows its own part of the package&apos;s price and of the therapist&apos;s
               commission. A negative company figure means the package was sold for less than the therapist is paid.
-              Therapist + Company always reconciles to Gross revenue.
+              Therapist + Company{undivided ? ' + Not yet divided' : ''} always reconciles to Gross revenue.
             </p>
           </section>
         </>

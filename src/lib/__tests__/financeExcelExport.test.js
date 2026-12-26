@@ -251,3 +251,15 @@ test('payout details export: same sheets, headers, values and widths as with xls
   );
   expect(file).toEqual(expected.payoutDetails);
 });
+
+test('a session that waits for a rate (story 5.8): dashes and the words in its row, never 0; unknown totals are dashes', async () => {
+  const waits = { session_id: 'w1', session_date: '2026-12-08', client_name: 'Made Up', status: 'completed', session_amount: 2000, doctor_wallet: null, company_commission: null, payout_status: 'not_due', waits_for_rate: true, wait_reason: 'no rate entered' };
+  const { sheets } = await exported(() => exportFinanceRowsToExcel({
+    fileName: 'x.xlsx', sheetName: 'Rows', rows: [waits], statusStyles: {}, payoutStyles: PAYOUT_STYLES, sourceStyleFor, summary: {}, totals: { amount: 2000, doctor: null, company: null },
+  }));
+  const text = JSON.stringify(sheets);
+  expect(text).toContain('Waits: no rate entered');
+  expect(text).toContain('Not due yet · Waits: no rate entered');
+  expect(text).not.toMatch(/NaN/);
+  expect(text.match(/—/g).length).toBeGreaterThanOrEqual(4);
+});
