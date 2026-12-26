@@ -1,6 +1,8 @@
+import { notFound } from 'next/navigation';
 import { ServicePage } from '@/components/templates/ServicePage';
 import conditionPageTemplateSample from '@/data/conditionPageTemplateSample';
 import { servicePageOf } from '@/lib/servicePage/adapters';
+import { isDevPageOpen } from '../gate';
 
 export const metadata = {
   title: 'Condition page template — preview',
@@ -15,6 +17,7 @@ export const metadata = {
  * reviewed without touching a live page. Nothing here is user-facing.
  */
 export default function ConditionTemplatePreviewPage() {
+  if (!isDevPageOpen('condition-template')) notFound();
   const page = servicePageOf({ slug: 'anxiety-treatment', content: conditionPageTemplateSample });
   return <ServicePage sections={page.sections} />;
 }

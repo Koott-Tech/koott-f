@@ -52,7 +52,7 @@ export const SETTINGS = [
 
   // What is shown or measured
   build('NEXT_PUBLIC_DEMO_MEDIA', { needed: BOTH, who: 'fixed in code', only: ['true', 'false'], must: { production: 'false' }, default: 'true', doc: 'Placeholder stories, videos and podcasts on therapist profiles that have none of their own' }),
-  build('NEXT_PUBLIC_ENABLE_DEV_PAGES', { needed: [], who: 'fixed in code', must: { staging: '', production: '' }, doc: 'The pages under /dev, for the journeys only' }),
+  build('NEXT_PUBLIC_ENABLE_DEV_PAGES', { needed: [], who: 'fixed in code', only: ['google-sign-in'], must: { production: '' }, doc: 'google-sign-in: the test page of Google sign-in opens, for a staging copy. The journeys open all pages under /dev with true' }),
   build('NEXT_PUBLIC_ERROR_TRACKING', { needed: BOTH, who: 'fixed in code', only: ['on', 'off'], default: 'off', doc: 'on: errors are written to the log, without personal data' }),
   build('NEXT_PUBLIC_GOOGLE_ADS_ENABLED', { needed: [], who: 'the user', ...OFF, doc: 'Google Ads counts bookings' }),
   build('NEXT_PUBLIC_GOOGLE_ADS_ID', { needed: [], who: 'the Koott team', doc: "The Google Ads account's id" }),

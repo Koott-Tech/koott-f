@@ -52,6 +52,7 @@ describe('the check of an environment', () => {
   it('passes complete settings', () => {
     expect(problems('staging', 'build', STAGING)).toEqual([]);
     expect(problems('production', 'build', PRODUCTION)).toEqual([]);
+    expect(problems('staging', 'build', { ...STAGING, NEXT_PUBLIC_ENABLE_DEV_PAGES: 'google-sign-in' })).toEqual([]);
   });
 
   it('names what is missing, and an empty value is missing', () => {
@@ -70,6 +71,7 @@ describe('the check of an environment', () => {
     ['production that names another address as its own', 'production', { NEXT_PUBLIC_SITE_URL: 'https://koott.in' }, 'NEXT_PUBLIC_SITE_URL'],
     ['production with placeholder stories', 'production', { NEXT_PUBLIC_DEMO_MEDIA: 'true' }, 'NEXT_PUBLIC_DEMO_MEDIA'],
     ['the pages for developers', 'staging', { NEXT_PUBLIC_ENABLE_DEV_PAGES: 'true' }, 'NEXT_PUBLIC_ENABLE_DEV_PAGES'],
+    ['the sign-in test page in production', 'production', { NEXT_PUBLIC_ENABLE_DEV_PAGES: 'google-sign-in' }, 'NEXT_PUBLIC_ENABLE_DEV_PAGES'],
     ['a word the setting does not have', 'staging', { NEXT_PUBLIC_ERROR_TRACKING: 'yes' }, 'NEXT_PUBLIC_ERROR_TRACKING'],
     ['a misspelt name', 'staging', { NEXT_PUBLIC_GA_ENABLE: 'true' }, 'NEXT_PUBLIC_GA_ENABLE'],
   ])('refuses %s', (_, environment, change, name) => {
