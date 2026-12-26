@@ -2722,8 +2722,15 @@ const TherapistProfileContent = ({ slug, packageId }) => {
                           </p>
                           <div className="space-y-1.5">
                             {CHILD_SPEC_FU_SUFFIXES.map((suffix) => {
-                              const tier =
+                              // Only the sizes on sale; the chosen one is off: the first that is not.
+                              const sizes = CHILD_SPEC_FU_TIER_OPTIONS.filter(({ value }) =>
+                                packages.some((p) => p.package_type === `cs_fu_${value}_${suffix}`)
+                              );
+                              const wanted =
                                 childSpecFuTiers[suffix] || DEFAULT_CHILD_SPEC_FU_TIER;
+                              const tier = sizes.some(({ value }) => value === wanted)
+                                ? wanted
+                                : sizes[0]?.value;
                               const fuPkg = packages.find(
                                 (p) => p.package_type === `cs_fu_${tier}_${suffix}`
                               );
@@ -2769,7 +2776,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
                                         compact
                                         ariaLabel={`Sessions for ${CHILD_SPEC_VARIANT_LABELS[suffix]}, ${CHILD_SPEC_FOLLOWUP_SESSION_DURATION[suffix]} per session`}
                                         value={tier}
-                                        options={CHILD_SPEC_FU_TIER_OPTIONS}
+                                        options={sizes}
                                         onChange={(e) => {
                                           const nextTier = e.target.value;
                                           const nextPkg = packages.find(

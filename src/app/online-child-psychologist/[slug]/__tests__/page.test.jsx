@@ -590,4 +590,18 @@ describe('criterion 5: everyone else as before', () => {
     expect(screen.queryByText(/Old six sessions/)).toBeNull();
     expect(screen.queryByText('₹3900')).toBeNull();
   });
+
+  test('a child specialist whose 3 follow-ups are switched off still sells the other sizes, and only those', async () => {
+    const fu = (n, price, on = true) => ({ id: `pkg-fu${n}`, name: `Follow-up ${n}`, package_type: `cs_fu_${n}_child`, session_count: n, price, is_active: on });
+    await open(LEELA, [L_INIT, fu(1, 1100), fu(3, 3100, false), fu(6, 6100)]);
+    const size = screen.getByRole('combobox', { name: /^Sessions for Child only/ });
+    expect(size.textContent).toMatch(/^1 session/);
+    expect(screen.getByText('₹1100')).toBeTruthy();
+    Element.prototype.scrollIntoView ??= () => {}; // jsdom has none
+    await click(size);
+    expect(within(screen.getByRole('listbox')).getAllByRole('option').map((o) => o.textContent)).toEqual(['1 session', '6 sessions']);
+    await click(screen.getByRole('option', { name: '6 sessions' }));
+    expect(screen.getByText('₹6100')).toBeTruthy();
+    expect(screen.queryByText('₹3100')).toBeNull();
+  });
 });
