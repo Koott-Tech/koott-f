@@ -67,6 +67,7 @@ export const storedPsychologists = (state) => THERAPISTS.map((t) => {
     last_name: t.last_name,
     email: `${t.first_name.toLowerCase()}@e2e.test`,
     designation: t.designation,
+    individual_session_price: t.price,
     voice_intro_url: 'voice_intro_url' in e ? e.voice_intro_url : t.voice_intro_url,
     concern_lines: 'concern_lines' in e ? e.concern_lines : null,
     google_calendar_connected: false,

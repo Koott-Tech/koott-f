@@ -573,11 +573,12 @@ export const adminApi = {
 
   /**
    * One therapist's packages with their validity (koott-b 3.14), for the staff
-   * form: GET /public/psychologists/:id/packages, past the browser's cache so a
+   * form: GET /public/psychologists/:id/packages, past the browser's cache and
+   * (?preview) koott-b's own ten minutes, so a changed price and a
    * saved validity reads back.
    */
   async getPsychologistPackages(psychologistId) {
-    return apiRequest(`/public/psychologists/${encodeURIComponent(psychologistId)}/packages`, { cache: 'no-store' });
+    return apiRequest(`/public/psychologists/${encodeURIComponent(psychologistId)}/packages?preview=1`, { cache: 'no-store' });
   },
 
   // Upload document (admin). E.g. event materials (PDF, PPTX)

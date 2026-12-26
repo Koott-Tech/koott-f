@@ -116,7 +116,7 @@ function Pending({ className }) {
  *   isInvalid }. Changing a field clears its error. Children may also be plain
  *   nodes that read useFormDrawer().
  * - validate(values) → { field: message } runs on Save; any message blocks it.
- * - onSubmit(values) (async). A throw keeps the drawer open and shows the
+ * - onSubmit(values, { setValues }) (async). A throw keeps the drawer open and shows the
  *   server's field errors next to their fields (err.errors { field: msg } or
  *   err.details), or else err.message above the form. Returning { errors }
  *   does the same. An error with `saved: true` shows its message as good news and
@@ -292,7 +292,7 @@ export default function FormDrawer({
     setSubmitting(true);
     let result;
     try {
-      result = await onSubmit?.(current);
+      result = await onSubmit?.(current, { setValues });
     } catch (thrown) {
       const { fieldErrors, formError: message } = readSubmitError(thrown);
       setSubmitError(thrown);

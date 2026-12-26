@@ -53,7 +53,7 @@ test('server field errors show by their fields and keep the drawer open', async 
   render(<Harness onSubmit={onSubmit} onClose={onClose} />);
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@b.co' } });
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })); });
-  expect(onSubmit).toHaveBeenCalledWith({ name: '', email: 'a@b.co' });
+  expect(onSubmit).toHaveBeenCalledWith({ name: '', email: 'a@b.co' }, { setValues: expect.any(Function) });
   expect(await screen.findByText('That email is taken.')).toBeInTheDocument();
   expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true');
   expect(onClose).not.toHaveBeenCalled();

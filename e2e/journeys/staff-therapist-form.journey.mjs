@@ -143,9 +143,9 @@ test.describe('staff therapist form: voice intro, concern lines, package validit
         voice_intro_url: VOICE_UPLOAD_URL,
         concern_lines: 'grief | Room for what you carry\nloneliness | Someone on your side',
         packages: [
-          { id: PKG(2), sessions: 3, validity_days: null },
-          { id: PKG(5), sessions: 3, validity_days: 60 },
-          { id: PKG(3), sessions: 6, validity_days: 120 },
+          { id: PKG(2), validity_days: null },
+          { id: PKG(5), validity_days: 60 },
+          { id: PKG(3), validity_days: 120 },
         ],
       });
     });

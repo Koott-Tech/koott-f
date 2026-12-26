@@ -14,6 +14,7 @@ import { Switch } from '@/components/board/base/switch/switch';
 import { Textarea } from '@/components/board/base/textarea/textarea';
 import { FieldErrorText, FormDrawer } from '@/components/admin/kit';
 import { DateField, ErrorText, FormSection, Hint, Notice, UploadField } from '@/components/admin/bookings/forms/fields';
+import { useOptionalAuth } from '@/contexts/AuthContext';
 import { adminApi } from '@/lib/api/staff';
 import { cx } from '@/lib/board/cx';
 import {
@@ -32,6 +33,7 @@ import {
 import { bundleNote, inr, nextBundle, pricingBody } from './pricing';
 import {
   CARD_INTRO_MAX,
+  VALIDITY_HINT,
   VOICE_ACCEPT,
   VOICE_MAX_BYTES,
   VOICE_SIZE_MESSAGE,
@@ -42,11 +44,14 @@ import {
   fieldErrorOf,
   phoneDigits,
   profileBody,
+  planValues,
   profileFormValues,
   validateAdd,
   validateProfile,
   validityKey,
 } from './profileForm';
+import PriceFields from './PriceFields';
+import { entersPrices, sentPrices, suggestsPrices } from './planFields';
 import { loadBlocks, loadPricing, loadProfileExtras, loadWorkingHours, useLoader } from './therapistsData';
 import { istToday, therapistName } from './therapistFormat';
 import {
@@ -106,6 +111,8 @@ export function ToggleChip({ selected, onPress, children, label }) {
  * may be saved all the same.
  */
 export function TherapistProfileForm({ isOpen, onClose, row, onSaved, onRefused }) {
+  const user = useOptionalAuth()?.user;
+  const prices = entersPrices(user, row);
   const linked = Boolean(row?.linked);
   // A linked therapist's voice intro, concern lines and package validity (3.13 / 3.14):
   // the form waits for them, so nothing is typed into values that a late load would skip.
@@ -113,19 +120,22 @@ export function TherapistProfileForm({ isOpen, onClose, row, onSaved, onRefused 
   const waiting = linked && extras.isLoading;
   const [uploading, setUploading] = useState(false);
   const tried = useRef({}); // the last refused save
-  useEffect(() => {
-    if (!isOpen) tried.current = {};
-  }, [isOpen]);
-  const initialValues = useMemo(() => profileFormValues(row?.summary, linked ? extras.data : null), [row, linked, extras.data]);
+  const [again, setAgain] = useState(null); // the prices were read again after a refused save; for HR a suggestion may be left
+  const close = () => {
+    tried.current = {};
+    setAgain(null);
+    onClose?.();
+  };
+  const initialValues = useMemo(() => profileFormValues(row?.summary, linked ? extras.data : null, { prices }), [row, linked, extras.data, prices]);
   return (
     <FormDrawer
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={close}
       title={linked ? 'Edit profile' : 'Link to profile'}
       description={row ? [therapistName(row), row.email].filter(Boolean).join(' · ') : undefined}
       initialValues={initialValues}
       validate={validateProfile}
-      onSubmit={async (v) => {
+      onSubmit={async (v, { setValues }) => {
         const body = profileBody(v, { linked, tried: tried.current });
         try {
           const res = linked
@@ -133,8 +143,16 @@ export function TherapistProfileForm({ isOpen, onClose, row, onSaved, onRefused 
             : await adminApi.createPsychologist(body);
           return ok(res, 'Failed to save profile');
         } catch (error) {
-          tried.current = body;
+          tried.current = { ...body };
           onRefused?.();
+          if (prices && sentPrices(body)) {
+            // koott-b may have saved a part of it, and a colleague may have changed a price: the fields
+            // start again from what is stored, so the next save writes no price back and adds no plan twice.
+            const now = await loadProfileExtras(row.id, { force: true }).catch(() => null);
+            setValues(planValues(now || {}, { prices }));
+            delete tried.current.packages;
+            setAgain({ suggested: suggestsPrices(user) });
+          }
           const key = fieldErrorOf(error, v);
           if (key) error.errors = { [key]: error.message };
           throw error;
@@ -172,7 +190,8 @@ export function TherapistProfileForm({ isOpen, onClose, row, onSaved, onRefused 
             />
             <Textarea label="About (profile page)" rows={4} {...form.field('description')} />
           </FormSection>
-          {linked ? <ProfileExtras form={form} failed={!extras.data} onUploadingChange={setUploading} /> : null}
+          {linked ? <ProfileExtras form={form} failed={!extras.data} onUploadingChange={setUploading} prices={prices} /> : null}
+          {linked && prices ? <PriceFields form={form} suggests={suggestsPrices(user)} again={again} /> : null}
           <FormSection title="Account password">
             {linked ? (
               <>
@@ -237,7 +256,7 @@ function VoiceIntroField({ form, onUploadingChange }) {
 }
 
 /** The edit form's 3.13 / 3.14 parts: voice intro, concern lines, package validity. */
-function ProfileExtras({ form, failed, onUploadingChange }) {
+function ProfileExtras({ form, failed, onUploadingChange, prices }) {
   const v = form.values;
   return (
     <>
@@ -261,8 +280,8 @@ function ProfileExtras({ form, failed, onUploadingChange }) {
           <Notice>Couldn’t load the voice intro and concern lines. Close and open the form to try again.</Notice>
         )}
       </FormSection>
-      <FormSection title="Package validity" description="Days a bought package stays valid, shown to the client. Leave empty for no limit.">
-        {failed || !v.extras?.packages ? (
+      {prices ? null : <FormSection title="Package validity" description={VALIDITY_HINT}>
+        {failed || !v.packageRows ? (
           <Notice>Couldn’t load the packages. Close and open the form to try again.</Notice>
         ) : (
           <>
@@ -289,7 +308,7 @@ function ProfileExtras({ form, failed, onUploadingChange }) {
             )}
           </>
         )}
-      </FormSection>
+      </FormSection>}
     </>
   );
 }

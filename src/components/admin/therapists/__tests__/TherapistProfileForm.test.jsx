@@ -118,7 +118,7 @@ test('upload a new intro, change the lines and a validity: the PUT carries them'
   expect(id).toBe('p1');
   expect(body.voice_intro_url).toBe(NEW_URL);
   expect(body.concern_lines).toBe('grief | Room for what you carry');
-  expect(body.packages).toEqual([{ id: 'k6', name: '6 sessions', price: 8100, sessions: 6, validity_days: 180 }]);
+  expect(body.packages).toEqual([{ id: 'k6', validity_days: 180 }]);
 });
 
 test('Remove, empty lines and an emptied validity: empty values go (koott-b stores null)', async () => {
@@ -133,7 +133,7 @@ test('Remove, empty lines and an emptied validity: empty values go (koott-b stor
   const body = mockApi.updatePsychologist.mock.calls[0][1];
   expect(body.voice_intro_url).toBe('');
   expect(body.concern_lines).toBe('');
-  expect(body.packages).toEqual([{ id: 'k3', name: '3 sessions', price: 4200, sessions: 3, validity_days: null }]);
+  expect(body.packages).toEqual([{ id: 'k3', validity_days: null }]);
 });
 
 // Story 5.8: the refusals of koott-b's PUT /admin/psychologists/:id (utils/therapistPlans.js, controllers/adminController.js).
@@ -181,8 +181,8 @@ test('changed back after a refused save: it is sent again, since koott-b may hav
   save(dialog);
   await waitFor(() => expect(mockApi.updatePsychologist).toHaveBeenCalledTimes(2));
   expect(mockApi.updatePsychologist.mock.calls.map(([, body]) => body)).toEqual([
-    { email: 'new@koott.in', concern_lines: 'grief | Room', packages: [{ id: 'k6', name: '6 sessions', price: 8100, sessions: 6, validity_days: 180 }] },
-    { email: 'p1@koott.in', concern_lines: 'anxiety | Calmer days', packages: [{ id: 'k6', name: '6 sessions', price: 8100, sessions: 6, validity_days: null }] },
+    { email: 'new@koott.in', concern_lines: 'grief | Room', packages: [{ id: 'k6', validity_days: 180 }] },
+    { email: 'p1@koott.in', concern_lines: 'anxiety | Calmer days', packages: [{ id: 'k6', validity_days: null }] },
   ]);
 });
 
@@ -256,7 +256,7 @@ test('when the stored row or the packages don’t load, those parts are neither 
 describe('profileForm helpers', () => {
   test('a database without 0048 (no voice_intro_url column): no voice or lines part', () => {
     const v = profileFormValues(ROW.summary, { raw: { id: 'p1' }, packages: [] });
-    expect(v.extras).toEqual({ profile: false, packages: true });
+    expect([v.extras, v.packageRows]).toEqual([{ profile: false }, []]);
     expect(profileBody({ ...v, voice_intro: { url: NEW_URL } }, { linked: true })).not.toHaveProperty('voice_intro_url');
   });
 
@@ -279,13 +279,13 @@ describe('profileForm helpers', () => {
     expect(rows.map((p) => p.id)).toEqual(['k3', 'kc', 'odd', 'p30', 'k6']);
   });
 
-  test('a couple pack’s validity goes in the PUT with its stored name, price and size', async () => {
+  test('a couple pack’s validity goes in the PUT with its id alone: no stored price is written back', async () => {
     const dialog = await open();
     fireEvent.change(within(dialog).getByRole('textbox', { name: /, Couple 3$/ }), { target: { value: '60' } });
     save(dialog);
     await waitFor(() => expect(mockApi.updatePsychologist).toHaveBeenCalledTimes(1));
     const body = mockApi.updatePsychologist.mock.calls[0][1];
-    expect(body.packages).toEqual([{ id: 'kc', name: 'Couple 3', price: 7000, sessions: 3, validity_days: 60 }]);
+    expect(body.packages).toEqual([{ id: 'kc', validity_days: 60 }]);
   });
 
   test('concern lines over 5000 characters are refused in koott-b’s words', () => {

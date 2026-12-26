@@ -4,6 +4,8 @@
 //   link a profile when the row has none.
 // - Add therapist (the old DoctorModal in "add" mode): POST /admin/psychologists.
 
+import { priceBody, priceErrors, priceValues } from './planFields';
+
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const CARD_INTRO_MAX = 220;
 
@@ -17,6 +19,7 @@ export const VOICE_TYPE_MESSAGE = 'Upload an MP3, M4A, AAC, OGG or WebM audio fi
 export const VOICE_SIZE_MESSAGE = 'Audio files can be up to 10 MB.';
 export const CONCERN_LINES_MAX = 5000;
 export const VALIDITY_MAX_DAYS = 730;
+export const VALIDITY_HINT = 'Days a bought package stays valid, shown to the client. Leave empty for no limit.';
 export const VALIDITY_MESSAGE = 'Validity must be a whole number of days from 1 to 730, or empty.';
 
 /** The form key of one package's validity field. */
@@ -24,8 +27,7 @@ export const validityKey = (pkg) => `validity_${pkg.id}`;
 
 /**
  * The packages whose validity this form can set: active, more than one session, with the
- * name and price koott-b's PUT /admin/psychologists/:id needs (it skips a package without
- * them). Couple, psychiatry and Wix-era `package` packs are included: that PUT keeps a
+ * name and a price. Couple, psychiatry and Wix-era `package` packs are included: that PUT keeps a
  * sent package's stored type (koott-b a089225, H68).
  */
 export function validityPackages(packages) {
@@ -59,19 +61,15 @@ const fileNameOf = (url) => {
  * lines and each package's validity. `extras.raw` is the psychologist's stored row
  * (GET /admin/psychologists): null when it didn't load, or a database without
  * migration 0048 (no voice_intro_url column); `extras.packages` null when they didn't
- * load. A part that isn't there is neither shown nor sent.
+ * load. A part that isn't there is neither shown nor sent. `prices`: with the price of a
+ * session and the plans (planFields.js), for whom may enter them.
  */
-export function profileFormValues(summaryRow, extras = null) {
+export function profileFormValues(summaryRow, extras = null, { prices = false } = {}) {
   const p = summaryRow?.psychologist || {};
   const name = String(summaryRow?.name || '');
   const raw = extras?.raw && Object.prototype.hasOwnProperty.call(extras.raw, 'voice_intro_url') ? extras.raw : null;
-  const pkgs = extras && Array.isArray(extras.packages) ? validityPackages(extras.packages) : null;
   const voiceUrl = raw?.voice_intro_url ? String(raw.voice_intro_url) : '';
   const concern = raw?.concern_lines ? String(raw.concern_lines) : '';
-  const validity = {};
-  (pkgs || []).forEach((pkg) => {
-    validity[validityKey(pkg)] = pkg.saved;
-  });
   const email = p.email || summaryRow?.email || '';
   const phone = p.phone || summaryRow?.phone || '';
   return {
@@ -87,7 +85,7 @@ export function profileFormValues(summaryRow, extras = null) {
     resetPassword: false,
     newPassword: '',
     // Read-only context for the form and the body (never edited, so never dirty).
-    extras: { profile: Boolean(raw), packages: Boolean(pkgs) },
+    extras: { profile: Boolean(raw) },
     stored: {
       firstName: p.firstName,
       lastName: p.lastName,
@@ -101,11 +99,20 @@ export function profileFormValues(summaryRow, extras = null) {
     },
     voice_saved: voiceUrl,
     concern_saved: concern,
-    packageRows: pkgs || [],
     // The fields.
     voice_intro: voiceUrl ? { url: voiceUrl, name: fileNameOf(voiceUrl) } : null,
     concern_lines: concern,
-    ...validity,
+    ...planValues(extras, { prices }),
+  };
+}
+
+/** The plans' part of the form, as they are stored: their validity and, with `prices`, the prices. */
+export function planValues(extras, { prices = false } = {}) {
+  const pkgs = extras && Array.isArray(extras.packages) ? validityPackages(extras.packages) : null;
+  return {
+    packageRows: pkgs, // null: not loaded
+    ...Object.fromEntries((pkgs || []).map((pkg) => [validityKey(pkg), pkg.saved])),
+    ...(prices && extras && priceValues(extras.raw, extras.packages)),
   };
 }
 
@@ -132,7 +139,7 @@ export function validateProfile(v) {
   (v.packageRows || []).forEach((pkg) => {
     if (parseValidity(v[validityKey(pkg)]) === undefined) errors[validityKey(pkg)] = VALIDITY_MESSAGE;
   });
-  return errors;
+  return { ...errors, ...priceErrors(v, (value) => (parseValidity(value) === undefined ? VALIDITY_MESSAGE : null)) };
 }
 
 /** The plain fields as koott-b takes them. */
@@ -148,15 +155,12 @@ const profileFields = (v) => ({
   card_intro: String(v.card_intro || '').trim() || null,
 });
 
-/** The packages whose validity changed, as koott-b's PUT takes them (their stored name, price and size). */
+/** The packages whose validity changed: the id and the validity. Never the stored price, which can be another one by now. */
 function changedPackages(v, tried = []) {
   return (v.packageRows || [])
-    .filter((pkg) => String(v[validityKey(pkg)] ?? '').trim() !== pkg.saved || tried.some((p) => p.id === pkg.id))
+    .filter((pkg) => String(v[validityKey(pkg)] ?? '').trim() !== pkg.saved || tried.some((p) => p.id === pkg.id && 'validity_days' in p))
     .map((pkg) => ({
       id: pkg.id,
-      name: pkg.name,
-      price: pkg.price,
-      sessions: pkg.sessions,
       validity_days: parseValidity(v[validityKey(pkg)]) ?? null,
     }));
 }
@@ -200,9 +204,17 @@ export function profileBody(v, { linked, tried = {} }) {
     if (url !== v.voice_saved || 'voice_intro_url' in tried) body.voice_intro_url = url;
     if (String(v.concern_lines || '') !== v.concern_saved || 'concern_lines' in tried) body.concern_lines = String(v.concern_lines || '');
   }
-  if (linked && v.extras?.packages) {
-    const packages = changedPackages(v, tried.packages);
-    if (packages.length) body.packages = packages;
+  if (linked) {
+    const { packages, ...price } = priceBody(v, { parseValidity });
+    Object.assign(body, price);
+    if (v.packageRows) {
+      for (const change of changedPackages(v, tried.packages)) {
+        const plan = packages.find((p) => p.id === change.id);
+        if (plan) Object.assign(plan, change);
+        else packages.push(change);
+      }
+      if (packages.length) body.packages = packages;
+    }
   }
   return body;
 }
