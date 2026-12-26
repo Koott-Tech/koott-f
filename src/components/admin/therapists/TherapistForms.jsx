@@ -768,7 +768,7 @@ export function PricingForm({ isOpen, onClose, therapist, onSaved }) {
       initialValues={initialValues}
       onSubmit={async (v) => {
         const res = ok(await adminApi.savePsychiatryPricing(id, pricingBody(v)), 'Could not save pricing');
-        return res?.data ?? res;
+        return { ...res?.data, message: res?.message || res?.data?.message };
       }}
       onSaved={onSaved}
       submitLabel="Save pricing"

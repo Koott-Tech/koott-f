@@ -39,6 +39,7 @@ import {
 import {
   storedPsychologists, therapistGroups, therapistsSummary, updatePsychologist, uploadAudio,
 } from './fixtures/staffTherapists.mjs';
+import { decideSuggestion, priceSuggestions } from './fixtures/priceSuggestions.mjs';
 import { bookingStatus, createOrder, paymentFailure, paymentSuccess, taxSetting } from './fixtures/payments.mjs';
 import { validateCoupon } from './fixtures/coupons.mjs';
 import { adminPlans, adminTags, createPlan, publicPlans, retirePlan, updatePlan } from './fixtures/plans.mjs';
@@ -202,6 +203,10 @@ export const ROUTES = [
   ['GET', '/admin/psychologists', (ctx) => storedPsychologists(ctx.state)],
   ['POST', '/admin/upload/audio', (ctx) => uploadAudio(ctx)],
   ['PUT', '/admin/psychologists/:id', (ctx) => updatePsychologist(ctx)],
+  // Prices HR suggests and Admin approves (story 5.3).
+  ['GET', '/admin/price-suggestions', (ctx) => priceSuggestions(ctx)],
+  ['POST', '/admin/price-suggestions/:id/approve', decideSuggestion('approve')],
+  ['POST', '/admin/price-suggestions/:id/refuse', decideSuggestion('refuse')],
 
   // Story 8.1: /admin/plans (admins and superadmins). Writes are kept in state; GET /plans answers from it.
   ['GET', '/admin/plans', (ctx) => adminPlans(ctx.state)],

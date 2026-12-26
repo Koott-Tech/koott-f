@@ -8,7 +8,7 @@ import { adminApi } from '@/lib/api/staff';
 const CACHE_MS = 5 * 60_000;
 let cached = null; // { at, promise }
 
-/** Forget the cached list (tests). */
+/** Forget the cached list: a price was approved, or may have been. */
 export function clearTherapistOptionsCache() {
   cached = null;
 }

@@ -154,6 +154,8 @@ export const NAV_GROUPS = [
     roles: ADMIN,
     items: [
       { label: 'Therapists', href: '/admin/therapists', icon: RiStethoscopeLine },
+      // Story 5.3: HR suggests a price, Admin approves it.
+      { label: 'Price suggestions', href: '/admin/price-suggestions', icon: RiMoneyRupeeCircleLine },
       { label: 'Groups', href: '/admin/therapist-groups', icon: RiTeamLine },
       { label: 'Calendar sync', href: '/admin/calendar', icon: RiCalendarCheckLine },
       { label: 'Onboarding', href: '/admin/therapist-onboarding', icon: RiUserAddLine },
@@ -348,6 +350,7 @@ export const NAV_GROUPS = [
     items: [
       { label: 'Onboarding progress', href: '/hr/onboarding', icon: RiUserAddLine, titleRoles: ADMIN },
       { label: 'Therapists', href: '/hr/therapists', icon: RiStethoscopeLine, titleRoles: ADMIN },
+      { label: 'Price suggestions', href: '/hr/price-suggestions', icon: RiMoneyRupeeCircleLine, titleRoles: ADMIN },
       { label: 'Therapist groups', href: '/hr/therapist-groups', icon: RiTeamLine, titleRoles: ADMIN },
       { label: 'Calendar sync', href: '/hr/calendar', icon: RiCalendarCheckLine, titleRoles: ADMIN },
       { label: 'Training', href: '/hr/training', icon: RiGraduationCapLine, titleRoles: ADMIN },

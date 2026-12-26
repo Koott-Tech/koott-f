@@ -467,7 +467,8 @@ function TherapistsBody() {
           clearTherapistCaches('pricing', pricingFor?.id);
           clearTherapistCaches('extras', pricingFor?.id); // the edit form sends a pack's price back
           bump('pricing');
-          toast.success(result?.message || 'Pricing saved.');
+          // Prices that wait for Admin (5.3) are not saved ones: koott-b's sentence says so and stays.
+          toast.success(result?.message || 'Pricing saved.', result?.price_suggestions?.length ? { duration: Infinity } : undefined);
         }}
       />
       <TempPasswordDialog password={password?.value} email={password?.email} onClose={() => setPassword(null)} />

@@ -26,6 +26,7 @@
 
 import * as DAILY from './staffDailyData.mjs';
 import { adminPlans, adminTags } from './mock/fixtures/plans.mjs';
+import { PRICE_SUGGESTIONS } from './mock/fixtures/priceSuggestions.mjs';
 
 const CREATED = '2026-12-01T10:00:00.000Z';
 
@@ -498,6 +499,7 @@ const TEAMS_API = { 'GET /teams': TEAMS, 'GET /tasks/people': { people: [] } };
 const DOCUMENTS_API = { 'GET /documents': { documents: [DOCUMENT], kinds: [{ value: 'licence', label: 'Licence' }] }, 'GET /tasks/people': { people: [] } };
 const ONBOARDING_API = { 'GET /people/therapist-onboarding': ONBOARDING };
 const THERAPISTS_API = { 'GET /admin/therapists/summary': THERAPISTS_SUMMARY, 'GET /admin/therapist-groups': THERAPIST_GROUPS };
+const PRICE_SUGGESTIONS_API = { 'GET /admin/price-suggestions': { suggestions: [PRICE_SUGGESTIONS[0]], pagination: { page: 1, limit: 50, total: 1, totalPages: 1 } } };
 const GROUPS_API = {
   'GET /therapist-groups/report': GROUPS_REPORT,
   'GET /admin/therapist-groups': THERAPIST_GROUPS,
@@ -761,6 +763,7 @@ export const ADMIN_PAGES = [
     drawer: { query: 'therapist=p1', name: 'Ravi Rao' },
     api: THERAPISTS_API,
   },
+  { path: '/admin/price-suggestions', title: 'Price suggestions', heading: 'Price suggestions', table: 'Price suggestions', shows: 'Tara Sample', api: PRICE_SUGGESTIONS_API },
   { path: '/admin/therapist-groups', title: 'Groups', heading: 'Therapist groups', table: 'Therapists and their groups', shows: 'Ravi Rao', api: GROUPS_API },
   { path: '/admin/calendar', title: 'Calendar sync', heading: 'Calendar sync', table: 'Calendar sync', shows: 'Ravi Rao', api: PEOPLE_API },
   {
@@ -1048,6 +1051,7 @@ export const DASHBOARD_PAGES = [
   { path: '/hr/documents', role: 'hr', title: 'Documents', heading: 'Documents', table: 'Documents', shows: 'RCI licence', api: DOCUMENTS_API },
   { path: '/hr/onboarding', role: 'hr', title: 'Onboarding progress', heading: 'Therapist onboarding', table: 'Therapist onboarding', shows: 'Ravi Rao', api: ONBOARDING_API },
   { path: '/hr/therapists', role: 'hr', title: 'Therapists', heading: 'Therapists', table: 'Therapists', shows: 'Ravi Rao', api: THERAPISTS_API },
+  { path: '/hr/price-suggestions', role: 'hr', title: 'Price suggestions', heading: 'Price suggestions', table: 'Price suggestions', shows: 'Tara Sample', api: PRICE_SUGGESTIONS_API },
   { path: '/hr/therapist-groups', role: 'hr', title: 'Therapist groups', heading: 'Therapist groups', table: 'Therapists and their groups', shows: 'Ravi Rao', api: GROUPS_API },
   { path: '/hr/calendar', role: 'hr', title: 'Calendar sync', heading: 'Calendar sync', table: 'Calendar sync', shows: 'Ravi Rao', api: PEOPLE_API },
   { path: '/hr/training', role: 'hr', title: 'Training', heading: 'Training', table: 'Training progress', shows: 'Anu Joseph', api: TRAINING_API },

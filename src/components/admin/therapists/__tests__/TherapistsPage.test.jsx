@@ -18,6 +18,8 @@ const mockApi = {
   getWorkingHours: jest.fn(),
   createPsychologist: jest.fn(),
   updatePsychologist: jest.fn(),
+  getPsychiatryPricing: jest.fn(),
+  savePsychiatryPricing: jest.fn(),
   setTherapistGroup: jest.fn(),
   listViews: async () => ({ success: true, data: { shared: [], mine: [] } }),
   getRecordHistory: async () => [],
@@ -345,4 +347,42 @@ test('New password: from the drawer; not for a therapist without a login, there 
   const menu = await screen.findByRole('dialog', { name: /^More actions for/ });
   expect(within(menu).getByText('Link profile')).toBeInTheDocument();
   expect(within(menu).queryByText('New password…')).toBeNull();
+});
+
+// Story 5.3: HR's prices wait for Admin. koott-b says so; nothing may look saved.
+const WAITS = 'Saved. Admin has to approve this first: psychiatry pricing. Until then nothing changes for clients.';
+test('Psychiatry pricing that waits: koott-b’s sentence stays, and the form opens again with the old prices', async () => {
+  const stored = { isPsychiatrist: true, configured: true, price15: 700, price30: 1200, bundles: [] };
+  mockApi.getPsychiatryPricing.mockResolvedValue({ success: true, data: stored });
+  mockApi.savePsychiatryPricing.mockResolvedValue({ success: true, message: WAITS, data: { ...stored, price_suggestions: [{ id: 's1' }] } });
+  mockApi.getTherapistsSummary.mockResolvedValue({ success: true, data: { therapists: [therapist('p2', 'Ravi Rao', { psychologist: { id: 'p2', firstName: 'Ravi', lastName: 'Rao', designation: 'Psychiatrist' } })], summary: { unassignedBookings: 0 } } });
+  render(<TherapistsPage />);
+  const openForm = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'More actions for Ravi Rao' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Psychiatry pricing' }));
+    const form = await screen.findByRole('dialog', { name: 'Psychiatry pricing' });
+    return within(form).findByRole('spinbutton', { name: /15-min consultation/ });
+  };
+  const price = await openForm();
+  expect(price).toHaveValue(700);
+  fireEvent.change(price, { target: { value: '800' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save pricing' }));
+  await waitFor(() => expect(mockToast.success).toHaveBeenCalledWith(WAITS, { duration: Infinity }));
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Psychiatry pricing' })).toBeNull());
+  expect(await openForm()).toHaveValue(700);
+  expect(mockApi.getPsychiatryPricing).toHaveBeenCalledTimes(2);
+});
+
+test('Add therapist with a price that waits: the notice says so and stays', async () => {
+  const message = 'Saved. Admin has to approve this first: the price for a session, ₹1,800. Until then nobody can book this therapist.';
+  mockApi.createPsychologist.mockResolvedValue({ success: true, message, data: { price_suggestions: [{ id: 's1' }] } });
+  render(<TherapistsPage />);
+  await screen.findByRole('table', { name: 'Therapists' });
+  fireEvent.click(screen.getByRole('button', { name: 'Add therapist' }));
+  const form = await screen.findByRole('dialog', { name: 'Add therapist' });
+  for (const [name, value] of [[/First name/, 'Meera'], [/Last name/, 'Nair'], [/Phone/, '9000000009'], [/^Email/, 'meera@koott.in']]) {
+    fireEvent.change(within(form).getByRole('textbox', { name }), { target: { value } });
+  }
+  fireEvent.click(within(form).getByRole('button', { name: 'Add therapist' }));
+  await waitFor(() => expect(mockToast.success).toHaveBeenCalledWith('Therapist added.', { description: message, duration: Infinity }));
 });

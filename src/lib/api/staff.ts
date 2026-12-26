@@ -753,6 +753,24 @@ export const adminApi = {
     });
   },
 
+  // Prices HR suggests and Admin approves (story 5.3): { status?: 'open' | 'decided' | 'all', therapist?, page?, limit? }
+  async getPriceSuggestions(params: any = {}) {
+    return apiRequest(`/admin/price-suggestions?${new URLSearchParams(params)}`, {
+      refusal403: true, // a koott-b without this address refuses HR: no sign-out
+    });
+  },
+  // switchesOff: the ids of the plans this switches off, exactly as the approver saw them.
+  async approvePriceSuggestion(id: string, switchesOff: string[] = []) {
+    return apiRequest(`/admin/price-suggestions/${id}/approve`, {
+      method: 'POST',
+      refusal403: true,
+      ...(switchesOff.length ? { body: JSON.stringify({ switches_off: switchesOff }) } : {}),
+    });
+  },
+  async refusePriceSuggestion(id: string) {
+    return apiRequest(`/admin/price-suggestions/${id}/refuse`, { method: 'POST', refusal403: true });
+  },
+
   // Therapist groups (A, B, C …) — internal, one group per therapist
   async getTherapistGroups() {
     return apiRequest('/admin/therapist-groups');
