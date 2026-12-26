@@ -109,7 +109,6 @@ export default function AdminTopBar({
               type="button"
               onClick={onOpenSearch}
               data-tour="search"
-              aria-label="Search"
               aria-haspopup="dialog"
               aria-keyshortcuts="Meta+K Control+K"
               className="hidden h-9 min-w-48 cursor-pointer items-center gap-2 rounded-2lg border border-border-button-default bg-background-primary-default px-3 text-body-2-medium text-text-tertiary shadow-xs outline-none transition-colors duration-150 hover:bg-background-primary-hover hover:text-text-secondary focus-visible:ring-2 focus-visible:ring-border-focus-ring md:inline-flex"

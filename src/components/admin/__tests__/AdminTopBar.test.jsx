@@ -44,7 +44,10 @@ describe('AdminTopBar', () => {
 
   it('calls onOpenSearch from the search trigger', () => {
     const { onOpenSearch } = renderBar();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Search' })[0]);
+    const [wide, small] = screen.getAllByRole('button', { name: 'Search' });
+    expect(wide).not.toHaveAttribute('aria-label'); // its name is the word it shows (axe: label-content-name-mismatch)
+    expect(small).toHaveAttribute('aria-label', 'Search'); // an icon alone
+    fireEvent.click(wide);
     expect(onOpenSearch).toHaveBeenCalledTimes(1);
   });
 
