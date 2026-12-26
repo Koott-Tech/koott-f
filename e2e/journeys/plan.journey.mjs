@@ -252,6 +252,28 @@ test('create-order refusals: PRICE_NOT_SET offers chat, PRICE_MISMATCH says koot
   expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
 });
 
+test('402 NOT_PAID: Razorpay has not confirmed the payment yet, so the sheet does not say that it was received (5.7)', async ({ page, request, baseURL }, info) => {
+  await sellBuyablePlans(request);
+  const overrides = {
+    'POST /payment/success': (ctx) => ctx.raw(402, { success: false, code: 'NOT_PAID', message: 'Razorpay has not confirmed this payment, so nothing is booked or added yet.' }),
+  };
+  const { api, checkout } = await start(page, baseURL, { signedIn: true, overrides });
+  await page.goto(PRICING);
+  await card(page, CARE).getByRole('button', { name: 'Buy Now' }).click();
+  const sheet = checkoutSheet(page);
+  await sheet.getByRole('button', { name: 'Pay ₹4,500' }).click();
+  await expect.poll(() => checkout.opened()).toHaveLength(1);
+  await expect(sheet.getByRole('heading', { name: 'Payment not confirmed yet' })).toBeVisible({ timeout: 60_000 });
+  await expect(sheet.getByText('Razorpay has not confirmed this payment, so your plan is not added yet. If money left your account, we add the plan or send the money back. Please look at My plans in a few minutes before you pay again.')).toBeVisible();
+  await expect(page.getByText('Payment received')).toHaveCount(0);
+  await expect(sheet.locator('[data-plan-checkout] svg')).toHaveCount(0);
+  await expect(sheet.getByRole('link', { name: 'See my plans' })).toBeVisible();
+  expect(api.state.planPurchases || []).toHaveLength(0);
+  await page.screenshot({ path: info.outputPath('not-confirmed.png') });
+  await scanScreen(page, 'Plan checkout · not confirmed', { include: '[role="dialog"]' });
+  expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+});
+
 test('booking refusals from koott-b are shown as it words them; an ended plan says Expired and is not offered', async ({ page, baseURL }) => {
   const { api } = await start(page, baseURL, { signedIn: true });
   const OTHER = THERAPISTS[1];

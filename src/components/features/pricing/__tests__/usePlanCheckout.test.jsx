@@ -138,6 +138,21 @@ describe('402 NOT_PAID: Razorpay has not confirmed the payment yet (7.3)', () =>
     expect(await payAndWait()).toMatchObject({ stage: 'pending', purchase: null, notPaid: false });
   });
 
+  const SHUT = confirmAnswer(503, { success: false, code: 'BOOKINGS_CLOSED' });
+  test.each([
+    ['402, then no answer', () => checkoutApi.confirm.mockResolvedValueOnce(NOT_PAID).mockRejectedValue(new Error('offline'))],
+    ['402, then 503', () => checkoutApi.confirm.mockResolvedValueOnce(NOT_PAID).mockResolvedValue(SHUT)],
+    ['no answer, then 402', () => checkoutApi.confirm.mockRejectedValueOnce(new Error('offline')).mockResolvedValue(NOT_PAID)],
+  ])('%s: still unconfirmed', async (_, answers) => {
+    answers();
+    expect(await payAndWait()).toMatchObject({ stage: 'pending', purchase: null, notPaid: true });
+  });
+
+  test('503 alone is not unconfirmed', async () => {
+    checkoutApi.confirm.mockResolvedValue(SHUT);
+    expect(await payAndWait()).toMatchObject({ stage: 'pending', purchase: null, notPaid: false });
+  });
+
   test('confirmed at the second try: "ready"', async () => {
     checkoutApi.confirm.mockResolvedValueOnce(NOT_PAID).mockResolvedValue(confirmAnswer(200, { success: true, data: { planPurchase: purchase } }));
     expect(await payAndWait()).toMatchObject({ stage: 'ready', purchase, notPaid: false });

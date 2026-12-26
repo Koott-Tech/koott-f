@@ -6,7 +6,7 @@ import { render, screen, within } from '@testing-library/react';
 import { PlanCheckout, planFacts, PENDING_TEXT } from '../PlanCheckout';
 
 const PLAN = { slug: 'care', name: 'Care Pack', price: 4500, session_count: 3, validity_days: 60 };
-const base = { plan: PLAN, stage: 'review', error: '', blocked: false, purchase: null, tax: null, pay: jest.fn(), close: jest.fn() };
+const base = { plan: PLAN, stage: 'review', error: '', blocked: false, purchase: null, notPaid: false, tax: null, pay: jest.fn(), close: jest.fn() };
 const show = (over) => render(<PlanCheckout checkout={{ ...base, ...over }} />);
 const sheet = () => screen.getByRole('dialog', { name: 'Care Pack' });
 
@@ -60,4 +60,21 @@ test('pending (paid, not confirmed yet): never says ready', () => {
   expect(within(sheet()).getByRole('heading', { name: 'Payment received' })).toBeInTheDocument();
   expect(within(sheet()).getByText(PENDING_TEXT)).toBeInTheDocument();
   expect(within(sheet()).queryByText('Your plan is ready')).toBeNull();
+});
+
+test('pending, and Razorpay has not confirmed the payment (402, 5.7): the approved words, and no tick', () => {
+  show({ stage: 'pending', notPaid: true });
+  expect(within(sheet()).getByRole('heading', { name: 'Payment not confirmed yet' })).toBeInTheDocument();
+  expect(within(sheet()).getByText('Razorpay has not confirmed this payment, so your plan is not added yet. If money left your account, we add the plan or send the money back. Please look at My plans in a few minutes before you pay again.')).toBeInTheDocument();
+  expect(sheet().querySelector('.tick')).toBeNull();
+  expect(within(sheet()).queryByText('Payment received')).toBeNull();
+  expect(within(sheet()).getByRole('link', { name: 'See my plans' })).toHaveAttribute('href', '/profile/packages');
+});
+
+test('the tick stays for a payment that was received and for a plan that is ready', () => {
+  const { unmount } = show({ stage: 'pending' });
+  expect(sheet().querySelector('.tick')).not.toBeNull();
+  unmount();
+  show({ stage: 'ready' });
+  expect(sheet().querySelector('.tick')).not.toBeNull();
 });

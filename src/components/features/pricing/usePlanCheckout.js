@@ -43,7 +43,8 @@ const valueOf = (plan) => Number(plan?.price) || 0;
 
 /** POST /payment/success until it names the purchase: { purchase, notPaid }, the purchase null when it never does. */
 async function confirmPlan(ids) {
-  // koott-b's last answer was 402 NOT_PAID: Razorpay has not confirmed the payment (7.3).
+  // koott-b said 402 NOT_PAID: Razorpay has not confirmed the payment (7.3). An answer that
+  // tells nothing (503, a time-out) does not take that back; only the purchase does.
   let notPaid = false;
   for (let i = 0; i < CONFIRM_TRIES; i += 1) {
     const ctrl = new AbortController();
@@ -52,7 +53,7 @@ async function confirmPlan(ids) {
       const res = await checkoutApi.confirm(ids, { signal: ctrl.signal });
       const json = await res.json().catch(() => ({}));
       if (res.ok && json?.data?.planPurchase) return { purchase: json.data.planPurchase, notPaid: false };
-      notPaid = res.status === 402 && json?.code === 'NOT_PAID';
+      if (res.status === 402 && json?.code === 'NOT_PAID') notPaid = true;
       // A bad signature (400) will not get better by asking again.
       if (res.status === 400) break;
     } catch (_) { /* slow or offline: ask again */ } finally {
