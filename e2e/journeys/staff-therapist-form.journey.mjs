@@ -92,7 +92,7 @@ test.describe('staff therapist form: voice intro, concern lines, package validit
       await file().setInputFiles(audio('joseph-intro.m4a', 'audio/x-m4a'));
       await expect(form.locator('audio')).toHaveAttribute('src', VOICE_UPLOAD_URL);
       await expect(form.getByRole('button', { name: 'Replace audio' })).toBeVisible();
-      await expect(form.getByRole('button', { name: 'Remove' })).toBeVisible();
+      await expect(form.getByRole('button', { name: 'Remove', exact: true })).toBeVisible();
     });
 
     await test.step('concern lines and validity: "abc" refused before saving; one pack emptied, two set', async () => {

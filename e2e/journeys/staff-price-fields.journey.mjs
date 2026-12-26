@@ -1,7 +1,8 @@
 // Edit profile's price of a session and the plans (story 5.3; the user's yes of 26 December), at a
 // computer's width and a phone's, with koott-b's fields and sentences (utils/therapistPlans.js,
 // utils/priceSuggestions.js). HR reads beforehand that Admin approves, saves, and finds the old
-// prices again; Admin's count at once; a phone number alone sends no price. Everyone is made up.
+// prices again; Admin's count at once; a phone number alone sends no price. A plan is deleted after a
+// question, and "Add therapist" takes a price and a plan along. Everyone is made up.
 //   PICTURES=<folder>   also keep a picture of each state
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
@@ -13,9 +14,12 @@ const WHATS_NEW_VERSION = fs.readFileSync(new URL('../../src/components/admin/to
   .match(/WHATS_NEW_VERSION = '([^']+)'/)[1];
 const JOSEPH = THERAPISTS.find((t) => t.first_name === 'Joseph');
 const PUT = `/admin/psychologists/${JOSEPH.id}`;
-const NOTICE = 'Admin has to approve a price or a new plan first. Until then nothing changes for clients.';
+const NOTICE = 'Admin has to approve a price, a new plan or a removal first. Until then nothing changes for clients.';
 const WAITS = 'Saved. Admin has to approve this first: the price for a session, ₹1,500 to ₹1,800; the plan “3 sessions”, ₹4,200 to ₹4,800; the new plan “Six together”, ₹13,500. Until then nothing changes for clients.';
 const TAKEN = 'That email already has a Koott login. One email, one role.';
+const ASKED = { admin: 'Remove this plan? Clients can no longer buy it. What they bought stays.', hr: 'Suggest removing this plan? If Admin approves, clients can no longer buy it. What they bought stays.' };
+const MARKED = { admin: 'Will be removed when you save.', hr: 'Admin will be asked when you save.' };
+const GONE = { admin: 'Psychologist updated successfully. “Couple session” was booked or bought before, so it was switched off instead of deleted. Clients keep what they bought.', hr: 'Saved. Admin has to approve this first: deleting the plan “Couple session”. Until then nothing changes for clients.' };
 const FOLLOWED = 'Saved. The plan for a single session now costs ₹1,800 too.';
 
 /** koott-b as far as this form needs it: HR's prices wait, Admin's are saved. */
@@ -29,9 +33,14 @@ function backend(role) {
   return { overrides: {
     'GET /admin/psychologists': (ctx) => ctx.raw(200, { success: true, data: [{ id: JOSEPH.id, voice_intro_url: null, concern_lines: null, individual_session_price: own.price }] }),
     [`GET /public/psychologists/${JOSEPH.id}/packages`]: (ctx) => ctx.raw(200, { success: true, data: { packages: plans } }),
+    'POST /admin/psychologists': (ctx) => ctx.raw(201, { success: true, message: 'Psychologist created successfully', data: {} }),
     [`PUT ${PUT}`]: (ctx) => {
       if (ctx.body.email) { own.price = 1700; return ctx.raw(400, { success: false, message: TAKEN }); } // and a colleague set another price
-      const { price, packages = [] } = ctx.body;
+      const { price, packages = [], deletePlanIds } = ctx.body;
+      if (deletePlanIds) {
+        if (role === 'admin') plans.filter((p) => deletePlanIds.includes(p.id)).forEach((p) => { p.is_active = false; });
+        return ctx.raw(200, { success: true, message: GONE[role], data: {} });
+      }
       const priced = price !== undefined || packages.some((p) => p.price !== undefined);
       if (role === 'hr' && priced) return ctx.raw(200, { success: true, message: WAITS, data: { price_suggestions: [{ id: 's1' }] } });
       if (price !== undefined) { own.price = price; plans[0].price = price; }
@@ -142,6 +151,45 @@ for (const role of ['hr', 'admin']) {
         await save();
         expect(puts()).toHaveLength(4);
         expect(Object.keys(puts().at(-1)).filter((key) => /price|packages/.test(key))).toEqual([]);
+      });
+
+      await test.step('a plan is deleted after a question, by its id alone', async () => {
+        await openForm();
+        const trash = form.getByRole('button', { name: 'Remove plan, Couple session' });
+        await trash.click();
+        await expect(form.getByText(ASKED[role])).toBeVisible();
+        await look('remove-question', form.getByRole('group', { name: 'Remove plan, Couple session' }));
+        await form.getByRole('button', { name: 'Remove', exact: true }).click();
+        await expect(form.getByText(MARKED[role])).toBeVisible();
+        await look('removed', form.getByText(MARKED[role]));
+        await save();
+        await expect(form).toBeHidden();
+        expect(puts().at(-1)).toEqual({ deletePlanIds: ['kc'] });
+        await expect(page.getByRole('region', { name: 'Notifications' }).getByText(GONE[role])).toBeVisible();
+        await openForm();
+        await expect(trash).toHaveCount(role === 'hr' ? 1 : 0);
+      });
+
+      await test.step('Add therapist: a price and a plan go along', async () => {
+        await page.goto(`/${role}/therapists`);
+        await page.getByRole('button', { name: 'Add therapist' }).click();
+        const add = page.getByRole('dialog', { name: 'Add therapist' });
+        const field = (name) => add.getByRole('textbox', { name });
+        for (const [name, value] of [[/^First name/, 'Meera'], [/^Last name/, 'Sample'], [/^Phone/, '9000000009'], [/^Email/, 'meera@e2e.test'], ['Price for a session (₹)', '1800']]) await field(name).fill(value);
+        await add.getByRole('button', { name: 'Add plan' }).click();
+        await field(/^Name$/).fill('3 sessions');
+        await add.getByText('Individual', { exact: true }).click();
+        await field(/^Price \(₹\)$/).fill('4800');
+        await field(/^Sessions$/).fill('3');
+        if (process.env.PICTURES) {
+          await add.getByRole('heading', { name: 'Price and plans' }).evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+          await page.waitForTimeout(400);
+          await page.screenshot({ path: `${process.env.PICTURES}/${role}-add-${width}.png` });
+        }
+        await add.getByRole('button', { name: 'Add therapist' }).click();
+        await expect(add).toBeHidden();
+        const body = api.requests.filter((r) => r.method === 'POST' && r.path === '/admin/psychologists').at(-1).body;
+        expect(body).toMatchObject({ first_name: 'Meera', price: 1800, packages: [{ name: '3 sessions', package_type: 'individual', price: 4800, sessions: 3 }] });
       });
       expect(unexpectedMisses(api)).toEqual([]);
     });

@@ -51,7 +51,7 @@ import {
   validityKey,
 } from './profileForm';
 import PriceFields from './PriceFields';
-import { entersPrices, sentPrices, suggestsPrices } from './planFields';
+import { addsPrices, entersPrices, sentPrices, suggestsPrices } from './planFields';
 import { loadBlocks, loadPricing, loadProfileExtras, loadWorkingHours, useLoader } from './therapistsData';
 import { istToday, therapistName } from './therapistFormat';
 import {
@@ -344,9 +344,11 @@ const PROFILE_LISTS = [
 /**
  * Add therapist: the old DoctorModal ("add" mode) as a form drawer. Same
  * fields (contact, offline, cover image, the profile-page blocks), the same
- * required fields, and the same POST /admin/psychologists body.
+ * required fields, and the same POST /admin/psychologists body. With the price of
+ * a session and the plans, which can wait (story 5.3); not for a psychiatrist.
  */
-export function AddTherapistForm({ isOpen, onClose, onSaved }) {
+export function AddTherapistForm({ isOpen, onClose, onSaved, onRefused }) {
+  const user = useOptionalAuth()?.user;
   const initialValues = useMemo(() => addFormValues(), []);
   const [uploading, setUploading] = useState(false);
   return (
@@ -356,8 +358,15 @@ export function AddTherapistForm({ isOpen, onClose, onSaved }) {
       title="Add therapist"
       description="A login is created with a one-time temporary password."
       initialValues={initialValues}
-      validate={validateAdd}
-      onSubmit={async (v) => adminApi.createPsychologist(addBody(v))}
+      validate={(v) => validateAdd(v, { prices: addsPrices(user, v.designation) })}
+      onSubmit={async (v) => {
+        try {
+          return await adminApi.createPsychologist(addBody(v, { prices: addsPrices(user, v.designation) }));
+        } catch (error) {
+          onRefused?.(); // koott-b may have added the therapist and not the rest: its sentence says so
+          throw error;
+        }
+      }}
       onSaved={onSaved}
       submitLabel="Add therapist"
       pendingLabel="Adding…"
@@ -411,6 +420,7 @@ export function AddTherapistForm({ isOpen, onClose, onSaved }) {
               hint="Recommended: 16:9 ratio, max 5MB."
             />
           </FormSection>
+          {addsPrices(user, form.values.designation) ? <PriceFields form={form} suggests={suggestsPrices(user)} /> : null}
           <FormSection
             title="Profile page"
             description="These fill the therapist’s public profile. Leave one empty and that part does not appear. For the list boxes, put one item on each line and separate the parts with |"

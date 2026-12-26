@@ -4,7 +4,7 @@
 //   link a profile when the row has none.
 // - Add therapist (the old DoctorModal in "add" mode): POST /admin/psychologists.
 
-import { priceBody, priceErrors, priceValues } from './planFields';
+import { isRemoved, priceBody, priceErrors, priceValues } from './planFields';
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const CARD_INTRO_MAX = 220;
@@ -137,10 +137,12 @@ export function validateProfile(v) {
     errors.concern_lines = `Concern lines can be up to ${CONCERN_LINES_MAX} characters.`;
   }
   (v.packageRows || []).forEach((pkg) => {
-    if (parseValidity(v[validityKey(pkg)]) === undefined) errors[validityKey(pkg)] = VALIDITY_MESSAGE;
+    if (!isRemoved(v, pkg.id) && parseValidity(v[validityKey(pkg)]) === undefined) errors[validityKey(pkg)] = VALIDITY_MESSAGE;
   });
-  return { ...errors, ...priceErrors(v, (value) => (parseValidity(value) === undefined ? VALIDITY_MESSAGE : null)) };
+  return { ...errors, ...planErrors(v) };
 }
+
+const planErrors = (v) => priceErrors(v, (value) => (parseValidity(value) === undefined ? VALIDITY_MESSAGE : null));
 
 /** The plain fields as koott-b takes them. */
 const profileFields = (v) => ({
@@ -158,6 +160,7 @@ const profileFields = (v) => ({
 /** The packages whose validity changed: the id and the validity. Never the stored price, which can be another one by now. */
 function changedPackages(v, tried = []) {
   return (v.packageRows || [])
+    .filter((pkg) => !isRemoved(v, pkg.id))
     .filter((pkg) => String(v[validityKey(pkg)] ?? '').trim() !== pkg.saved || tried.some((p) => p.id === pkg.id && 'validity_days' in p))
     .map((pkg) => ({
       id: pkg.id,
@@ -175,7 +178,7 @@ export function fieldErrorOf(error, v) {
   if (field === 'voice_intro_url') return 'voice_intro';
   if (field === 'concern_lines') return 'concern_lines';
   if (field === 'validity_days') {
-    const first = (v.packageRows || []).find((pkg) => String(v[validityKey(pkg)] ?? '').trim() !== pkg.saved);
+    const first = (v.packageRows || []).find((pkg) => !isRemoved(v, pkg.id) && String(v[validityKey(pkg)] ?? '').trim() !== pkg.saved);
     return first ? validityKey(first) : null;
   }
   return null;
@@ -257,17 +260,20 @@ export function addFormValues() {
     approaches: '',
     profile_videos: '',
     profile_media: '',
+    // The price of a session and the plans, all empty: both can wait (story 5.3).
+    ...priceValues({ individual_session_price: null }, []),
   };
 }
 
 /** DoctorModal's required fields. */
-export function validateAdd(v) {
+export function validateAdd(v, { prices = false } = {}) {
   const email = String(v.email || '').trim();
   return {
     firstName: String(v.firstName || '').trim() ? null : 'First name is required',
     lastName: String(v.lastName || '').trim() ? null : 'Last name is required',
     email: !email ? 'Email is required' : EMAIL_RE.test(email) ? null : 'Enter a valid email',
     phone: String(v.phone || '').trim() ? null : 'Phone is required',
+    ...(prices && planErrors(v)),
   };
 }
 
@@ -278,9 +284,10 @@ export const phoneDigits = (s) => String(s || '').replace(/[^\d]/g, '');
  * The POST body DoctorModal built in "add" mode: +91 before the number,
  * online always (offline too when ticked), the profile-page blocks trimmed
  * (empty → null, so the block stays hidden), and its empty password (the
- * server makes a temporary one and returns it once).
+ * server makes a temporary one and returns it once). `prices`: with the price of a session
+ * and the plans, when they were typed.
  */
-export function addBody(v) {
+export function addBody(v, { prices = false } = {}) {
   const url = v.coverImage?.url || (typeof v.coverImage === 'string' ? v.coverImage : null);
   const body = {
     first_name: v.firstName,
@@ -295,5 +302,9 @@ export function addBody(v) {
   PROFILE_BLOCKS.forEach((k) => {
     body[k] = String(v[k] || '').trim() || null;
   });
+  if (prices) {
+    const { packages, ...price } = priceBody(v, { parseValidity });
+    Object.assign(body, price, packages.length && { packages });
+  }
   return body;
 }

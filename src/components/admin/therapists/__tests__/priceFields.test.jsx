@@ -9,11 +9,11 @@ globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {
 globalThis.CSS ??= { escape: (s) => String(s) };
 
 let mockMe;
-const mockApi = { getPsychologists: jest.fn(), getPsychologistPackages: jest.fn(), updatePsychologist: jest.fn() };
+const mockApi = { getPsychologists: jest.fn(), getPsychologistPackages: jest.fn(), updatePsychologist: jest.fn(), createPsychologist: jest.fn() };
 jest.mock('../../../../contexts/AuthContext.js', () => ({ useOptionalAuth: () => ({ user: mockMe }) }));
 jest.mock('../../../../lib/api/staff', () => ({ adminApi: new Proxy({}, { get: (_t, k) => (...a) => mockApi[k](...a) }) }));
 
-import { TherapistProfileForm } from '../TherapistForms';
+import { AddTherapistForm, TherapistProfileForm } from '../TherapistForms';
 import { clearTherapistCaches } from '../therapistsData';
 
 const row = (over) => ({
@@ -42,7 +42,7 @@ async function open(role = 'admin', over = {}, onSaved = jest.fn()) {
 }
 const sent = (n = 0) => mockApi.updatePsychologist.mock.calls[n][1];
 const saves = (n) => waitFor(() => expect(mockApi.updatePsychologist).toHaveBeenCalledTimes(n));
-const NOTICE = 'Admin has to approve a price or a new plan first. Until then nothing changes for clients.';
+const NOTICE = 'Admin has to approve a price, a new plan or a removal first. Until then nothing changes for clients.';
 const NOT_A_PRICE = 'The price must be in whole rupees, such as 1500.';
 
 beforeEach(() => {
@@ -162,6 +162,147 @@ test('a new plan goes with its kind; an unfinished one is refused, and can be ta
   form.save();
   await saves(1);
   expect(sent()).toEqual({ packages: [{ name: 'Six together', package_type: 'couple', price: 9000, sessions: 6, validity_days: 90 }] });
+});
+
+describe('a stored plan is deleted with the save', () => {
+  const QUESTION = 'Remove this plan? Clients can no longer buy it. What they bought stays.';
+  const press = (form, name) => fireEvent.click(form.dialog.getByRole('button', { name }));
+  const remove = (form, plan) => { press(form, `Remove plan, ${plan}`); press(form, 'Remove'); };
+
+  test('asked first; Keep and Undo leave it; nothing is sent for it', async () => {
+    const form = await open();
+    form.type(/^Price \(₹\)\s*, 3 sessions$/, '4500');
+    press(form, 'Remove plan, 3 sessions');
+    expect(form.dialog.getByText(QUESTION)).toBeInTheDocument();
+    press(form, 'Keep');
+    expect(form.dialog.queryByText(QUESTION)).toBeNull();
+    expect(form.dialog.getByRole('button', { name: 'Remove plan, 3 sessions' })).toHaveFocus();
+    remove(form, '3 sessions');
+    expect(form.dialog.getByText('Will be removed when you save.')).toBeInTheDocument();
+    expect(form.dialog.queryByRole('textbox', { name: /, 3 sessions$/ })).toBeNull();
+    expect(form.dialog.getByRole('button', { name: 'Undo, 3 sessions' })).toHaveFocus();
+    press(form, 'Undo, 3 sessions');
+    expect(form.dialog.getByRole('button', { name: 'Remove plan, 3 sessions' })).toHaveFocus();
+    expect(form.box(/^Price \(₹\)\s*, 3 sessions$/)).toHaveValue('4500');
+    form.save();
+    await saves(1);
+    expect(sent()).toEqual({ packages: [{ id: 'k3', price: 4500 }] });
+  });
+
+  test('a question that is only open deletes nothing', async () => {
+    const form = await open();
+    press(form, 'Remove plan, 3 sessions');
+    form.type('Phone', '2');
+    form.save();
+    await saves(1);
+    expect(sent()).toEqual({ phone: '2' });
+  });
+
+  test.each(['admin', 'hr'])('%s: only the id goes, without what was typed for it, and never deletePackages', async (role) => {
+    const form = await open(role);
+    form.type(/^Price \(₹\)\s*, 3 sessions$/, 'abc');
+    form.type(/^Validity \(days\)\s*, 3 sessions$/, '9999');
+    form.type(/^Price \(₹\)\s*, Three together$/, '7500');
+    remove(form, '3 sessions');
+    remove(form, 'Nine');
+    form.save();
+    await saves(1);
+    expect(sent()).toEqual({ packages: [{ id: 'kc', price: 7500 }], deletePlanIds: ['k3', 'k0'] });
+  });
+
+  test('HR reads that it is a suggestion, at the question and after it', async () => {
+    const form = await open('hr');
+    press(form, 'Remove plan, 3 sessions');
+    expect(form.dialog.getByText('Suggest removing this plan? If Admin approves, clients can no longer buy it. What they bought stays.')).toBeInTheDocument();
+    press(form, 'Remove');
+    expect(form.dialog.getByText('Admin will be asked when you save.')).toBeInTheDocument();
+    expect(form.dialog.queryByText('Will be removed when you save.')).toBeNull();
+  });
+
+  test('the only thing in a save', async () => {
+    const form = await open();
+    remove(form, 'Single Session');
+    form.save();
+    await saves(1);
+    expect(sent()).toEqual({ deletePlanIds: ['k1'] });
+  });
+
+  test('psychiatry and other currencies have no such button', async () => {
+    const { dialog } = await open();
+    expect(dialog.getAllByRole('button', { name: /^Remove plan/ }).map((b) => b.getAttribute('aria-label'))).toEqual(['Single Session', '3 sessions', 'Three together · Couple', 'Nine'].map((n) => `Remove plan, ${n}`));
+  });
+
+  test('refused: the plans are loaded again, and the next save deletes nothing by itself', async () => {
+    mockApi.updatePsychologist.mockRejectedValueOnce(apiErrorFrom(400, { success: false, message: 'One of these plans belongs to another therapist. Nothing was saved. Please reload the page.' }, null, 'x'));
+    const form = await open();
+    remove(form, '3 sessions');
+    form.save();
+    expect(await form.dialog.findByText('The prices were loaded again. Please check them.')).toBeInTheDocument();
+    expect(form.box(/^Price \(₹\)\s*, 3 sessions$/)).toHaveValue('4200');
+    form.type('Phone', '2');
+    form.save();
+    await saves(2);
+    expect(sent(1)).toEqual({ phone: '2' });
+  });
+});
+
+describe('Add therapist: the price and the plans can go along', () => {
+  async function add(role = 'admin') {
+    mockMe = { id: 'me', role };
+    mockApi.createPsychologist.mockResolvedValue({ success: true, data: {} });
+    render(<AddTherapistForm isOpen onClose={() => {}} onSaved={() => {}} />);
+    const dialog = within(await screen.findByRole('dialog', { name: 'Add therapist' }));
+    const type = (name, value) => fireEvent.change(dialog.getByRole('textbox', { name }), { target: { value } });
+    for (const [name, value] of [[/First name/, 'Meera'], [/Last name/, 'Nair'], [/^Phone/, '9000000009'], [/^Email/, 'meera@example.test']]) type(name, value);
+    return { dialog, type, save: () => fireEvent.click(dialog.getByRole('button', { name: 'Add therapist' })) };
+  }
+  const posted = async () => {
+    await waitFor(() => expect(mockApi.createPsychologist).toHaveBeenCalledTimes(1));
+    return mockApi.createPsychologist.mock.calls[0][0];
+  };
+
+  test('left empty: neither is sent', async () => {
+    const form = await add();
+    form.save();
+    const body = await posted();
+    expect(body).toMatchObject({ first_name: 'Meera' });
+    expect(body).not.toHaveProperty('price');
+    expect(body).not.toHaveProperty('packages');
+    expect(body).not.toHaveProperty('deletePlanIds');
+  });
+
+  test.each(['admin', 'superadmin', 'hr'])('%s: both go in the words of an edit', async (role) => {
+    const form = await add(role);
+    expect(Boolean(form.dialog.queryByText('Admin has to approve a price or a new plan first. Until then nothing changes for clients.'))).toBe(role === 'hr');
+    form.type('Price for a session (₹)', '1800');
+    addPlan(form, { validity: '90' });
+    form.save();
+    expect(await posted()).toMatchObject({ price: 1800, packages: [{ name: 'Six together', package_type: 'couple', price: 9000, sessions: 6, validity_days: 90 }] });
+  });
+
+  test('a wrong price and an unfinished plan are refused; nothing is sent', async () => {
+    const form = await add();
+    form.type('Price for a session (₹)', '0');
+    fireEvent.click(form.dialog.getByRole('button', { name: 'Add plan' }));
+    form.save();
+    expect(await form.dialog.findByText('Enter a name.')).toBeInTheDocument();
+    expect(form.dialog.getAllByText(NOT_A_PRICE)).toHaveLength(2);
+    expect(mockApi.createPsychologist).not.toHaveBeenCalled();
+  });
+
+  test.each(['Consultant Psychiatrist', 'Psychiatry Resident'])('%s has other prices: what was typed before is neither checked nor sent', async (title) => {
+    const form = await add();
+    form.type('Price for a session (₹)', 'abc');
+    form.type(/^Designation/, title);
+    expect(form.dialog.queryByText('Price and plans')).toBeNull();
+    form.save();
+    expect(await posted()).not.toHaveProperty('price');
+  });
+
+  test.each(['operations', 'finance'])('%s has no price fields', async (role) => {
+    const form = await add(role);
+    expect(form.dialog.queryByText('Price and plans')).toBeNull();
+  });
 });
 
 describe('after a refused save the prices start again from what is stored', () => {

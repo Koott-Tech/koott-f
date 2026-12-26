@@ -117,10 +117,12 @@ export function loadProfileExtras(id, opts) {
 /**
  * useLoader(load, key, { enabled }): one cached load, as { data, error,
  * isLoading, reload }. reload() asks the server again (past the cache).
- * An answer for a key that has since changed is dropped.
+ * An answer for a key that has since changed is dropped. Without a key (a closed form) the last
+ * answer is forgotten, so a form opened again waits for what is stored now.
  */
 export function useLoader(load, key, { enabled = true } = {}) {
   const [state, setState] = useState({ key: null, data: null, error: null });
+  if (key == null && state.key !== null) setState({ key: null, data: null, error: null });
   const [tick, setTick] = useState({ n: 0, force: false });
   useEffect(() => {
     if (!enabled || key == null) return undefined;

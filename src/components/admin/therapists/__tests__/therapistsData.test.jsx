@@ -87,3 +87,15 @@ test('useLoader: one cached load per key, reload() goes past the cache', async (
   const off = renderHook(() => useLoader(loadWorkingHours, null));
   expect(off.result.current.isLoading).toBe(false);
 });
+
+test('useLoader: closed and opened again, it waits for the new answer and never shows the old one', async () => {
+  mockApi.getWorkingHours.mockResolvedValue({ data: { workingHours: { days: {} }, isCustom: true } });
+  const { result, rerender } = renderHook(({ id }) => useLoader(loadWorkingHours, id), { initialProps: { id: 'p1' } });
+  await waitFor(() => expect(result.current.data?.isCustom).toBe(true));
+  rerender({ id: null });
+  clearTherapistCaches();
+  mockApi.getWorkingHours.mockResolvedValue({ data: { workingHours: { days: {} }, isCustom: false } });
+  rerender({ id: 'p1' });
+  expect(result.current).toMatchObject({ data: null, isLoading: true });
+  await waitFor(() => expect(result.current.data?.isCustom).toBe(false));
+});

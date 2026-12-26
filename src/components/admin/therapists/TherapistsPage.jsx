@@ -424,6 +424,7 @@ function TherapistsBody() {
           showPassword(res, values?.email);
           reloadAll();
         }}
+        onRefused={reloadAll}
       />
       <TherapistProfileForm
         isOpen={Boolean(editFor)}

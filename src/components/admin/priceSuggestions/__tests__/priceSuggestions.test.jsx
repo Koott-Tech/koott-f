@@ -170,6 +170,7 @@ test('approving psychiatry prices names every plan that goes off, and sends exac
 const FOLLOWS = [{ id: 'pl-1', name: 'Single Session', old: 1500, new: 1800 }];
 test.each([
   ['one plan follows: it is named', 'Approve', { also_changes: FOLLOWS }, ['Single Session: ₹1,500 to ₹1,800']],
+  ['a plan without a price until now follows', 'Approve', { also_changes: [{ ...FOLLOWS[0], old: null }] }, ['Single Session: — to ₹1,800']],
   ['no plan follows', 'Approve', { also_changes: [] }, []],
   ['an older koott-b without the field', 'Approve', {}, []],
   ['a refusal changes nothing', 'Refuse', { also_changes: FOLLOWS }, []],

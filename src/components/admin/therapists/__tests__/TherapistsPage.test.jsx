@@ -269,7 +269,7 @@ test('Edit profile sends only what changed: an old email still on the screen is 
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit profile' })).not.toBeInTheDocument());
 
   form = await openForm();
-  expect(within(form).getByRole('textbox', { name: /^Email/ })).toHaveValue('p2@koott.in');
+  expect(await within(form).findByRole('textbox', { name: /^Email/ })).toHaveValue('p2@koott.in');
   await change(form, 'Area of expertise', 'Grief');
   await waitFor(() => expect(mockApi.updatePsychologist).toHaveBeenCalledTimes(2));
   expect(mockApi.updatePsychologist).toHaveBeenLastCalledWith('p2', { area_of_expertise: 'Grief' });
@@ -385,4 +385,20 @@ test('Add therapist with a price that waits: the notice says so and stays', asyn
   }
   fireEvent.click(within(form).getByRole('button', { name: 'Add therapist' }));
   await waitFor(() => expect(mockToast.success).toHaveBeenCalledWith('Therapist added.', { description: message, duration: Infinity }));
+});
+
+test('Add therapist refused after the therapist was made: the sentence stays, and the list is read again', async () => {
+  const message = 'The therapist was added, but not everything after that was saved. Please open the therapist and check the prices, the plans and the working hours. The therapist chooses a password with “Forgot password”.';
+  mockApi.createPsychologist.mockRejectedValue(new Error(message));
+  render(<TherapistsPage />);
+  await screen.findByRole('table', { name: 'Therapists' });
+  const before = mockApi.getTherapistsSummary.mock.calls.length;
+  fireEvent.click(screen.getByRole('button', { name: 'Add therapist' }));
+  const form = await screen.findByRole('dialog', { name: 'Add therapist' });
+  for (const [name, value] of [[/First name/, 'Meera'], [/Last name/, 'Nair'], [/Phone/, '9000000009'], [/^Email/, 'meera@koott.in']]) {
+    fireEvent.change(within(form).getByRole('textbox', { name }), { target: { value } });
+  }
+  fireEvent.click(within(form).getByRole('button', { name: 'Add therapist' }));
+  expect(await within(form).findByText(message)).toBeInTheDocument();
+  await waitFor(() => expect(mockApi.getTherapistsSummary.mock.calls.length).toBeGreaterThan(before));
 });

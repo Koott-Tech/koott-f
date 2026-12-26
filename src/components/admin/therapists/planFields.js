@@ -5,8 +5,12 @@
 // Only what was changed is sent, for a plan too: its id and the changed fields. koott-b leaves the
 // rest as it is, so an old price on the screen is never written back, or suggested.
 
+import { isPsychiatristTitle } from './therapistFormat';
+
 /** Who has the fields. A psychiatrist's prices have a form of their own (PricingForm). */
 export const entersPrices = (user, row) => ['hr', 'admin', 'superadmin'].includes(user?.role) && Boolean(row?.linked) && row.role !== 'psychiatrist';
+/** The same in Add therapist: a psychiatrist is known by the designation, as Edit profile knows one. */
+export const addsPrices = (user, designation) => entersPrices(user, { linked: true }) && !isPsychiatristTitle(designation);
 /** Whose price is only a suggestion. */
 export const suggestsPrices = (user) => user?.role === 'hr';
 
@@ -42,13 +46,18 @@ export function priceRows(packages) {
 export function priceValues(raw, packages) {
   const rows = Array.isArray(packages) ? priceRows(packages) : null;
   const own = raw && 'individual_session_price' in raw ? priceText(raw.individual_session_price) : null;
-  const values = { prices: { own, rows }, price: own ?? '', newPlans: [] };
+  const values = { prices: { own, rows }, price: own ?? '', newPlans: [], removed: [] };
   (rows || []).forEach((plan) => {
     values[priceKey(plan)] = plan.saved.price;
     values[sessionsKey(plan)] = plan.saved.sessions;
   });
   return values;
 }
+
+/** Is this stored plan to be deleted with the next save? Its fields then count for nothing. */
+export const isRemoved = (v, id) => (v.removed || []).includes(id);
+/** The stored plans that stay. */
+const keptRows = (v) => (v.prices.rows || []).filter((plan) => !isRemoved(v, plan.id));
 
 /** One more plan, empty. `key` is the form's own number for it. */
 export const emptyPlan = (plans) => ({ key: `new-${1 + Math.max(0, ...plans.map((p) => Number(p.key.slice(4))))}`, name: '', kind: null, price: '', sessions: '', validity: '' });
@@ -68,7 +77,7 @@ export function priceErrors(v, validityError) {
   const errors = {};
   if (!v.prices) return errors;
   if (v.prices.own !== null) errors.price = priceError(v.price, v.prices.own);
-  (v.prices.rows || []).forEach((plan) => {
+  keptRows(v).forEach((plan) => {
     errors[priceKey(plan)] = priceError(v[priceKey(plan)], plan.saved.price);
     errors[sessionsKey(plan)] = sessionsError(v[sessionsKey(plan)], plan.saved.sessions);
   });
@@ -94,14 +103,14 @@ const planBody = (plan, parseValidity) => ({
 });
 
 /**
- * The changed prices: { price?, packages }. An empty field is never sent. After a refused save the
+ * The changed prices: { price?, packages, deletePlanIds? }. An empty field is never sent. After a refused save the
  * fields start again from what is stored then (TherapistForms), so nothing of that save goes twice.
  */
 export function priceBody(v, { parseValidity }) {
   const out = { packages: [] };
   if (!v.prices) return out;
   if (v.prices.own !== null && text(v.price) && text(v.price) !== v.prices.own) out.price = Number(v.price);
-  (v.prices.rows || []).forEach((plan) => {
+  keptRows(v).forEach((plan) => {
     const change = { id: plan.id };
     const [price, sessions] = [text(v[priceKey(plan)]), text(v[sessionsKey(plan)])];
     if (price && price !== plan.saved.price) change.price = Number(price);
@@ -109,8 +118,9 @@ export function priceBody(v, { parseValidity }) {
     if (Object.keys(change).length > 1) out.packages.push(change);
   });
   (v.newPlans || []).forEach((plan) => out.packages.push(planBody(plan, parseValidity)));
+  if (v.removed?.length) out.deletePlanIds = [...v.removed];
   return out;
 }
 
-/** Did a save send a price or a plan? */
-export const sentPrices = (body) => 'price' in body || (body.packages || []).some((p) => !p.id || 'price' in p || 'sessions' in p);
+/** Did a save send a price or a plan, or delete one? */
+export const sentPrices = (body) => 'price' in body || Boolean(body.deletePlanIds) || (body.packages || []).some((p) => !p.id || 'price' in p || 'sessions' in p);
