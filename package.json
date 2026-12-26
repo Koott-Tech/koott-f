@@ -32,6 +32,7 @@
     "check:image": "node scripts/image-check/check.mjs",
     "stack": "node deploy/local-stack/stack.mjs",
     "containers": "playwright test -c playwright.containers.config.mjs",
+    "beta": "playwright test -c playwright.beta.config.mjs",
     "urls:guard": "playwright test -c playwright.old-addresses.config.mjs",
     "boardui": "node scripts/boardui.mjs"
   },
