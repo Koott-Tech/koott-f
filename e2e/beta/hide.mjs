@@ -13,6 +13,7 @@ const SHAPES = [
   [/\b(https?:\/\/)[^\s/"'`<>@]+@/g, `$1${HIDDEN}@`],
   [/((?:x-amz-[a-z-]+|razorpay_signature|signature|token|access_token|refresh_token)["']?\s*[=:]\s*["']?)[^\s"'&,;}<]+/gi, `$1${HIDDEN}`],
   [/\b(koott_[a-z_]*|__Host-[\w-]+)=[^\s;"',]+/g, `$1=${HIDDEN}`],
+  [/(name["']?\s*:\s*["'](?:koott_|__Host-)[\w-]*["']\s*,\s*["']?value["']?\s*:\s*["'])[^"']+/g, `$1${HIDDEN}`],
   [/((?:set-)?cookie["']?\s*:\s*["']?)[^\n"']+/gi, `$1${HIDDEN}`],
   [/((?:authorization["']?\s*:\s*["']?)?\b(?:Basic|Bearer)\s+)[A-Za-z0-9._~+/=-]{8,}/gi, `$1${HIDDEN}`],
   [/\beyJ[\w-]+\.[\w-]+(?:\.[\w-]*)?/g, HIDDEN],
@@ -23,7 +24,8 @@ export function formsOf(secret, names = ['test']) {
   const json = JSON.stringify(secret).slice(1, -1);
   const base64 = [secret, ...names.map((n) => `${n}:${secret}`)].map((t) => Buffer.from(t).toString('base64'));
   return [...new Set([secret, json, JSON.stringify(json).slice(1, -1), encodeURIComponent(secret), new URLSearchParams({ a: secret }).toString().slice(2),
-    secret.replace(/&/g, '&amp;').replace(/</g, '&lt;'), secret.replace(/'/g, "\\'"), ...base64])];
+    encodeURIComponent(secret).replace(/%../g, (c) => c.toLowerCase()), secret.replace(/&/g, '&amp;').replace(/</g, '&lt;'),
+    secret.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'), secret.replace(/'/g, "\\'"), ...base64, ...base64.map((t) => t.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''))])];
 }
 
 export function hider(secrets) {

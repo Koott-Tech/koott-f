@@ -20,6 +20,7 @@ test.each([
   ['the session cookie', 'koott_session=abc123', 'abc123'],
   ['the pass of the beta', '__Host-koott-beta=abc123', 'abc123'],
   ['a Basic password', '- authorization: Basic YWJjMTIzNDU2', 'YWJjMTIz'],
+  ['a cookie as Playwright lists it', "{ name: 'koott_session', value: 'abc123', path: '/' }", 'abc123'],
   ['a token', 'got eyJhbGci.eyJzdWIi.abc123 back', 'abc123'],
   ['a name in an address', 'https://someone:abc123@beta.koott.in/', 'abc123'],
   ['a reset link', 'https://beta.koott.in/login#reset=abc123', 'abc123'],

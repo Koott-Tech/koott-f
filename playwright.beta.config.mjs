@@ -16,12 +16,12 @@ import { defineConfig } from '@playwright/test';
 import { hideInFiles, hideOutput, hider } from './e2e/beta/hide.mjs';
 import { readSettings, refuseRecording } from './e2e/beta/settings.mjs';
 
-const hide = hider([process.env.SITE_PASSWORD, process.env.DEMO_USERS_PASSWORD]);
+const hide = hider([process.env.SITE_PASSWORD, process.env.DEMO_USERS_PASSWORD].flatMap((s) => [s, s?.trim()]));
 hideOutput(hide);
 hideInFiles(hide);
 refuseRecording();
 const { local, site, api, sitePassword } = readSettings();
-// No text of the failed page in error-context.md.
+// Less of the failed page in error-context.md; what is left has passed through `hide`.
 process.env.PLAYWRIGHT_NO_COPY_PROMPT = '1';
 
 const reach = [...new Set([site, api].map((a) => new URL(a).hostname)), ...(local ? [] : ['*.razorpay.com'])];

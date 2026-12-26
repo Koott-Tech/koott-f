@@ -8,7 +8,7 @@ import { formsOf } from '../hide.mjs';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const kept = path.join(root, 'test-results/beta');
-const secrets = { SITE_PASSWORD: 'Site-made/up+7&k<v', DEMO_USERS_PASSWORD: 'People-made/up+9&q"w', BETA_PROOF_LINK: '5f1e0c9a7b3d' };
+const secrets = { SITE_PASSWORD: 'Site-made/up+7&k<v', DEMO_USERS_PASSWORD: 'People-made/up+9&q"w ', BETA_PROOF_LINK: '5f1e0c9a7b3d' };
 const run = spawnSync(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', '-c', 'playwright.beta.config.mjs'], {
   cwd: root, encoding: 'utf8',
   env: { ...process.env, ...secrets, FORCE_COLOR: '1', BETA_PROOF: '1', BETA_URL: 'http://localhost:9', BETA_API_URL: 'http://localhost:9', BETA_THERAPIST: 'one@example.test', BETA_OTHER_THERAPIST: 'two@example.test' },
@@ -18,7 +18,7 @@ const said = { output: run.stdout + run.stderr, ...Object.fromEntries(files.map(
 const plain = (text) => text.replace(/\u001b\[[0-9;]*m/g, '');
 const found = [];
 for (const [where, text] of Object.entries(said)) {
-  for (const [name, secret] of Object.entries(secrets)) for (const form of formsOf(secret, ['test', 'check'])) if (plain(text).includes(form)) found.push(`${name} in ${where}`);
+  for (const [name, secret] of Object.entries(secrets)) for (const form of formsOf(secret.trim(), ['test', 'check'])) if (plain(text).includes(form)) found.push(`${name} in ${where}`);
 }
 const failed = /(\d+) failed/.exec(plain(said.output))?.[1];
 console.log(`${failed || 0} tests failed as meant; ${plain(said.output).length} characters of output and ${files.length} files searched; [hidden] stands there ${plain(said.output).split('[hidden]').length - 1} times.`);

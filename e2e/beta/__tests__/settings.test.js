@@ -89,8 +89,24 @@ test('a live key opens nothing and is not repeated', () => {
   }
 });
 
-test('nothing that writes down what is typed can be switched on', () => {
-  for (const flag of ['--trace=on', '--trace', '--reporter=html', '--ui', '--debug', '--retries=2', '--workers=4', '-j4']) expect(said(() => refuseRecording(['node', 'playwright', flag], {}))).toMatch(/refused here/);
-  for (const name of ['DEBUG', 'PWDEBUG', 'PW_TEST_REPORTER']) expect(said(() => refuseRecording([], { [name]: 'pw:api' }))).toMatch(new RegExp(`^${name} is set`));
-  expect(() => refuseRecording(['node', 'playwright', 'test', '-c', 'x.mjs', '--headed', '1-booking'], {})).not.toThrow();
+const start = (...more) => ['node', 'playwright', 'test', '-c', 'playwright.beta.config.mjs', ...more];
+
+test.each([['--trace=on'], ['--trace', 'on'], ['--reporter=html'], ['--add-reporter=html'], ['--ui'], ['--debug'], ['--retries=2'], ['--workers=4'], ['-j4'], ['-xj4'], ['--browser=firefox'],
+  ['-c', 'playwright.config.mjs'], ['--config=playwright.config.mjs'], ['--headed', '--output=x'], ['-g', 'pays', '--trace=on'], ['a b']])('refused behind npm run beta: %j %j', (...flags) => {
+  expect(said(() => refuseRecording(start(...flags), {}))).toMatch(/refused here/);
+});
+
+test('another way of starting is refused; the usual ones and a worker process are not', () => {
+  for (const argv of [['node', 'playwright', 'test-server'], ['node', 'playwright', 'test'], ['node', 'playwright', 'test', '-c', 'x.mjs']]) expect(said(() => refuseRecording(argv, {}))).toMatch(/refused here/);
+  for (const flags of [[], ['--headed'], ['--list'], ['-x', '-g', 'pays --and moves', '1-booking'], ['e2e/beta/1-booking.beta.mjs']]) expect(() => refuseRecording(start(...flags), {})).not.toThrow();
+  expect(() => refuseRecording(['node', 'worker.js'], {})).not.toThrow();
+});
+
+test.each(['DEBUG', 'PWDEBUG', 'PW_TEST_REPORTER', 'PW_TEST_CONNECT_WS_ENDPOINT', 'SELENIUM_REMOTE_URL', 'NODE_USE_ENV_PROXY'])('%s is refused', (name) => {
+  expect(said(() => refuseRecording([], { [name]: '1' }))).toMatch(new RegExp(`^${name} is set`));
+});
+
+test('Node may not be told to use a proxy either', () => {
+  expect(said(() => refuseRecording([], { NODE_OPTIONS: '--use-env-proxy' }))).toMatch(/^NODE_OPTIONS is set/);
+  expect(() => refuseRecording([], { NODE_OPTIONS: '--max-old-space-size=4096' })).not.toThrow();
 });

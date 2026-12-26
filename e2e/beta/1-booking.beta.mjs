@@ -113,6 +113,6 @@ test('1. a client signs in, books, pays and moves the session one day later', as
     expect(now.scheduled_date).toBe(next.iso);
     expect(now.scheduled_time).toContain(hour24(to));
   });
-  notChecked('step 4, points 8 and 9: a payment that fails, and the price abroad. By hand.');
+  notChecked('step 4, point 8: a payment that fails. By hand.');
   if (local) notChecked("Razorpay's own test window: on localhost the stand-in pays.");
 });

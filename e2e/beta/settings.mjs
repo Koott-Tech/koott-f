@@ -91,13 +91,27 @@ export function refuseLiveKey(key) {
   if (!/^rzp_test_/.test(String(key))) throw new Error('This site opened Razorpay without a test key (rzp_test_...). Nothing was paid.');
 }
 
-/**
- * Ways of starting Playwright that write down what was typed or sent: a trace, a report, its own log.
- * The settings file cannot switch them off again, so the run does not begin.
- */
+// What may stand behind `npm run beta --`. Everything else is refused, whatever it does: a report, a
+// trace, another browser (the closed door to other hosts is Chromium's), another settings file.
+const FLAGS = ['--headed', '--list', '-x'];
+const CONFIG = 'playwright.beta.config.mjs';
+
+/** Environment variables with which Playwright or Node writes down what is typed, or sends it elsewhere. */
+const NOT_SET = ['DEBUG', 'DEBUG_FILE', 'PWDEBUG', 'PW_TEST_REPORTER', 'PWTEST_BLOB_DO_NOT_REMOVE', 'PW_TEST_CONNECT_WS_ENDPOINT', 'SELENIUM_REMOTE_URL', 'NODE_USE_ENV_PROXY'];
+
+/** Playwright's own arguments; its worker processes have none. The run does not begin with any other. */
 export function refuseRecording(argv = process.argv, env = process.env) {
-  const flag = argv.find((a) => /^--(trace|reporter|ui|ui-host|ui-port|debug|video|retries|workers|last-failed-file)(=|$)/.test(a) || /^-j/.test(a));
-  if (flag) throw new Error(`${flag.split('=')[0]} is refused here: it can write passwords into a file or change how the journeys run.`);
-  const name = ['DEBUG', 'DEBUG_FILE', 'PWDEBUG', 'PW_TEST_REPORTER', 'PWTEST_BLOB_DO_NOT_REMOVE'].find((n) => env[n]);
-  if (name) throw new Error(`${name} is set, and with it Playwright writes down what is typed. Run again without it.`);
+  const args = argv.slice(2);
+  if (args.length) {
+    const refuse = (what) => { throw new Error(`${what} is refused here. After "npm run beta --" only ${FLAGS.join(', ')}, -g and the name of a journey: anything else can write passwords into a file or change how the journeys run.`); };
+    if (args.shift() !== 'test') refuse('This way of starting');
+    if (args.shift() !== '-c' || !/^(.*\/)?playwright\.beta\.config\.mjs$/.test(args.shift() || '')) refuse(`Another settings file than ${CONFIG}`);
+    while (args.length) {
+      const arg = args.shift();
+      if (arg === '-g') { args.shift(); continue; }
+      if (!FLAGS.includes(arg) && !/^[\w./][\w./-]*$/.test(arg)) refuse(arg.startsWith('-') ? arg.split('=')[0] : 'This name');
+    }
+  }
+  const name = NOT_SET.find((n) => env[n]) || (/proxy|inspect/i.test(env.NODE_OPTIONS || '') && 'NODE_OPTIONS');
+  if (name) throw new Error(`${name} is set, and with it passwords can be written down or sent elsewhere. Run again without it.`);
 }
