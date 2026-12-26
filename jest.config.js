@@ -11,7 +11,9 @@ const config = {
   setupFiles: ['<rootDir>/jest.env.js'],
   testPathIgnorePatterns: [
     '/node_modules/',
-    '/e2e/',           // Playwright e2e tests — run with: npx playwright test
+    // Playwright e2e tests — run with: npx playwright test. Not so the unit tests of the beta's
+    // guard and of what it hides (npm run beta): those run here.
+    '/e2e/(?!beta/__tests__/)',
     '/.next/',
     '/test-results/',
     '/.claude/',       // agent worktrees (a second checkout with its own node_modules)
