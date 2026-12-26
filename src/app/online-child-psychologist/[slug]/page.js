@@ -40,12 +40,18 @@ import { SUPPORT_EMAIL, SUPPORT_PHONE_INTL, whatsappUrl } from '@/lib/contact';
 import { chatToBookText, isTakenAnswer, orderRefusal } from '@/lib/orderRefusal';
 import { consultationChoice, consultationPackage, consultationTypeOf } from '@/lib/consultations';
 import { nextOfPackage, sessionLength, typeInstead } from '@/lib/sessionLengths';
-import { ymd } from '@/lib/sessionSlots';
+import { dayKey, ymd } from '@/lib/sessionSlots';
 import { Button } from '@/components/primitives/Button';
 // import QuickContactModal from '@/components/features/child-psychologist/QuickContactModal'; // Removed - contact details collected during signup
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
+
+/** Midnight of today in India: koott-b's days are India's, and the browser may be a day behind or ahead. */
+const todayInIndia = () => {
+  const [year, month, day] = dayKey(new Date(), 'Asia/Kolkata').split('-').map(Number);
+  return new Date(year, month - 1, day);
+};
 
 // Booking Loading Animation Component
 function BookingLoadingAnimation() {
@@ -257,7 +263,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
   const [error, setError] = useState(null);
   
   // Calendar state (all times are handled and displayed in IST)
-  const [currentDate, setCurrentDate] = useState(new Date());
+  const [currentDate, setCurrentDate] = useState(todayInIndia);
   const [selectedDate, setSelectedDate] = useState(null);
   const [selectedTime, setSelectedTime] = useState(null);
   
@@ -2001,19 +2007,14 @@ const TherapistProfileContent = ({ slug, packageId }) => {
   useEffect(() => {
     // Only auto-select if availability is loaded and no date is currently selected
     if (!loadingAvailability && Object.keys(psychologistAvailability).length > 0 && !selectedDate && selectedDoctor) {
-      const today = new Date();
-      const year = today.getFullYear();
-      const month = String(today.getMonth() + 1).padStart(2, '0');
-      const dayStr = String(today.getDate()).padStart(2, '0');
-      const todayStr = `${year}-${month}-${dayStr}`;
-      
-      const todayAvailability = psychologistAvailability[todayStr];
+      const today = todayInIndia();
+      const todayAvailability = psychologistAvailability[ymd(today)];
       
       // Auto-select today's date if it exists in availability (even if no slots available)
       // This allows showing "No available slots" message when appropriate
       if (todayAvailability) {
         // Automatically select today's date
-        setSelectedDate(new Date(today.getFullYear(), today.getMonth(), today.getDate()));
+        setSelectedDate(today);
       }
     }
   }, [psychologistAvailability, loadingAvailability, selectedDate, selectedDoctor]);
@@ -2444,7 +2445,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
                 ))}
                 {(() => {
                   const { daysInMonth, startingDay } = getDaysInMonth(currentDate);
-                  const today = new Date();
+                  const today = todayInIndia();
                   const isCurrentMonth = currentDate.getMonth() === today.getMonth() && currentDate.getFullYear() === today.getFullYear();
                   
                   // Create array for calendar grid

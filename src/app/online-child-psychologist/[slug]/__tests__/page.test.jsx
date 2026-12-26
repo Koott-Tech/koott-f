@@ -7,6 +7,7 @@
  * Everyone here is made up. The rates on a record differ from the packages on purpose,
  * to show which price is used.
  */
+import { Suspense } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ApiError } from '@/lib/api/errors';
 import TherapistProfilePage from '../page';
@@ -87,7 +88,7 @@ const answer = (packages) => ({ success: true, data: { packages } });
 let rowOf;
 let opened;
 
-async function open(therapist, packages, { user = CLIENT, search = '', pickDay = true } = {}) {
+async function open(therapist, packages, { user = CLIENT, search = '', first = '10:00 AM' } = {}) {
   signedInAs(user);
   window.history.replaceState(null, '', `/online-child-psychologist/x${search}`);
   publicApi.therapists.all.mockResolvedValue({ success: true, data: { psychologists: [therapist] } });
@@ -97,11 +98,7 @@ async function open(therapist, packages, { user = CLIENT, search = '', pickDay =
   rowOf = (id) => (Array.isArray(packages) ? packages : [M15, M30]).find((p) => p.id === id) || null;
   const params = Promise.resolve({ slug: therapist.name.toLowerCase().replace(/ /g, '-') });
   await act(async () => { render(<TherapistProfilePage params={params} />); });
-  if (!pickDay) return;
-  // The page takes the day of the browser by itself, which is still the 7th in New York at this moment.
-  const day = await screen.findByText('8', { selector: '#calendar-section div' });
-  await act(async () => { fireEvent.click(day); });
-  await screen.findByRole('button', { name: '10:00 AM' });
+  await screen.findByRole('button', { name: first });
 }
 
 const option = (minutes) => screen.getByRole('button', { name: new RegExp(`^Individual Session \\(${minutes} min\\)`) });
@@ -148,12 +145,56 @@ beforeEach(() => {
 });
 afterEach(() => { jest.restoreAllMocks(); jest.useRealTimers(); });
 
-test('today is chosen by itself, without the times that have passed in India', async () => {
-  jest.setSystemTime(new Date(`${TODAY}T11:00:00+05:30`)); // the 8th from New York to Auckland
-  await open(MEERA, [M15, M30], { pickDay: false });
-  await screen.findByRole('button', { name: '12:00 PM' });
-  expect(screen.queryByRole('button', { name: '10:00 AM' })).toBeNull();
-  expect(screen.queryByRole('button', { name: '11:00 AM' })).toBeNull();
+// Run in New York, UTC and Auckland as well as in India (TZ=…): the browser's day is then another one at these moments.
+describe('today is the day in India, wherever the client is', () => {
+  const calendar = () => within(document.getElementById('calendar-section'));
+  const dayTitle = (n) => calendar().getByText(String(n), { selector: 'div[title]' }).getAttribute('title');
+  const months = () => availabilityApi.getPsychologistAvailabilityRange.mock.calls.map(([, from, to]) => [from, to]);
+  const free = (date, ...times) => availabilityApi.getPsychologistAvailabilityRange.mockResolvedValue({
+    success: true, data: { data: [{ date, timeSlots: times.map((time) => ({ time, displayTime: time, available: true })), availableSlots: times.length }] },
+  });
+
+  test.each([
+    ['the evening before in New York', '2026-12-08T01:30:00+05:30', '2026-12-08', 'December 2026'],
+    ['after midnight in Auckland', '2026-12-08T17:00:00+05:30', '2026-12-08', 'December 2026'],
+    ['the last evening of the month in New York', '2027-01-01T01:30:00+05:30', '2027-01-01', 'January 2027'],
+    ['the first night of the month in Auckland', '2026-12-31T17:00:00+05:30', '2026-12-31', 'December 2026'],
+  ])('%s: today is chosen and can be booked, and the day before is over', async (_name, now, day, month) => {
+    jest.setSystemTime(new Date(now));
+    free(day, '6:00 PM');
+    slotsApi.answer.mockResolvedValue({ ok: true, json: async () => ({ data: { type: 'psychiatry_15', sessionMinutes: 15, days: [{ date: day, slots: [{ displayTime: '6:00 PM' }] }] } }) });
+    await open(MEERA, [M15, M30], { first: '6:00 PM' });
+    const number = Number(day.slice(-2));
+    expect(calendar().getByText(month)).toBeTruthy();
+    expect(months()).toEqual([[`${day.slice(0, 7)}-01`, `${day.slice(0, 7)}-31`]]);
+    expect(dayTitle(number)).toBe('Today - Available for booking');
+    if (number > 1) expect(dayTitle(number - 1)).toBe('Past date');
+    if (number < 31) expect(dayTitle(number + 1)).toBe('Click to check availability');
+
+    await click(option(15));
+    await pickTime('6:00 PM');
+    await click(bookButton());
+    await waitFor(() => expect(reserved()).toEqual([expect.objectContaining({ scheduled_date: day, scheduled_time: '18:00:00' })]));
+  });
+
+  test('times that have passed in India are not offered', async () => {
+    jest.setSystemTime(new Date(`${TODAY}T11:00:00+05:30`));
+    await open(MEERA, [M15, M30], { first: '12:00 PM' });
+    expect(screen.queryByRole('button', { name: '10:00 AM' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '11:00 AM' })).toBeNull();
+  });
+
+  test("the server's HTML holds no day, so it cannot differ from the browser's", () => {
+    const { renderToString } = require('react-dom/server');
+    signedInAs(null);
+    const params = Object.assign(Promise.resolve({ slug: 'dr-meera' }), { status: 'fulfilled', value: { slug: 'dr-meera' } }); // React has it already
+    const html = (now) => {
+      jest.setSystemTime(new Date(now));
+      return renderToString(<Suspense fallback={null}><TherapistProfilePage params={params} /></Suspense>);
+    };
+    expect(html(NOW)).toContain('Loading...');
+    expect(html('2026-12-31T23:59:00+05:30')).toBe(html('2027-01-01T00:01:00+05:30'));
+  });
 });
 
 describe("criterion 1 and 2: Dr Meera's consultations", () => {
