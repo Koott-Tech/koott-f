@@ -144,6 +144,8 @@ test('the therapist’s own page: a dash when no amount is known, never ₹0', a
     const card = page.getByText('Income earned').locator('xpath=..');
     await expect(card).toContainText('—');
     await expect(card).not.toContainText('₹');
+    await expect(card).toContainText('1 session not included: amount not set yet');
+    await expect(page.getByText(/not included/)).toHaveCount(1); // nothing is coming up
     if (process.env.PICTURES) await page.screenshot({ path: `${process.env.PICTURES}/own-page-390.png`, fullPage: true });
     expect(tab.errors).toEqual([]);
   } finally {

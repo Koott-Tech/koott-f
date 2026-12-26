@@ -24,7 +24,9 @@ export default function PsychologistDashboard() {
   });
   const [payoutStats, setPayoutStats] = useState({
     incomeEarned: 0,
-    pendingPayout: 0
+    pendingPayout: 0,
+    incomeLeftOut: 0,
+    pendingLeftOut: 0
   });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -122,8 +124,10 @@ export default function PsychologistDashboard() {
     let incomeEarned = 0; // Commission from completed sessions
     let pendingPayout = 0; // Commission from upcoming sessions
 
-    // Only sessions whose amount is not settled yet: the sum is not known, and not ₹0.
-    const unknownOnly = (rows) => rows.some((s) => s.wait_reason) && rows.every((s) => s.wait_reason || !(parseFloat(s.doctor_wallet) > 0));
+    // Sessions whose amount is not set yet are not in the sum; with only such ones it is not known, and not ₹0.
+    const hasAmount = (s) => parseFloat(s.doctor_wallet) > 0;
+    const leftOut = (rows) => rows.filter((s) => s.wait_reason && !hasAmount(s)).length;
+    const unknownOnly = (rows) => leftOut(rows) > 0 && !rows.some(hasAmount);
 
     // Process completed sessions for earned commission
     completedSessions.forEach(session => {
@@ -152,7 +156,9 @@ export default function PsychologistDashboard() {
 
     setPayoutStats({
       incomeEarned: unknownOnly(completedSessions) ? null : incomeEarned,
-      pendingPayout: unknownOnly(upcomingSessions) ? null : pendingPayout
+      pendingPayout: unknownOnly(upcomingSessions) ? null : pendingPayout,
+      incomeLeftOut: leftOut(completedSessions),
+      pendingLeftOut: leftOut(upcomingSessions)
     });
   }, [scheduledInRange, allSessions.length]);
 
@@ -167,6 +173,13 @@ export default function PsychologistDashboard() {
   };
 
 
+
+  const hint = (text, count) => (count ? (
+    <>
+      <span className="block">{`${count} ${count === 1 ? 'session' : 'sessions'} not included: amount not set yet`}</span>
+      {text}
+    </>
+  ) : text);
 
   const first = user?.profile?.first_name || user?.first_name || user?.firstName || '';
   const last = user?.profile?.last_name || user?.last_name || user?.lastName || '';
@@ -212,13 +225,13 @@ export default function PsychologistDashboard() {
         <StatCard
           label="Income earned"
           value={formatCurrency(payoutStats.incomeEarned)}
-          hint="Commission from completed sessions"
+          hint={hint('Commission from completed sessions', payoutStats.incomeLeftOut)}
           valueClassName="text-accent-700"
         />
         <StatCard
           label="Pending payout"
           value={formatCurrency(payoutStats.pendingPayout)}
-          hint="Commission from upcoming sessions"
+          hint={hint('Commission from upcoming sessions', payoutStats.pendingLeftOut)}
         />
       </div>
     </KitPage>

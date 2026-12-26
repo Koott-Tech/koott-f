@@ -352,7 +352,22 @@ describe('the therapist’s own page', () => {
     await open([row('a', 'completed', waiting), row('b', 'booked', { ...waiting, waits_for_rate: false })]);
     expect(card('Income earned')).toContain('—');
     expect(card('Pending payout')).toContain('—');
+    ['Income earned', 'Pending payout'].forEach((l) => expect(card(l)).toContain('1 session not included: amount not set yet'));
     noFalseFigure();
+  });
+
+  test('each total says how many of its own sessions it leaves out', async () => {
+    await open([row('a', 'completed'), ...['b', 'c', 'd'].map((id) => row(id, 'completed', waiting)), row('e', 'rescheduled'), row('f', 'booked', waiting), row('g', 'cancelled', waiting)]);
+    expect(card('Income earned')).toContain('₹600');
+    expect(card('Income earned')).toContain('3 sessions not included: amount not set yet');
+    expect(card('Pending payout')).toContain('₹600');
+    expect(card('Pending payout')).toContain('1 session not included: amount not set yet');
+  });
+
+  test('nothing waits, or an older koott-b that does not say so: no line', async () => {
+    await open([row('a', 'completed'), row('b', 'completed', { doctor_wallet: null }), row('c', 'booked', { waits_for_rate: false, wait_reason: null })]);
+    expect(card('Income earned')).toContain('₹600');
+    expect(screen.queryByText(/not included/)).toBeNull();
   });
 
   test('some with a rate: their sum; nothing coming up is a real ₹0', async () => {
