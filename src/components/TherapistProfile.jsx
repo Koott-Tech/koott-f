@@ -22,6 +22,7 @@
  * and payment.
  */
 
+import { isSold } from '@/lib/soldPlans';
 import { postHref } from '@/lib/blog/postHref';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { track } from '@/analytics';
@@ -149,7 +150,7 @@ export default function TherapistProfile({ therapist, bookHref }) {
         const dd = d?.data ?? d?.message ?? d;
         setDetails(dd?.psychologist || null);
         const pd = p?.data ?? p?.message ?? p;
-        setPackages((pd?.packages || []).filter((x) => x.is_active !== false));
+        setPackages((pd?.packages || []).filter(isSold));
       } catch (_) { /* the page still renders from the list record */ }
     })();
     return () => { off = true; };

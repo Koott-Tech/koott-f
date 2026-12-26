@@ -536,7 +536,7 @@ export function useBookingFlow(slug, { own = null, ownPackage = null } = {}) {
   };
 
   useEffect(() => {
-    if (!pendingPlanId || !packages.length) return;
+    if (!pendingPlanId || (!packages.length && (closed || !packagesRead))) return;
     const p = packages.find((x) => String(x.id) === String(pendingPlanId));
     if (p) {
       setPlan(p);
@@ -544,7 +544,7 @@ export function useBookingFlow(slug, { own = null, ownPackage = null } = {}) {
       if (k && SESSION_LENGTH_LABEL[k]) setKind(k);
     } else setStep((s) => (s === 0 ? 0 : 2));
     setPendingPlanId(null);
-  }, [pendingPlanId, packages]);
+  }, [pendingPlanId, packages, packagesRead, closed]);
 
   // The unfinished booking, in this browser only (lib/bookingDraft): choices, the zone
   // and Myself / Someone else — nothing personal.

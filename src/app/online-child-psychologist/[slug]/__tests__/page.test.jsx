@@ -659,6 +659,45 @@ describe('criterion 5: everyone else as before', () => {
     expect(screen.queryByText('₹3900')).toBeNull();
   });
 
+  describe('a plan without a price (every new therapist has one at ₹0)', () => {
+    const NONE = 'No plans published for this option yet.';
+    const free = { ...A3, id: 'pkg-0', name: 'Six sessions', session_count: 6, price: 0 };
+
+    test('is not offered; the others are', async () => {
+      await open({ ...ASHA, price: null }, [free, { ...free, id: 'pkg-n', name: 'Nine sessions', price: null }, A3]);
+      expect(screen.getByRole('button', { name: /^Three sessions/ })).toBeTruthy();
+      expect(screen.queryByText(/Six sessions|Nine sessions|Individual Session/)).toBeNull();
+      expect(screen.queryByText(NONE)).toBeNull();
+    });
+
+    test.each([['a therapist', ASHA], ['a psychiatrist', { ...MEERA, psychiatrist_15min_price: null, psychiatrist_30min_price: 0 }]])('%s with no other: the sentence, and nothing to choose or order', async (_, who) => {
+      await open({ ...who, price: 0 }, [free]);
+      expect(screen.getByText(NONE)).toBeTruthy();
+      expect(within(document.getElementById('calendar-section')).queryByText(/₹/)).toBeNull();
+      await pickTime('10:00 AM');
+      await click(bookButton());
+      expect(screen.getByText('Please select: Package')).toBeTruthy();
+      nothingAsked();
+    });
+
+    test('a child specialist with no other: her own hint', async () => {
+      await open(LEELA, [{ ...L_INIT, price: 0 }]);
+      expect(screen.getByText(/^Child specialist packages are not available yet/)).toBeTruthy();
+      expect(screen.queryByText(NONE)).toBeNull();
+    });
+
+    test('sessions already paid for, on a plan at ₹0 today, are booked as before', async () => {
+      clientApi.getClientPackages.mockResolvedValue({ success: true, data: { clientPackages: [{ id: 'cp-0', total_sessions: 6, remaining_sessions: 2, purchased_at: '2026-12-01', package: { ...free, package_type: 'package_6' } }] } });
+      clientApi.bookRemainingSession.mockResolvedValue({ success: true });
+      await open({ ...ASHA, price: 0 }, [free], { search: '?package_id=cp-0' });
+      await screen.findByText('Your Package');
+      await pickTime('11:00 AM');
+      await click(bookButton());
+      await waitFor(() => expect(clientApi.bookRemainingSession).toHaveBeenCalledWith(expect.objectContaining({ package_id: 'cp-0', scheduled_time: '11:00:00' })));
+      nothingAsked();
+    });
+  });
+
   test('a child specialist whose 3 follow-ups are switched off still sells the other sizes, and only those', async () => {
     const fu = (n, price, on = true) => ({ id: `pkg-fu${n}`, name: `Follow-up ${n}`, package_type: `cs_fu_${n}_child`, session_count: n, price, is_active: on });
     await open(LEELA, [L_INIT, fu(1, 1100), fu(3, 3100, false), fu(6, 6100)]);

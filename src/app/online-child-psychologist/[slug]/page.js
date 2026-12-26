@@ -38,6 +38,7 @@ import {
 import { normalizeImageUrl } from '@/lib/urlNormalizer';
 import { SUPPORT_EMAIL, SUPPORT_PHONE_INTL, whatsappUrl } from '@/lib/contact';
 import { chatToBookText, isTakenAnswer, orderRefusal } from '@/lib/orderRefusal';
+import { isSold } from '@/lib/soldPlans';
 import { consultationChoice, consultationPackage, consultationTypeOf } from '@/lib/consultations';
 import { nextOfPackage, sessionLength, typeInstead } from '@/lib/sessionLengths';
 import { dayKey, ymd } from '@/lib/sessionSlots';
@@ -304,6 +305,12 @@ const TherapistProfileContent = ({ slug, packageId }) => {
   const selectedPackage = chosenConsultation
     ? consultationChoice(selectedDoctor, packages, chosenConsultation)
     : chosenPackage;
+  // Not for a child specialist, who sells her own packages only.
+  const sellsConsultation = (type) => Number(consultationChoice(selectedDoctor, packages, type).price) > 0;
+  const sellsSingle = !sellsConsultations && Number(selectedDoctor?.price) > 0;
+  const sellsBundles = packages.some((p) => p.session_count > 1 && !String(p.package_type || '').startsWith('cs_'));
+  const sellsNothing = !isChildSpecialistDoctor && !loadingPackages && !sellsBundles && !sellsSingle
+    && !(sellsConsultations && (sellsConsultation('psychiatry_15') || sellsConsultation('psychiatry_30')));
   const childSpecInitPackages = useMemo(() => {
     const init = packages.filter((p) => p.package_type?.startsWith('cs_init_'));
     const rank = (pkg) => {
@@ -408,8 +415,8 @@ const TherapistProfileContent = ({ slug, packageId }) => {
       setLoadingPackages(true);
       const response = await publicApi.therapists.packagesOf(psychologistId);
       if (response.success) {
-        // koott-b's public list has the switched-off ones too; it sells none of them.
-        keep((response.data.packages || []).filter((p) => p.is_active !== false));
+        // koott-b's public list has the switched-off ones and those without a price too; it sells none of them.
+        keep((response.data.packages || []).filter(isSold));
         console.log('📦 Packages loaded:', response.data.packages);
       } else {
         console.error('Failed to fetch packages:', response);
@@ -2817,7 +2824,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
                       )
                     ) : getDoctorDesignation(selectedDoctor).toLowerCase().includes('psychiatrist') ? (
                       <>
-                        <button
+                        {sellsConsultation('psychiatry_15') && <button
                           onClick={() => {
                             setSelectedPackage({ consultation: 'psychiatry_15' });
                             setSelectedPrice(consultationChoice(selectedDoctor, packages, 'psychiatry_15').price);
@@ -2837,9 +2844,9 @@ const TherapistProfileContent = ({ slug, packageId }) => {
                               ₹{consultationChoice(selectedDoctor, packages, 'psychiatry_15').price}
                             </span>
                           </div>
-                        </button>
+                        </button>}
 
-                        <button
+                        {sellsConsultation('psychiatry_30') && <button
                           onClick={() => {
                             setSelectedPackage({ consultation: 'psychiatry_30' });
                             setSelectedPrice(consultationChoice(selectedDoctor, packages, 'psychiatry_30').price);
@@ -2859,9 +2866,9 @@ const TherapistProfileContent = ({ slug, packageId }) => {
                               ₹{consultationChoice(selectedDoctor, packages, 'psychiatry_30').price}
                             </span>
                           </div>
-                        </button>
+                        </button>}
                       </>
-                    ) : (
+                    ) : sellsSingle ? (
                       <button
                         onClick={() => {
                           setSelectedPackage({
@@ -2889,18 +2896,15 @@ const TherapistProfileContent = ({ slug, packageId }) => {
                           <span className="font-bold text-base">₹{selectedDoctor.price}</span>
                         </div>
                       </button>
-                    )}
+                    ) : null}
+                    {sellsNothing && <p className="text-gray-500 text-xs text-center py-2">No plans published for this option yet.</p>}
                     {/* Dynamic Packages from Database */}
                     {loadingPackages ? (
                       <div className="text-center py-4">
                         <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-[#025545] mx-auto"></div>
                         <p className="text-gray-500 text-xs mt-2">Loading packages...</p>
                       </div>
-                    ) : !isChildSpecialistDoctor &&
-                      packages.some(
-                        (pkg) =>
-                          pkg.session_count > 1 && !String(pkg.package_type || '').startsWith('cs_')
-                      ) ? (
+                    ) : !isChildSpecialistDoctor && sellsBundles ? (
                       <>
                         <div className="flex items-center my-4">
                           <div className="flex-1 border-t border-gray-300"></div>
@@ -3123,6 +3127,8 @@ const TherapistProfileContent = ({ slug, packageId }) => {
                     // Hers are all packages: one that is off by now has to be chosen again too.
                     const { rows } = packagesRead.current;
                     if (rows && !rows.some((p) => p.id === bookingDetails.package.id)) restored = { lost: true };
+                  } else if (bookingDetails.package && !bookingDetails.isBookingRemaining && !(Number(bookingDetails.package.price) > 0)) {
+                    restored = { lost: true }; // saved before this page left out what has no price
                   }
                   if (restored) {
                     setSelectedPackage(restored.lost ? null : restored);

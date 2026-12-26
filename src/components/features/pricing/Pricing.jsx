@@ -40,7 +40,7 @@ import s from './Pricing.module.css';
 
 export const LISTING = '/book-malayali-psychologists';
 
-const noPrice = (p) => p.price === null || p.price === '' || p.price === undefined;
+const noPrice = (p) => !(Number(p.price) > 0); // ₹0 too: koott-b sells no such plan
 
 /** Turn the words "refund policy" in the fine print into the link (today's rule). */
 function withRefundLink(text) {

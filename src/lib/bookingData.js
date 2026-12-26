@@ -8,6 +8,7 @@
  */
 
 import { publicApi } from '@/lib/api/public';
+import { isSold } from '@/lib/soldPlans';
 import { findForBooking } from '@/lib/therapistSlug';
 
 const FRESH_MS = 5 * 60 * 1000;
@@ -37,7 +38,7 @@ export function loadBookingTherapist(slug) {
   return therapistList().then((list) => findForBooking(list, slug));
 }
 
-/** This therapist's active plans. */
+/** The plans this therapist sells. */
 export function loadBookingPackages(id) {
   const key = String(id);
   if (!fresh(packageEntries.get(key))) {
@@ -45,7 +46,7 @@ export function loadBookingPackages(id) {
       .then((json) => {
         const d = unwrap(json);
         const rows = d?.packages || (Array.isArray(d) ? d : []);
-        return rows.filter((p) => p.is_active !== false);
+        return rows.filter(isSold);
       });
     const entry = { at: Date.now(), promise };
     promise.catch(() => { if (packageEntries.get(key) === entry) packageEntries.delete(key); });
