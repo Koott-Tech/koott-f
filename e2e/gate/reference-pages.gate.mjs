@@ -69,6 +69,12 @@ const PAGES = [
  * of 0.015 (YIQ; the widest variant seen needs 0.0104) takes these and still
  * fails any change of more than about 4 levels of brightness anywhere in the
  * shot; maxDiffPixels stays 0 and nothing is masked. Every other shot keeps 0.
+ *
+ * Two more shots at 390 have two drawings each, 1 or 2 of 256 steps apart, seen on GitHub on
+ * 26 December and again in its browser image (30 openings each): Media on Videos (the letters of
+ * the same Book bar) and Events (one card's rounded corner). Waiting for animations or longer
+ * does not settle them, and painting everything anew gives Events the other drawing. 0.008 takes
+ * a difference of 2 steps; 3 steps fail.
  */
 function rasterNoise(pg, width) {
   const t = pg.rasterThreshold && pg.rasterThreshold[width];
@@ -461,6 +467,7 @@ const PROFILE_STATES = [
       await headerSlidAway(p);
     },
     capture: (p) => p.locator('[data-sec="media"]'),
+    rasterThreshold: { 390: 0.008 },
   },
 ];
 
@@ -484,7 +491,7 @@ test.describe('Therapist profile states', () => {
           opts.mask = [...(opts.mask || []), page.locator('[data-story-viewer] video')];
           opts.maskColor = '#FF00FF';
         }
-        await expect(target).toHaveScreenshot(`${st.id}-${width}.png`, opts);
+        await expect(target).toHaveScreenshot(`${st.id}-${width}.png`, { ...opts, ...rasterNoise(st, width) });
       });
     }
   }
@@ -1234,7 +1241,7 @@ test.describe('Events', () => {
       const root = await contentArea(page, anchor);
       expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
       expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
-      await expect(root).toHaveScreenshot(`events-${width}.png`, platformScreenshotOptions(page));
+      await expect(root).toHaveScreenshot(`events-${width}.png`, { ...platformScreenshotOptions(page), ...rasterNoise({ rasterThreshold: { 390: 0.008 } }, width) });
     });
   }
 });
