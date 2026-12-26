@@ -123,6 +123,26 @@ test('the time was taken: today\'s words and exits, no success', async () => {
   expect(push).toHaveBeenCalledWith('/profile/sessions');
 });
 
+test('the bank stopped the payment (risk check): says so and that no money was taken; any other failure keeps koott-b\'s words (5.8)', async () => {
+  const RISK = /Your bank or Razorpay blocked this payment \(risk check\)\. No money was taken\./;
+  paymentApi.getBookingStatusByOrderId.mockResolvedValue(answer({ status: 'FAILED', message: 'The payment failed.', failureReason: 'payment_risk_check_failed' }));
+  const first = (open(), render(<PaymentSuccess />));
+  await flush();
+  expect(screen.getByText(RISK)).toBeInTheDocument();
+  expect(screen.queryByText('The payment failed.')).toBeNull();
+  expect(screen.queryByText('Session booked')).toBeNull();
+  await flush(5000);
+  expect(paymentApi.getBookingStatusByOrderId).toHaveBeenCalledTimes(1); // it has ended: no more reads
+  first.unmount();
+
+  paymentApi.getBookingStatusByOrderId.mockResolvedValue(answer({ status: 'FAILED', message: 'The payment failed.', failureReason: 'payment_failed' }));
+  open();
+  render(<PaymentSuccess />);
+  await flush();
+  expect(screen.getByText('The payment failed.')).toBeInTheDocument();
+  expect(screen.queryByText(RISK)).toBeNull();
+});
+
 test('an unknown order (the read fails): retries every 2 s, then "Could not verify", no success', async () => {
   paymentApi.getBookingStatusByOrderId.mockResolvedValue({ success: false, message: 'Not found' });
   (open(), render(<PaymentSuccess />));
