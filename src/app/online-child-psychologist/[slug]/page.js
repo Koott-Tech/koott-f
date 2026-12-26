@@ -1132,7 +1132,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
     return consultationPackage(packagesRead.current.rows, consultation);
   };
 
-  /** `restored`: a psychiatrist's choice saved before signing in, { consultation } or { lost: true }. */
+  /** `restored`: a choice saved before signing in: a psychiatrist's { consultation }, or { lost: true }. */
   const handleBookSession = async (restored = null) => {
     // Prevent duplicate calls while booking is in progress
     if (isBooking) {
@@ -1470,9 +1470,9 @@ const TherapistProfileContent = ({ slug, packageId }) => {
 
       // Create payment order for new package booking
       const clientId = slotReservation.data.clientId;
-      // A consultation is ordered at the price this page showed, as /book does: koott-b refuses
-      // it (PRICE_MISMATCH, below) when the package costs something else by now.
-      const amount = consultation ? Number(toBook.price) : slotReservation.data.price;
+      // Ordered at the price this page showed, as /book does: koott-b refuses it
+      // (PRICE_MISMATCH, below) when it costs something else by now.
+      const amount = Number(toBook.price);
       const sessionType = toBook.session_count > 1 ? 'Package Session' : 'Individual Session';
 
       // Debug logging
@@ -2670,8 +2670,9 @@ const TherapistProfileContent = ({ slug, packageId }) => {
                           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#025545] mx-auto" />
                           <p className="text-gray-500 text-xs mt-2">Loading session options…</p>
                         </div>
-                      ) : childSpecInitPackages.length > 0 ? (
+                      ) : childSpecInitPackages.length > 0 || packages.some((p) => p.package_type?.startsWith('cs_fu_')) ? (
                       <div className="space-y-3">
+                        {childSpecInitPackages.length > 0 && (<>
                         <div>
                           <p className="text-sm font-semibold text-[#025545] mb-2">Initial session</p>
                           <div className="space-y-1">
@@ -2716,6 +2717,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
                           <span className="px-3 text-xs text-gray-500 font-medium">OR</span>
                           <div className="flex-1 border-t border-gray-300" />
                         </div>
+                        </>)}
                         <div>
                           <p className="text-sm font-semibold text-[#025545] mb-2">
                             Follow-up package
@@ -3116,6 +3118,10 @@ const TherapistProfileContent = ({ slug, packageId }) => {
                     const { rows } = packagesRead.current;
                     if (consultation) restored = { consultation };
                     else if (rows && !rows.some((p) => p.id === bookingDetails.package.id)) restored = { lost: true };
+                  } else if (bookingDetails.package && isChildSpecialistDoctor && !bookingDetails.isBookingRemaining) {
+                    // Hers are all packages: one that is off by now has to be chosen again too.
+                    const { rows } = packagesRead.current;
+                    if (rows && !rows.some((p) => p.id === bookingDetails.package.id)) restored = { lost: true };
                   }
                   if (restored) {
                     setSelectedPackage(restored.lost ? null : restored);

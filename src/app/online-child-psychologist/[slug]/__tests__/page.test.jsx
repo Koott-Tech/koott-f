@@ -362,7 +362,7 @@ describe('criterion 4: signing in', () => {
 });
 
 describe('criterion 5: everyone else as before', () => {
-  test("Asha's single session keeps its own id, and the server's price", async () => {
+  test("Asha's single session keeps its own id and price", async () => {
     await open(ASHA, [A3]);
     await click(screen.getByRole('button', { name: /^Individual Session\s*₹1200$/ }));
     await pickTime('10:00 AM');
@@ -371,6 +371,19 @@ describe('criterion 5: everyone else as before', () => {
     expect(kindsAsked()).toEqual(['individual']);
     expect(reserved()[0].package_id).toBe('individual');
     expect(ordered()[0]).toMatchObject({ packageId: 'individual', amount: 1200, sessionType: 'Individual Session' });
+  });
+
+  test("Asha's single session costs more by now: the price shown is what is sent, and koott-b refuses it", async () => {
+    await open(ASHA, [A3]);
+    clientApi.reserveSlot.mockResolvedValue({ success: true, data: { clientId: 'c-1', price: 1500, package: null } });
+    const message = 'Payment amount does not match selected package/session price. Please refresh and try again.';
+    paymentApi.createPaymentOrder.mockRejectedValue(new ApiError(message, { status: 400, code: 'PRICE_MISMATCH' }));
+    await click(screen.getByRole('button', { name: /^Individual Session\s*₹1200$/ }));
+    await pickTime('10:00 AM');
+    await click(bookButton());
+    await waitFor(() => expect(mockNotify.showError).toHaveBeenCalledWith(message, 'Booking Error'));
+    expect(ordered()).toEqual([expect.objectContaining({ packageId: 'individual', amount: 1200 })]);
+    expect(opened).toEqual([]);
   });
 
   test("Asha's three sessions", async () => {
@@ -603,5 +616,62 @@ describe('criterion 5: everyone else as before', () => {
     await click(screen.getByRole('option', { name: '6 sessions' }));
     expect(screen.getByText('₹6100')).toBeTruthy();
     expect(screen.queryByText('₹3100')).toBeNull();
+  });
+
+  describe('a child specialist, signing in midway', () => {
+    const FU = [[1, 1100], [3, 3100], [6, 6100]].map(([n, price]) => ({ id: `pkg-fu${n}`, name: `Follow-up ${n}`, package_type: `cs_fu_${n}_child`, session_count: n, price, is_active: true }));
+    const size = () => screen.getByRole('combobox', { name: /^Sessions for Child only/ });
+    const chooseSix = async () => {
+      Element.prototype.scrollIntoView ??= () => {};
+      await open(LEELA, [L_INIT, ...FU], { user: null });
+      await click(size());
+      await click(screen.getByRole('option', { name: '6 sessions' }));
+      await pickTime('10:00 AM');
+      await click(bookButton());
+      nothingAsked();
+    };
+    const signIn = async () => { signedInAs(CLIENT); await click(screen.getByRole('button', { name: 'Sign in now' })); };
+
+    test('the row shows the 6 sessions that are ordered, at that price', async () => {
+      await chooseSix();
+      await signIn();
+      await waitFor(() => expect(opened).toHaveLength(1), { timeout: 3000 });
+      expect(ordered()[0]).toMatchObject({ packageId: 'pkg-fu6', amount: 6100 });
+      expect(size().textContent).toMatch(/^6 sessions/);
+      expect(screen.getByText('₹6100')).toBeTruthy();
+      expect(screen.queryByText('₹3100')).toBeNull();
+    });
+
+    test('a saved choice that is off by now has to be made again', async () => {
+      await chooseSix();
+      const saved = JSON.parse(localStorage.getItem('pendingBookingDetails'));
+      localStorage.setItem('pendingBookingDetails', JSON.stringify({ ...saved, package: { ...saved.package, id: 'pkg-off' } }));
+      await signIn();
+      expect(await screen.findByText('Please select: Package', undefined, { timeout: 3000 })).toBeTruthy();
+      nothingAsked();
+    });
+
+    test('the price changed since the page was opened: the price shown is what is sent', async () => {
+      await open(LEELA, [L_INIT, ...FU]);
+      rowOf = () => ({ ...FU[1], price: 3500 });
+      await click(size().closest('[role=button]'));
+      await pickTime('10:00 AM');
+      await click(bookButton());
+      await waitFor(() => expect(ordered()).toHaveLength(1));
+      expect(ordered()[0]).toMatchObject({ packageId: 'pkg-fu3', amount: 3100 });
+    });
+
+    test('all first sessions off: the follow-ups are still offered, without that heading', async () => {
+      await open(LEELA, [{ ...L_INIT, is_active: false }, ...FU]);
+      expect(size()).toBeTruthy();
+      expect(screen.getByText('Follow-up package')).toBeTruthy();
+      expect(screen.queryByText('Initial session')).toBeNull();
+      expect(screen.queryByText('OR')).toBeNull();
+    });
+
+    test('nothing on sale: the hint to contact support', async () => {
+      await open(LEELA, [{ ...L_INIT, is_active: false }]);
+      expect(screen.getByText(/^Child specialist packages are not available yet/)).toBeTruthy();
+    });
   });
 });
