@@ -110,6 +110,35 @@ test('a confirm that names no purchase (bad signature) is "pending", never "read
   expect(result.current.purchase).toBeNull();
 });
 
+describe('402 NOT_PAID: Razorpay has not confirmed the payment yet (7.3)', () => {
+  const NOT_PAID = confirmAnswer(402, { success: false, code: 'NOT_PAID', message: 'Razorpay has not confirmed this payment, so nothing is booked yet.' });
+  const purchase = { clientPackageId: 'cp-1', planId: 'plan-1', expiresAt: '2027-02-06T04:30:00.000Z' };
+  beforeEach(() => { jest.useFakeTimers(); });
+  afterEach(() => { jest.useRealTimers(); });
+  const payAndWait = async () => {
+    paymentApi.createPaymentOrder.mockResolvedValue({ success: true, data: ORDER });
+    const { result } = setup();
+    await act(async () => { await result.current.pay(); });
+    await act(async () => {
+      const done = razorpay.options.handler({ razorpay_order_id: 'order_X1', razorpay_payment_id: 'pay_1', razorpay_signature: 'sig' });
+      await jest.advanceTimersByTimeAsync(10_000);
+      await done;
+    });
+    return result.current;
+  };
+
+  test('it stays so: "pending", never "ready"', async () => {
+    checkoutApi.confirm.mockResolvedValue(NOT_PAID);
+    expect(await payAndWait()).toMatchObject({ stage: 'pending', purchase: null });
+    expect(checkoutApi.confirm).toHaveBeenCalledTimes(3);
+  });
+
+  test('confirmed at the second try: "ready"', async () => {
+    checkoutApi.confirm.mockResolvedValueOnce(NOT_PAID).mockResolvedValue(confirmAnswer(200, { success: true, data: { planPurchase: purchase } }));
+    expect(await payAndWait()).toMatchObject({ stage: 'ready', purchase });
+  });
+});
+
 test('declined: the Failed state, the failure reported, nothing confirmed; Try again makes a new order', async () => {
   paymentApi.createPaymentOrder.mockResolvedValue({ success: true, data: ORDER });
   const { result } = setup();
