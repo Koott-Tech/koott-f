@@ -10,13 +10,13 @@ const row = (n, over) => ({
   id: `7d0c0000-0000-4000-8000-00000000000${n}`,
   kind: 'therapist_price', status: 'open', outdated: false,
   therapist: { id: `1a2b0000-0000-4000-8000-00000000000${n}`, name: 'Tara Sample' }, plan: null,
-  old_price: 1500, new_price: 1800, old_sessions: null, new_sessions: null, psychiatry: null, switches_off: [],
+  old_price: 1500, new_price: 1800, old_sessions: null, new_sessions: null, psychiatry: null, switches_off: [], also_changes: [],
   suggested_by: HR, suggested_at: `2026-12-08T0${9 - n}:00:00.000Z`, decided_by: null, decided_at: null, replaces: null,
   ...over,
 });
 
 export const PRICE_SUGGESTIONS = [
-  row(1, { replaces: { id: '7d0c0000-0000-4000-8000-000000000009', new_price: 1700, psychiatry: null, suggested_by: HR, suggested_at: '2026-12-07T08:00:00.000Z' } }),
+  row(1, { also_changes: [{ id: 'pl-1', name: 'Single Session', old: 1500, new: 1800 }], replaces: { id: '7d0c0000-0000-4000-8000-000000000009', new_price: 1700, psychiatry: null, suggested_by: HR, suggested_at: '2026-12-07T08:00:00.000Z' } }),
   row(2, {
     kind: 'plan_price', therapist: { id: '1a2b0000-0000-4000-8000-000000000002', name: 'Vikram Example' },
     plan: { id: 'pl-2', name: '6 sessions', for_couple: false, validity_days: 90 }, old_price: 8100, new_price: 9600, old_sessions: 6, new_sessions: 6,
@@ -57,7 +57,7 @@ export const decideSuggestion = (action) => (ctx) => {
   const off = action === 'approve' ? s.switches_off : [];
   const seen = ctx.body?.switches_off || [];
   if (action === 'approve' && (seen.length !== off.length || off.some((p) => !seen.includes(p.id)))) return ctx.raw(409, { success: false, code: 'PLANS_CHANGED', message: PLANS_CHANGED });
-  Object.assign(s, { status: action === 'approve' ? 'approved' : 'refused', outdated: false, decided_by: ADMIN, decided_at: '2026-12-08T10:00:00.000Z', switches_off: [] });
+  Object.assign(s, { status: action === 'approve' ? 'approved' : 'refused', outdated: false, decided_by: ADMIN, decided_at: '2026-12-08T10:00:00.000Z', switches_off: [], also_changes: [] });
   const words = off.length ? ` ${off.length} plan${off.length === 1 ? ' was' : 's were'} switched off.` : '';
   return ctx.raw(200, { success: true, message: action === 'approve' ? APPROVED + words : REFUSED, data: { suggestion: s, switched_off: off.length } });
 };

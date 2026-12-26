@@ -79,6 +79,10 @@ export function replacesNote(s) {
 export const switchesOff = (s) => s?.switches_off || [];
 export const offLine = (p) => [p.name, sessions(p.sessions), price(p.price)].join(', ');
 
+/** The plans whose price follows the therapist's own: "Single Session: ₹1,500 to ₹1,800". An answer without the field: none. */
+export const alsoChanges = (s) => s?.also_changes || [];
+export const changeLine = (p) => `${p.name}: ${price(p.old)} to ${price(p.new)}`;
+
 const KINDS = ['therapist_price', 'plan_price', 'new_plan', 'delete_plan', 'psychiatry_prices'];
 /** Only an open suggestion can be decided; an outdated one, or a kind this page cannot describe, can only be refused. */
 export const canRefuse = (s) => s?.status === 'open';

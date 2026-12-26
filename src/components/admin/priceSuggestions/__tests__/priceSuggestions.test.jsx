@@ -167,6 +167,29 @@ test('approving psychiatry prices names every plan that goes off, and sends exac
   await waitFor(() => expect(mockApi.approvePriceSuggestion).toHaveBeenCalledWith('s1', ['pl-7', 'pl-8']));
 });
 
+const FOLLOWS = [{ id: 'pl-1', name: 'Single Session', old: 1500, new: 1800 }];
+test.each([
+  ['one plan follows: it is named', 'Approve', { also_changes: FOLLOWS }, ['Single Session: ₹1,500 to ₹1,800']],
+  ['no plan follows', 'Approve', { also_changes: [] }, []],
+  ['an older koott-b without the field', 'Approve', {}, []],
+  ['a refusal changes nothing', 'Refuse', { also_changes: FOLLOWS }, []],
+])('the plan whose price follows the therapist’s: %s', async (_, action, more, lines) => {
+  mockApi.getPriceSuggestions.mockResolvedValue(answer({ ...base, ...more }));
+  const call = action === 'Approve' ? mockApi.approvePriceSuggestion : mockApi.refusePriceSuggestion;
+  call.mockResolvedValue({ success: true, message: 'Done.', data: {} });
+  render(<PriceSuggestionsPage canDecide />);
+  if (action === 'Refuse') { // an open one has Refuse in its menu only
+    fireEvent.click(within(await table()).getByRole('button', { name: /^More actions/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Refuse' }));
+  } else fireEvent.click((await within(await table()).findAllByRole('button', { name: 'Approve' }))[0]);
+  const dialog = await screen.findByRole('alertdialog');
+  expect(within(dialog).queryAllByRole('listitem').map((li) => li.textContent)).toEqual(lines);
+  expect(Boolean(within(dialog).queryByText('Also changes:'))).toBe(lines.length > 0);
+  expect(within(dialog).queryByText('Switches off:')).toBeNull();
+  fireEvent.click(within(dialog).getByRole('button', { name: action }));
+  await waitFor(() => expect(call).toHaveBeenCalledWith(...(action === 'Approve' ? ['s1', []] : ['s1'])));
+});
+
 test('the confirm window says for whom a new plan is, how long it is valid, and what it took the place of', async () => {
   mockApi.getPriceSuggestions.mockResolvedValue(answer({
     ...base, kind: 'new_plan', plan: { id: null, name: 'Couple 3', for_couple: true, validity_days: 60 }, old_price: null, new_sessions: 3, switches_off: undefined,

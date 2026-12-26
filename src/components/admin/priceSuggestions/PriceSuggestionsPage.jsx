@@ -15,8 +15,10 @@ import { noClearAnswer } from '@/lib/payouts';
 import {
   FILTER_CONFIG,
   SCHEMA,
+  alsoChanges,
   canApprove,
   canRefuse,
+  changeLine,
   confirmText,
   offLine,
   planNote,
@@ -55,26 +57,31 @@ const Who = ({ by, at }) => (
   </span>
 );
 
-/** The confirm window's further facts: couple and validity, what it replaces, and the plans that go off. */
+const Plans = ({ heading, plans, line }) =>
+  plans.length ? (
+    <div>
+      <p className="text-body-medium text-text-primary">{heading}</p>
+      <ul className="list-disc pl-5">
+        {plans.map((p) => (
+          <li key={p.id}>{line(p)}</li>
+        ))}
+      </ul>
+    </div>
+  ) : null;
+
+/** The confirm window's further facts: couple and validity, what it replaces, and for an approval the plans that change with it or go off. */
 function Details({ suggestion, approving }) {
   const notes = [planNote(suggestion), replacesNote(suggestion)].filter(Boolean);
   const off = approving ? switchesOff(suggestion) : [];
-  if (!notes.length && !off.length) return null;
+  const also = approving ? alsoChanges(suggestion) : [];
+  if (!notes.length && !also.length && !off.length) return null;
   return (
     <div className="flex flex-col gap-2 text-body-regular text-text-secondary">
       {notes.map((note) => (
         <p key={note}>{note}</p>
       ))}
-      {off.length ? (
-        <div>
-          <p className="text-body-medium text-text-primary">Switches off:</p>
-          <ul className="list-disc pl-5">
-            {off.map((p) => (
-              <li key={p.id}>{offLine(p)}</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      <Plans heading="Also changes:" plans={also} line={changeLine} />
+      <Plans heading="Switches off:" plans={off} line={offLine} />
     </div>
   );
 }

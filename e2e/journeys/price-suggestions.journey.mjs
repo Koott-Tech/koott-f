@@ -60,6 +60,8 @@ test('Admin approves, refuses, and reads koott-b’s sentence for each refusal',
   await test.step('Approve asks first; the row leaves the open list', async () => {
     await rowOf(page, 'Tara Sample').getByRole('button', { name: 'Approve', exact: true }).click();
     await expect(page.getByRole('alertdialog')).toContainText('Tara Sample. Price for a session: ₹1,500 to ₹1,800.');
+    await expect(page.getByRole('alertdialog')).toContainText('Also changes:');
+    await expect(page.getByRole('alertdialog').getByRole('listitem')).toHaveText(['Single Session: ₹1,500 to ₹1,800']);
     await page.waitForTimeout(500);
     await page.screenshot({ path: info.outputPath('confirm.png') });
     await confirm(page, 'Approve');
