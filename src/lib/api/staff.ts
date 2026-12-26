@@ -308,6 +308,7 @@ async function requestWithoutSignOut(
       status: response.status,
       requestId: requestIdOf(response),
       code: data?.code ? data.code : null,
+      body: data,
       ...(data?.errors && typeof data.errors === 'object' && !Array.isArray(data.errors) && { errors: data.errors }),
     });
   }
@@ -922,6 +923,23 @@ export const adminApi = {
       method: 'PUT',
       body: JSON.stringify({ no_show_by: noShowBy === 'therapist' ? 'therapist' : 'client' }),
     });
+  },
+
+  /**
+   * The session's WhatsApp message to one person once more (story 7.3): POST
+   * /admin/sessions/:id/whatsapp-again. Without `seen` nothing goes out: koott-b refuses
+   * with 409 ASK_FIRST, whose message is the question and whose body holds `seen`. That
+   * goes back with the yes; the same yes sends one message however often it comes.
+   */
+  async whatsappAgain(sessionId, to, seen) {
+    const res = await requestWithoutSignOut(`/admin/sessions/${encodeURIComponent(sessionId)}/whatsapp-again`, {
+      method: 'POST',
+      body: seen ? { to, sure: true, seen } : { to },
+      fallbackMessage: () => 'koott-b gave no clear answer. Please look at the session again before you repeat it.',
+    });
+    // An answer cut off on its way is no "sent".
+    if (res?.success !== true) throw new ApiError('koott-b’s answer could not be read.', { status: 0, code: 'invalid_json' });
+    return res;
   },
 
   /** Mark a booking as no-show. */

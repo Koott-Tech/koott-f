@@ -1,4 +1,5 @@
 import { childNameOf } from '@/lib/childName';
+import { istToInstant } from '@/lib/sessionSlots';
 
 // Pure helpers for the Bookings page (admin redesign S3.1): labels, chips,
 // dates and the rules for which action a booking allows. Moved here from the
@@ -288,5 +289,13 @@ export function allowedActions(booking) {
     hold: live && status !== 'on_hold',
     cancelRefund: live,
     delete: true,
+    whatsappAgain: canSendAgain(booking),
   };
+}
+
+/** Only for a session still to come, as koott-b does it (its own answer decides). Assessments are kept apart there. */
+function canSendAgain(booking) {
+  if (!RESCHEDULABLE_STATUSES.includes(booking?.status) || booking.session_type === 'assessment' || booking.type === 'assessment') return false;
+  const starts = new Date(istToInstant(String(booking.scheduled_date || '').slice(0, 10), booking.scheduled_time)).getTime();
+  return starts > Date.now();
 }

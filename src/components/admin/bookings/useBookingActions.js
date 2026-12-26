@@ -16,10 +16,11 @@ import {
   RiUserForbidLine,
   RiUserUnfollowLine,
   RiVideoOnLine,
+  RiWhatsappLine,
 } from '@remixicon/react';
 import { toast } from '@/components/board/base/toast/toast';
 import { clearHistoryCache, useUndoable } from '@/components/admin/kit';
-import { clearBookingCache } from './BookingDrawer';
+import { clearBookingCache, loadBooking } from './BookingDrawer';
 import { adminApi, sessionsApi } from '@/lib/api/staff';
 import { completionFailure, isAlreadyCompleted, isRefusal } from '@/lib/completionFailure';
 import { sayPriceBack } from '@/lib/priceBack';
@@ -81,6 +82,7 @@ const therapistIdOf = (b) => b?.psychologist_id || b?.psychologist?.id || null;
  * - after editSaved(…) when only the status or only the therapist changed.
  * Confirmed with a typed confirm (no Undo): askCancelRefund / cancelRefund,
  * askDelete / deleteBooking.
+ * Asked first with koott-b's own question: askWhatsappAgain / sendWhatsappAgain (drawer only).
  * Opened as form drawers (BookingForms; no Undo, the server can't revert
  * them): markComplete (then completeSession, which has Undo), reschedule,
  * transfer, edit, bookNext, bookNextOfPackage, newBooking, addRecord. openMeet opens the Meet link.
@@ -425,6 +427,74 @@ export default function useBookingActions(options = {}) {
     [call, changed, refused],
   );
 
+  /* ------------------------------------------ the WhatsApp message again */
+
+  const [again, setAgain] = useState(null); // { booking, to, question, seen }: koott-b's question
+  const [againOpen, setAgainOpen] = useState(false);
+  const asking = useRef(0);
+
+  /**
+   * koott-b sends the session as it is now, and a colleague may have moved it since this
+   * drawer opened: the question names the session as it is read after koott-b asked.
+   */
+  const showQuestion = useCallback(async (mine, booking, to, error) => {
+    const now = await loadBooking(booking.id, true);
+    if (mine !== asking.current) return; // another one was asked since
+    setAgain({ booking: now, to, question: error.message, seen: error.body.seen });
+    setAgainOpen(true);
+  }, []);
+
+  /** Asks koott-b, which sends nothing yet and answers with the question to show. */
+  const askWhatsappAgain = useCallback(async (booking, to) => {
+    asking.current += 1;
+    const mine = asking.current;
+    try {
+      await adminApi.whatsappAgain(booking.id, to);
+    } catch (error) {
+      try {
+        if (error?.code !== 'ASK_FIRST' || !error.body?.seen) throw error;
+        await showQuestion(mine, booking, to, error);
+      } catch (failure) {
+        if (mine === asking.current) toast.error('Nothing was sent again.', { description: failure?.message });
+      }
+    }
+  }, [showQuestion]);
+
+  /**
+   * The yes. Throws while the question stays open: another message went since (the new
+   * question is shown), or there was no answer at all (the same yes again is one message).
+   */
+  const sendWhatsappAgain = useCallback(async () => {
+    const { booking, to, seen } = again;
+    try {
+      const res = await adminApi.whatsappAgain(booking.id, to, seen);
+      toast.success(res?.message || 'WhatsApp took the message.');
+    } catch (error) {
+      if (error?.code === 'ASK_FIRST' && error.body?.seen) {
+        try {
+          await showQuestion(asking.current, booking, to, error);
+        } catch (failure) {
+          // The old question must not stay: it may name the wrong person or time.
+          toast.error('Nothing was sent again.', { description: failure?.message });
+          changed(booking.id);
+          return;
+        }
+        throw error;
+      }
+      if (error?.status === 0) {
+        toast.error('No answer from koott-b, so it is not known whether the message went.', {
+          description: 'You can press “Send again” once more: it goes out only once.',
+        });
+        throw error;
+      }
+      // Its own words say what is known: not sent, may have arrived, or look again.
+      // It stays until somebody closes it: it may ask them to do something first.
+      if ([401, 403, 429].includes(error?.status)) toast.error('This press sent nothing.', { description: error?.message, duration: Infinity });
+      else toast.error(error?.message, { duration: Infinity });
+    }
+    changed(booking.id);
+  }, [again, changed, showQuestion]);
+
   /* ---------------------------------------------------------- the rest */
 
   const openMeet = useCallback((booking) => {
@@ -461,12 +531,16 @@ export default function useBookingActions(options = {}) {
         add('noShowTherapist', 'No-show: therapist didn’t join', RiUserForbidLine, () => markNoShow(booking, 'therapist'));
       }
       if (can.transfer) add('transfer', 'Transfer therapist', RiArrowLeftRightLine, () => transfer(booking));
+      if (can.whatsappAgain && inDrawer) {
+        add('whatsappClient', 'WhatsApp again: client', RiWhatsappLine, () => askWhatsappAgain(booking, 'client'));
+        add('whatsappTherapist', 'WhatsApp again: therapist', RiWhatsappLine, () => askWhatsappAgain(booking, 'therapist'));
+      }
       if (can.hold) add('hold', 'Put on hold (no refund)', RiPauseCircleLine, () => putOnHold(booking));
       if (can.cancelRefund) add('cancelRefund', 'Cancel + refund', RiRefund2Line, () => askCancelRefund(booking), { isDanger: true });
       add('delete', 'Delete', RiDeleteBinLine, () => askDelete(booking), { isDanger: true });
       return items;
     },
-    [view, openMeet, edit, bookNext, reschedule, markComplete, canComplete, markNoShow, transfer, putOnHold, askCancelRefund, askDelete],
+    [view, openMeet, edit, bookNext, reschedule, markComplete, canComplete, markNoShow, transfer, putOnHold, askWhatsappAgain, askCancelRefund, askDelete],
   );
 
   /** The one action shown on the row (D6): what the booking most needs next. */
@@ -517,6 +591,11 @@ export default function useBookingActions(options = {}) {
     cancelRefund,
     askDelete,
     deleteBooking,
+    again,
+    againOpen,
+    setAgainOpen,
+    askWhatsappAgain,
+    sendWhatsappAgain,
     // builders
     menuFor,
     primaryFor,

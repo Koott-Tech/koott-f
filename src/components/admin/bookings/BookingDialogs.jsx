@@ -1,12 +1,15 @@
 'use client';
 
+import { RiWhatsappLine } from '@remixicon/react';
+import { AlertDialog } from '@/components/board/base/modal/modal';
 import { TypedConfirmModal } from '@/components/admin/kit';
-import { clientName, formatDate, formatPrice, formatTime } from './bookingFormat';
+import { clientName, formatDate, formatPrice, formatTime, therapistName } from './bookingFormat';
 
 /**
  * The typed confirmations for Cancel + refund and Delete (D10), driven by
  * useBookingActions' `confirm` state. Render it inside the page's BoardRoot.
  * The person types the client's name (or REFUND / DELETE when there is none).
+ * And koott-b's question before a WhatsApp message goes out once more (`again`).
  */
 export default function BookingDialogs({ actions }) {
   const { confirm, confirmOpen, setConfirmOpen } = actions;
@@ -17,6 +20,7 @@ export default function BookingDialogs({ actions }) {
   const expected = name || (isRefund ? 'REFUND' : 'DELETE');
 
   return (
+    <>
     <TypedConfirmModal
       isOpen={confirmOpen}
       onOpenChange={setConfirmOpen}
@@ -34,5 +38,32 @@ export default function BookingDialogs({ actions }) {
       pendingLabel={isRefund ? 'Cancelling…' : 'Deleting…'}
       onConfirm={() => (isRefund ? actions.cancelRefund(booking) : actions.deleteBooking(booking))}
     />
+    <WhatsappAgainDialog actions={actions} />
+    </>
+  );
+}
+
+function WhatsappAgainDialog({ actions }) {
+  const { again, againOpen, setAgainOpen, sendWhatsappAgain } = actions;
+  const b = again?.booking;
+  const name = b && (again.to === 'client' ? clientName(b) : therapistName(b));
+  return (
+    <AlertDialog
+      isOpen={Boolean(againOpen)}
+      onOpenChange={setAgainOpen}
+      variant="default"
+      icon={RiWhatsappLine}
+      title={`WhatsApp to the ${again?.to ?? 'client'} again?`}
+      description={again?.question}
+      confirmLabel="Send again"
+      pendingLabel="Sending…"
+      onConfirm={sendWhatsappAgain}
+    >
+      {b ? (
+        <p className="text-body-regular text-text-secondary">
+          {[name, `${formatDate(b.scheduled_date)} at ${formatTime(b.scheduled_time)}`].filter(Boolean).join(' · ')}
+        </p>
+      ) : null}
+    </AlertDialog>
   );
 }

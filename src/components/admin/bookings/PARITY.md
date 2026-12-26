@@ -112,6 +112,7 @@ admin/superadmin as admins), so nothing they could do is lost.
 | Booked at | Details | ✅ |
 | Session ID (first 8 characters) | Details → Booking ID (in full) | ✅ |
 | — | New: Source, Meet link, Notes (notes, summary, session notes, session summary), History | ➕ |
+| — | New (story 7.3): ⋮ → **WhatsApp again: client / therapist**, for a session still to come. koott-b asks first; nothing goes out before the yes | ➕ |
 
 ## Old modals → form drawers (part B)
 
