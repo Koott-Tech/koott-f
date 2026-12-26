@@ -112,6 +112,7 @@ for (const [width, height] of [[1280, 900], [390, 844]]) {
       await menuItem('View Details');
       await expect(row).toContainText(LABEL);
       await expect(row).not.toContainText('₹0');
+      await expect(page.getByText('Company Earnings', { exact: true }).locator('../..').getByText('Not due')).toBeVisible();
       await look('payout-details');
       await row.getByRole('button', { name: /Edit/ }).click();
       const boxes = row.getByRole('spinbutton');

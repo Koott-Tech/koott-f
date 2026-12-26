@@ -2,7 +2,7 @@
 // Story 5.8: a session waits for its payout while no rate is entered. koott-b then sends null for both
 // shares: every finance page shows a dash and says why, adds only what is known, and never shows ₹0
 // or NaN. An older koott-b sends none of the new fields, and every page looks as it did.
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 const mockApi = {};
 const mockOther = {};
@@ -309,6 +309,14 @@ describe('payouts', () => {
     expect(sums()).toEqual([shown, shown]);
     await act(async () => { fail(Object.assign(new Error('Made-up failure'), { status: 500 })); });
     expect(sums()).toEqual([shown, shown]);
+  });
+
+  test.each([['Not due', () => [waiting]], ['Pending Payout', () => [s('d1'), waiting]]])('the window says %s, as the list does', async (label, sessions) => {
+    await open(sessions());
+    await menu(/View Details/);
+    await screen.findByText('Company Earnings', { selector: 'label' });
+    const summary = screen.getByText('Company Earnings', { selector: 'label' }).parentElement.parentElement;
+    expect(within(summary).getByText('Status').nextSibling.textContent).toBe(label);
   });
 
   test('an older koott-b: not a word about waiting', async () => {

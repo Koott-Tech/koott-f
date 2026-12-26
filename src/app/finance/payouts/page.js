@@ -530,6 +530,13 @@ export default function FinancePayouts() {
     return explicitState || (canMarkPaid(payout) ? 'pending' : 'not_due');
   };
 
+  /** A therapist's payout as the list and the window word it. */
+  const payoutBadge = (payout) => {
+    const state = getPayoutState(payout);
+    const style = PAYOUT_STYLES[state] || PAYOUT_STYLES.pending;
+    return { cls: style.cls, label: state === 'pending' ? 'Pending Payout' : style.label };
+  };
+
   // Full-page spinner only for the first load; filter / tab changes keep the page on screen.
   const { rows: listRows, loading: listLoading, error } = lists[activeTab];
   if (!listLoading) everLoaded.current = true;
@@ -625,7 +632,7 @@ export default function FinancePayouts() {
       statusLabelFor: displaySessionStatus,
       payoutStyles: PAYOUT_STYLES,
       summary: {
-        status: activeTab === 'pending' ? 'Pending Payout' : 'Paid',
+        status: payoutBadge(selectedPayout).label,
         total_sessions: selectedSummaryTotalSessions,
         // Same derived counts the popup shows, so the export can't disagree with the screen.
         completed_sessions: selectedStatusCounts.completed,
@@ -731,8 +738,7 @@ export default function FinancePayouts() {
                           </td>
                         </tr>
                       ) : visibleDoctorPayouts.map((payout) => {
-                        const payoutState = getPayoutState(payout, activeTab);
-                        const payoutStyle = PAYOUT_STYLES[payoutState] || PAYOUT_STYLES.pending;
+                        const badge = payoutBadge(payout);
                         return (
                         <tr key={payout.psychologist_id} className="hover:bg-background-secondary-hover">
                           <td className="whitespace-nowrap">
@@ -755,8 +761,8 @@ export default function FinancePayouts() {
                             </>
                           )}
                           <td className="whitespace-nowrap">
-                            <span className={`inline-flex px-2 py-1 text-caption-1-regular font-medium rounded-full ${payoutStyle.cls}`}>
-                              {payoutState === 'pending' ? 'Pending Payout' : payoutStyle.label}
+                            <span className={`inline-flex px-2 py-1 text-caption-1-regular font-medium rounded-full ${badge.cls}`}>
+                              {badge.label}
                             </span>
                             <WaitingNote count={payout.waiting_sessions} />
                           </td>
@@ -948,12 +954,8 @@ export default function FinancePayouts() {
                   <div>
                     <label className="text-body-regular font-medium text-text-secondary">Status</label>
                     <p className="mt-1">
-                      <span className={`inline-flex px-2 py-1 text-caption-1-regular font-medium rounded-full ${
-                        activeTab === 'pending' 
-                          ? 'bg-status-yellow-background text-status-yellow-text'
-                          : 'bg-accent-100 text-accent-700'
-                      }`}>
-                        {activeTab === 'pending' ? 'Pending Payout' : 'Paid'}
+                      <span className={`inline-flex px-2 py-1 text-caption-1-regular font-medium rounded-full ${payoutBadge(selectedPayout).cls}`}>
+                        {payoutBadge(selectedPayout).label}
                       </span>
                     </p>
                   </div>
