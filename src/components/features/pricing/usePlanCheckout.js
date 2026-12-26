@@ -41,23 +41,26 @@ const CONFIRM_WAIT_MS = 12000;
 
 const valueOf = (plan) => Number(plan?.price) || 0;
 
-/** POST /payment/success until it names the purchase; null when it never does. */
+/** POST /payment/success until it names the purchase: { purchase, notPaid }, the purchase null when it never does. */
 async function confirmPlan(ids) {
+  // koott-b's last answer was 402 NOT_PAID: Razorpay has not confirmed the payment (7.3).
+  let notPaid = false;
   for (let i = 0; i < CONFIRM_TRIES; i += 1) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), CONFIRM_WAIT_MS);
     try {
       const res = await checkoutApi.confirm(ids, { signal: ctrl.signal });
       const json = await res.json().catch(() => ({}));
-      if (res.ok && json?.data?.planPurchase) return json.data.planPurchase;
+      if (res.ok && json?.data?.planPurchase) return { purchase: json.data.planPurchase, notPaid: false };
+      notPaid = res.status === 402 && json?.code === 'NOT_PAID';
       // A bad signature (400) will not get better by asking again.
-      if (res.status === 400) return null;
+      if (res.status === 400) break;
     } catch (_) { /* slow or offline: ask again */ } finally {
       clearTimeout(timer);
     }
     await new Promise((r) => { setTimeout(r, 1000 * (i + 1)); });
   }
-  return null;
+  return { purchase: null, notPaid };
 }
 
 export function usePlanCheckout({ user, onSignIn }) {
@@ -67,6 +70,8 @@ export function usePlanCheckout({ user, onSignIn }) {
   /* PRICE_NOT_SET: no server price, so Pay can't work; the way on is chat. */
   const [blocked, setBlocked] = useState(false);
   const [purchase, setPurchase] = useState(null);
+  /* With 'pending': koott-b said the payment is not confirmed, so "received" is not certain. */
+  const [notPaid, setNotPaid] = useState(false);
   const [tax, setTax] = useState(null);
   const current = useRef(null);
   useEffect(() => { current.current = plan; }, [plan]);
@@ -89,6 +94,7 @@ export function usePlanCheckout({ user, onSignIn }) {
     setError('');
     setBlocked(false);
     setPurchase(null);
+    setNotPaid(false);
     track('checkout_started', { item_kind: ITEM_KIND.plan }, { value: valueOf(next) });
     loadRazorpay().catch(() => {});
   }, []);
@@ -134,7 +140,7 @@ export function usePlanCheckout({ user, onSignIn }) {
         theme: { color: RAZORPAY_THEME_COLOUR },
         handler: async (resp) => {
           setStage('confirming');
-          const granted = await confirmPlan({
+          const { purchase: granted, notPaid: unconfirmed } = await confirmPlan({
             razorpay_order_id: resp.razorpay_order_id,
             razorpay_payment_id: resp.razorpay_payment_id,
             razorpay_signature: resp.razorpay_signature,
@@ -144,6 +150,7 @@ export function usePlanCheckout({ user, onSignIn }) {
           clearClientReads().catch(() => {});
           if (current.current?.slug !== p.slug) return;
           setPurchase(granted);
+          setNotPaid(unconfirmed);
           setStage(granted ? 'ready' : 'pending');
         },
         modal: {
@@ -172,7 +179,7 @@ export function usePlanCheckout({ user, onSignIn }) {
     }
   }, [user, onSignIn]);
 
-  return { plan, stage, error, blocked, purchase, tax, open, close, pay };
+  return { plan, stage, error, blocked, purchase, notPaid, tax, open, close, pay };
 }
 
 export default usePlanCheckout;

@@ -129,13 +129,18 @@ describe('402 NOT_PAID: Razorpay has not confirmed the payment yet (7.3)', () =>
 
   test('it stays so: "pending", never "ready"', async () => {
     checkoutApi.confirm.mockResolvedValue(NOT_PAID);
-    expect(await payAndWait()).toMatchObject({ stage: 'pending', purchase: null });
+    expect(await payAndWait()).toMatchObject({ stage: 'pending', purchase: null, notPaid: true });
     expect(checkoutApi.confirm).toHaveBeenCalledTimes(3);
+  });
+
+  test('no answer at all is "pending" too, but not as unconfirmed', async () => {
+    checkoutApi.confirm.mockRejectedValue(new Error('offline'));
+    expect(await payAndWait()).toMatchObject({ stage: 'pending', purchase: null, notPaid: false });
   });
 
   test('confirmed at the second try: "ready"', async () => {
     checkoutApi.confirm.mockResolvedValueOnce(NOT_PAID).mockResolvedValue(confirmAnswer(200, { success: true, data: { planPurchase: purchase } }));
-    expect(await payAndWait()).toMatchObject({ stage: 'ready', purchase });
+    expect(await payAndWait()).toMatchObject({ stage: 'ready', purchase, notPaid: false });
   });
 });
 
