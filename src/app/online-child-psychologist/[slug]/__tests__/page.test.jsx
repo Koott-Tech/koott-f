@@ -52,6 +52,8 @@ const { availabilityApi, bookingApi, clientApi, paymentApi, slotsApi } = require
 
 const CANNOT_BOOK = "This session can't be booked online right now. Chat with us to book.";
 const TODAY = '2026-12-08';
+/** 8:00 in India on that day, whatever zone the computer is in (GitHub's is UTC, not India). */
+const NOW = new Date(`${TODAY}T08:00:00+05:30`);
 const CLIENT = { id: 'u-1', role: 'client', email: 'client@example.invalid' };
 
 const MEERA = {
@@ -85,7 +87,7 @@ const answer = (packages) => ({ success: true, data: { packages } });
 let rowOf;
 let opened;
 
-async function open(therapist, packages, { user = CLIENT, search = '' } = {}) {
+async function open(therapist, packages, { user = CLIENT, search = '', pickDay = true } = {}) {
   signedInAs(user);
   window.history.replaceState(null, '', `/online-child-psychologist/x${search}`);
   publicApi.therapists.all.mockResolvedValue({ success: true, data: { psychologists: [therapist] } });
@@ -95,6 +97,10 @@ async function open(therapist, packages, { user = CLIENT, search = '' } = {}) {
   rowOf = (id) => (Array.isArray(packages) ? packages : [M15, M30]).find((p) => p.id === id) || null;
   const params = Promise.resolve({ slug: therapist.name.toLowerCase().replace(/ /g, '-') });
   await act(async () => { render(<TherapistProfilePage params={params} />); });
+  if (!pickDay) return;
+  // The page takes the day of the browser by itself, which is still the 7th in New York at this moment.
+  const day = await screen.findByText('8', { selector: '#calendar-section div' });
+  await act(async () => { fireEvent.click(day); });
   await screen.findByRole('button', { name: '10:00 AM' });
 }
 
@@ -110,7 +116,7 @@ const kindsAsked = () => slotsApi.answer.mock.calls.map(([, q]) => q.type);
 
 beforeEach(() => {
   jest.useFakeTimers({
-    now: new Date(2026, 11, 8, 8, 0), doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'],
+    now: NOW, doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'],
   });
   jest.clearAllMocks();
   localStorage.clear();
@@ -141,6 +147,14 @@ beforeEach(() => {
   }));
 });
 afterEach(() => { jest.restoreAllMocks(); jest.useRealTimers(); });
+
+test('today is chosen by itself, without the times that have passed in India', async () => {
+  jest.setSystemTime(new Date(`${TODAY}T11:00:00+05:30`)); // the 8th from New York to Auckland
+  await open(MEERA, [M15, M30], { pickDay: false });
+  await screen.findByRole('button', { name: '12:00 PM' });
+  expect(screen.queryByRole('button', { name: '10:00 AM' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '11:00 AM' })).toBeNull();
+});
 
 describe("criterion 1 and 2: Dr Meera's consultations", () => {
   test.each([
