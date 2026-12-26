@@ -635,7 +635,7 @@ export default function FinanceDashboard() {
             <StatCard
               label="Not yet divided"
               value={notDivided(stats).amount == null ? '—' : `₹${Math.round(notDivided(stats).amount).toLocaleString('en-IN')}`}
-              hint={`${notDivided(stats).words} · not in net profit`}
+              hint={[notDivided(stats).words, 'not in net profit'].filter(Boolean).join(' · ')}
             />
           )}
         </section>

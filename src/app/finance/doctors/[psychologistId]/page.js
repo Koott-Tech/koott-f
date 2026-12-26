@@ -22,7 +22,7 @@ import LoadError from '@/components/finance/LoadError';
 import RateReason from '@/components/finance/RateReason';
 import { sessionTypeText } from '@/lib/sessionTypeText';
 import { cx } from '@/lib/board/cx';
-import { amountBoxes, commissionEdit, heldWithoutRate, knownSum, laterWithoutRate, notDivided, sessionShares, shownTotals, typeAmount, WAITS_LABEL, waitsForRate } from '@/lib/payouts';
+import { amountBoxes, commissionEdit, heldWithoutRate, knownSum, laterWithoutRate, notDivided, sessionShares, shownTotals, typeAmount, waitsForRate, waitsLabel } from '@/lib/payouts';
 import { WaitsLabel } from '@/components/finance/WaitsForRate';
 import { sayPriceBack } from '@/lib/priceBack';
 import { sessionChanged } from '@/lib/sessionEdit';
@@ -189,7 +189,7 @@ export default function DoctorFinanceProfilePage() {
   };
 
   const saveEditRow = async (row) => {
-    const { problem, body } = commissionEdit(editValues, amountBoxes(row), { status: row.status });
+    const { problem, body } = commissionEdit(editValues, amountBoxes(row), { status: row.status, waitReason: row.wait_reason });
     if (problem) {
       showError(problem);
       return;
@@ -240,7 +240,7 @@ export default function DoctorFinanceProfilePage() {
     const head = ['Date', 'Time', 'Client', 'Type', 'First / Follow-up', 'Source', 'Payment Proof', 'Status', 'Session Amount', 'Doctor Commission', 'Company Commission', 'Booked At', 'Payout', 'Order'];
     const lines = filtered.map((r) => [
       r.session_date, r.session_time, r.client_name, sessionTypeText(r, r.package_label ?? ''), r.session_sequence_label || (r.is_first_session || r.is_package_first_for_client ? 'First' : 'Follow-up'), sourceStyleFor(r.source).label, r.payment_proof_url || '', r.status,
-      r.session_amount, sessionShares(r).therapist ?? '—', sessionShares(r).company ?? '—', fmtBookedDate(r.booked_at), [r.payout_status, waitsForRate(r) && WAITS_LABEL].filter(Boolean).join(' · '), r.order_id || '',
+      r.session_amount, sessionShares(r).therapist ?? '—', sessionShares(r).company ?? '—', fmtBookedDate(r.booked_at), [r.payout_status, waitsLabel(r)].filter(Boolean).join(' · '), r.order_id || '',
     ].map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
     const csv = [head.join(','), ...lines].join('\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
@@ -282,7 +282,7 @@ export default function DoctorFinanceProfilePage() {
   };
 
   const s = data?.summary;
-  const undivided = notDivided(s);
+  const undivided = notDivided(s, data?.sessions);
   // A cancelled session that keeps its price is in the gross and in nobody's share: then the parts are not the whole.
   const reconciles = Math.abs(['doctor_earnings', 'company_earnings', 'not_split_amount'].reduce((rest, key) => rest - Number(s?.[key] || 0), Number(s?.gross_revenue || 0))) < 1;
   // koott-b leaves a session without a rate out of these sums. ₹0 for that reason is not known, and not ₹0.

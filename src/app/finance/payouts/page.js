@@ -322,6 +322,7 @@ export default function FinancePayouts() {
     const sequenceChanged = detailEditValues.session_sequence && detailEditValues.session_sequence !== originalSequence;
     const { problem, body } = commissionEdit(detailEditValues, amountBoxes(row), {
       status: row.status,
+      waitReason: row.wait_reason,
       payoutStatus: payoutStatusChanged ? nextPayoutStatus : undefined,
       sequence: sequenceChanged ? detailEditValues.session_sequence : undefined,
     });
@@ -639,7 +640,7 @@ export default function FinancePayouts() {
         pending_sessions: selectedStatusCounts.pending,
         ...(selectedStatusCounts.noShow ? { no_show_sessions: selectedStatusCounts.noShow } : {}),
         company_earnings: sheetSum(selectedSummaryCompanyEarnings),
-        ...(selectedPayout?.waiting_sessions > 0 ? { waiting_sessions: waitingInWords(selectedPayout.waiting_sessions) } : {}),
+        ...(selectedPayout?.waiting_sessions > 0 ? { waiting_sessions: waitingInWords(selectedPayout.waiting_sessions, selectedDetailRows) } : {}),
         ...(activeTab === 'pending'
           ? { pending_payout: sheetSum(selectedSummaryPayout), not_due_payout: sheetSum(selectedSummaryNotDue) }
           : { paid_payout: Number(selectedSummaryPayout || 0) }),
@@ -836,7 +837,7 @@ export default function FinancePayouts() {
                     </div>
                   </div>
                   {markDetail?.waiting_sessions > 0 && (
-                    <p className="mt-3 text-body-regular text-text-secondary">Left out: {waitingInWords(markDetail.waiting_sessions)}.</p>
+                    <p className="mt-3 text-body-regular text-text-secondary">Left out: {waitingInWords(markDetail.waiting_sessions, markDetail.session_details)}.</p>
                   )}
                 </div>
                 {markError && (
@@ -949,7 +950,7 @@ export default function FinancePayouts() {
                     {activeTab === 'pending' && (
                       <p className="mt-0.5 text-caption-1-regular text-text-secondary">Not yet due: {rupees(selectedSummaryNotDue)}</p>
                     )}
-                    <WaitingNote count={selectedPayout.waiting_sessions} />
+                    <WaitingNote count={selectedPayout.waiting_sessions} sessions={selectedDetailRows} />
                   </div>
                   <div>
                     <label className="text-body-regular font-medium text-text-secondary">Status</label>

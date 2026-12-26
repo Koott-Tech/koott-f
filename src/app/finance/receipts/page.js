@@ -366,7 +366,7 @@ export default function ReceiptsPage() {
         autoRows = capPayoutReceiptRows(autoRows, payoutPendingCap);
         if (autoRows.length === 0) {
           const waiting = profile?.summary?.waiting_sessions;
-          alert(waiting > 0 ? `${waitingInWords(waiting)}.` : 'No unpaid sessions found for this doctor in the selected receipt month.');
+          alert(waiting > 0 ? `${waitingInWords(waiting, profile.sessions)}.` : 'No unpaid sessions found for this doctor in the selected receipt month.');
         }
       } catch (e) {
         if (autofillSeq.current !== seq) return;

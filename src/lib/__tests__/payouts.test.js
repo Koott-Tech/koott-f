@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { canMarkPaid, markPaidBody, markPaidRefusal, payoutPeriod, payoutQuery, payoutTotals, sessionsToPay, receiptFigures, receiptMatches, amountsProblem, paise, commissionEdit, noClearAnswer, savedDiffers, amountBoxes, sessionShares, shownTotals, typeAmount, waitingInWords, waitsForRate, notDivided, knownSum } from '@/lib/payouts';
+import { canMarkPaid, markPaidBody, markPaidRefusal, payoutPeriod, payoutQuery, payoutTotals, sessionsToPay, receiptFigures, receiptMatches, amountsProblem, paise, commissionEdit, noClearAnswer, savedDiffers, amountBoxes, sessionShares, shownTotals, typeAmount, waitingInWords, waitsForRate, waitsLabel, notDivided, knownSum } from '@/lib/payouts';
 import { buildReceiptRowsFromProfile, payoutReceiptTotals } from '@/lib/payoutReceipt';
 
 const range = (from, to) => ({ from: new Date(`${from}T00:00:00+05:30`), to: new Date(`${to}T23:59:59+05:30`) });
@@ -169,14 +169,18 @@ test('it may have worked all the same: no answer, a gateway, an answer nobody ca
 describe('a session that waits for a rate (story 5.8)', () => {
   // As koott-b sends them: the shares are null, which is "not known".
   const waits = { session_id: 'w', session_amount: 2000, doctor_wallet: null, company_commission: null, status: 'completed', payout_status: 'not_due', waits_for_rate: true, wait_reason: 'no rate entered' };
+  const noPrice = { ...waits, session_id: 'n', wait_reason: 'price of the package not known' };
   const later = { ...waits, session_id: 'l', status: 'booked', waits_for_rate: false }; // still to be held, and no rate either
   const due = { session_id: 'd', session_amount: 1000, doctor_wallet: 600, company_commission: 400, status: 'completed', payout_status: 'pending' }; // an older koott-b: no new field
   const NO_RATE = { problem: 'No rate is entered for this session, so its payout waits. Enter the rate, or type the therapist\'s amount. Nothing was saved.' };
 
   test('a missing field means that nothing waits', () => {
     expect([waits, later, due, { ...due, wait_reason: null, waits_for_rate: false }, null].map(waitsForRate)).toEqual([true, true, false, false, false]);
-    expect(waitingInWords(1)).toBe('1 session waits: no rate entered');
-    expect(waitingInWords(2)).toBe('2 sessions wait: no rate entered');
+    expect(waitingInWords(1, [waits, later, due])).toBe('1 session waits: no rate entered');
+    expect(waitingInWords(1)).toBe('1 session waits'); // a count alone does not say why
+    expect(waitingInWords(2, [waits, noPrice, { ...noPrice, waits_for_rate: false }])).toBe('2 sessions wait: no rate entered or price of the package not known');
+    expect(waitingInWords(1, [noPrice, later])).toBe('1 session waits: price of the package not known');
+    expect([waits, noPrice, due].map(waitsLabel)).toEqual(['Waits: no rate entered', 'Waits: price of the package not known', '']);
   });
 
   test('its shares are unknown, under the names of both pages; a real ₹0 stays ₹0', () => {
@@ -237,9 +241,11 @@ describe('a session that waits for a rate (story 5.8)', () => {
   });
 
   test('the price that is not divided: also when only a session still to come has no rate; nothing from an older koott-b', () => {
-    expect(notDivided({ waiting_sessions: 1, not_split_amount: 4000 })).toEqual({ amount: 4000, words: 'No rate entered · 1 session waits' });
-    expect(notDivided({ waiting_sessions: 0, not_split_amount: 2000 })).toEqual({ amount: 2000, words: 'No rate entered' });
-    expect(notDivided({ waiting_sessions: 2, not_split_amount: null })).toEqual({ amount: null, words: 'No rate entered · 2 sessions wait' });
+    expect(notDivided({ waiting_sessions: 1, not_split_amount: 4000 }, [waits, due])).toEqual({ amount: 4000, words: 'No rate entered · 1 session waits' });
+    expect(notDivided({ waiting_sessions: 0, not_split_amount: 2000 }, [later])).toEqual({ amount: 2000, words: 'No rate entered' });
+    expect(notDivided({ waiting_sessions: 1, not_split_amount: 2000 }, [noPrice])).toEqual({ amount: 2000, words: 'Price of the package not known · 1 session waits' });
+    expect(notDivided({ waiting_sessions: 0, not_split_amount: 2000 })).toEqual({ amount: 2000, words: '' });
+    expect(notDivided({ waiting_sessions: 2, not_split_amount: null })).toEqual({ amount: null, words: '2 sessions wait' });
     [undefined, {}, { waiting_sessions: 0, not_split_amount: 0 }, { waiting_sessions: null, not_split_amount: null }].forEach((f) => expect(notDivided(f)).toBeNull());
   });
 
@@ -256,6 +262,7 @@ describe('a session that waits for a rate (story 5.8)', () => {
     expect(commissionEdit(boxes, boxes, { status: 'completed' })).toEqual({});
     expect(commissionEdit(boxes, boxes, { status: 'completed', payoutStatus: 'paid' })).toEqual(NO_RATE);
     expect(commissionEdit(boxes, boxes, { status: 'completed', sequence: 'first' })).toEqual(NO_RATE);
+    expect(commissionEdit(boxes, boxes, { status: 'completed', payoutStatus: 'paid', waitReason: noPrice.wait_reason })).toEqual({ problem: 'It is not known what was paid for this session\'s package, so its payout waits. Enter the therapist\'s rate, or type the therapist\'s amount. Nothing was saved.' });
     expect(commissionEdit(typeAmount(boxes, 'session_amount', '2500'), boxes, { status: 'completed' }).problem).toMatch(/valid amount/);
     expect(commissionEdit(typeAmount(boxes, 'doctor_amount', '1200'), boxes, { status: 'completed' })).toEqual({ body: { commission_amount: 800, session_amount: 2000, doctor_wallet: 1200 } });
     expect(commissionEdit(typeAmount(boxes, 'company_amount', '0'), boxes, { status: 'completed', payoutStatus: 'paid' })).toEqual({ body: { commission_amount: 0, session_amount: 2000, doctor_wallet: 2000, payout_status: 'paid' } });

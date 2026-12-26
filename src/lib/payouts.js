@@ -74,19 +74,24 @@ export function payoutTotals(rows, tab) {
 const sessionIdOf = (s) => s?.session_id || s?.id || null;
 export const therapistAmount = (s) => Number(s?.doctor_wallet ?? s?.doctor_amount ?? 0) || 0;
 
-/** koott-b holds a session's payout back until a rate is entered. An older koott-b sends no such field: nothing waits. */
-export const WAITS_LABEL = 'Waits: no rate entered';
+/** koott-b holds a session's payout back and says why in `wait_reason`. An older koott-b sends no such field: nothing waits. */
 export const waitsForRate = (s) => Boolean(s?.wait_reason);
-export const waitingInWords = (count) => `${count} ${Number(count) === 1 ? 'session waits' : 'sessions wait'}: no rate entered`;
+export const waitsLabel = (s) => (waitsForRate(s) ? `Waits: ${s.wait_reason}` : '');
+const reasonsOf = (sessions) => [...new Set((sessions || []).map((s) => s?.wait_reason).filter(Boolean))].join(' or ');
+const howMany = (count) => `${count} ${Number(count) === 1 ? 'session waits' : 'sessions wait'}`;
+/** The reason only when the sessions are there to tell it: a count alone does not say. */
+export const waitingInWords = (count, sessions) => [howMany(count), reasonsOf((sessions || []).filter((s) => s?.waits_for_rate))].filter(Boolean).join(': ');
 
 /**
  * The price that is not divided between therapist and Koott yet: null when there is none, or when koott-b
  * does not say. It can be there without a held session: one still to come may have no rate either.
+ * `words` can be '': without the sessions the reason is not known.
  */
-export function notDivided(figures) {
+export function notDivided(figures, sessions) {
   const [amount, count] = [num(figures?.not_split_amount), Number(figures?.waiting_sessions) || 0];
   if (!count && !amount) return null;
-  return { amount, words: `No rate entered${count ? ` · ${count} ${count === 1 ? 'session waits' : 'sessions wait'}` : ''}` };
+  const why = reasonsOf(sessions);
+  return { amount, words: [why && why[0].toUpperCase() + why.slice(1), count > 0 && howMany(count)].filter(Boolean).join(' · ') };
 }
 
 /** A sum of shares as koott-b sends it, or null when it is ₹0 only because a session's rate is not entered. */
@@ -257,7 +262,8 @@ export function amountsProblem({ session_amount, doctor_amount, company_amount }
   return paise(amount - share) === paise(therapist) ? '' : 'The therapist’s amount and Koott’s share must add up to the session amount.';
 }
 
-/** koott-b's own sentence for a session that waits, when nobody typed its amounts. */
+/** koott-b's own sentences for a session that waits, when nobody typed its amounts. */
+const NO_PRICE = 'It is not known what was paid for this session\'s package, so its payout waits. Enter the therapist\'s rate, or type the therapist\'s amount. Nothing was saved.';
 const NO_RATE = 'No rate is entered for this session, so its payout waits. Enter the rate, or type the therapist\'s amount. Nothing was saved.';
 const CLOSED = { cancelled: 'cancelled', canceled: 'cancelled', refunded: 'refunded' };
 
@@ -273,7 +279,7 @@ const CLOSED = { cancelled: 'cancelled', canceled: 'cancelled', refunded: 'refun
  * A row whose amounts do not add up can't be saved as shown: a cancelled or refunded session (price,
  * ₹0, ₹0), and in today's API a package's first session with the whole price.
  */
-export function commissionEdit(typed, loaded, { status, payoutStatus, sequence } = {}) {
+export function commissionEdit(typed, loaded, { status, payoutStatus, sequence, waitReason } = {}) {
   const [amount, therapist, share] = ['session_amount', 'doctor_amount', 'company_amount'].map((key) => num(loaded[key]));
   // An emptied box is a change too.
   const moneyChanged = ['session_amount', 'doctor_amount', 'company_amount'].some((key) => num(typed[key]) !== num(loaded[key]));
@@ -287,7 +293,7 @@ export function commissionEdit(typed, loaded, { status, payoutStatus, sequence }
   if (!closed && !unknown && paise(amount - share) !== paise(therapist)) {
     return { problem: 'The amounts of this session don’t add up, so they can’t be changed here.' };
   }
-  if (unknown && !moneyChanged) return { problem: NO_RATE }; // there is no amount to send with it
+  if (unknown && !moneyChanged) return { problem: waitReason === 'price of the package not known' ? NO_PRICE : NO_RATE }; // there is no amount to send with it
   const problem = moneyChanged && amountsProblem(typed);
   if (problem) return { problem };
   return {

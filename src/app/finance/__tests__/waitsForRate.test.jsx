@@ -65,14 +65,14 @@ test('the dashboard: the price that is not divided yet is a figure of its own; a
   };
   const view = await show({ total_revenue: 9000, net_profit: 1000, waiting_sessions: 2, not_split_amount: 3500 });
   expect(card('Not yet divided')).toContain('₹3,500');
-  expect(card('Not yet divided')).toContain('No rate entered · 2 sessions wait · not in net profit');
+  expect(card('Not yet divided')).toContain('2 sessions wait · not in net profit');
   view.unmount();
   const stored = await show({ total_revenue: 9000, net_profit: 1000, waiting_sessions: 1, not_split_amount: null });
   expect(card('Not yet divided')).toContain('—');
   expect(card('Not yet divided')).toContain('1 session waits');
   stored.unmount();
   const later = await show({ total_revenue: 9000, net_profit: 1000, waiting_sessions: 0, not_split_amount: 2000 });
-  expect(card('Not yet divided')).toContain('₹2,000No rate entered · not in net profit'); // only sessions still to come
+  expect(card('Not yet divided')).toContain('₹2,000not in net profit'); // only sessions still to come
   later.unmount();
   await show({ total_revenue: 9000, net_profit: 1000 });
   expect(screen.queryByText('Not yet divided')).toBeNull();
@@ -260,13 +260,22 @@ describe('payouts', () => {
 
   test('the list says how many wait; Mark as paid leaves them out, says so, and sends the due ones', async () => {
     await open([s('d1'), waiting], { waiting_sessions: 1 });
-    expect(screen.getByText('Gauri Noshow').closest('tr').textContent).toContain('1 session waits: no rate entered');
+    expect(screen.getByText('Gauri Noshow').closest('tr').textContent).toContain('1 session waits');
     await menu(/Mark as Paid/);
     expect(await screen.findByText('Left out: 1 session waits: no rate entered.')).toBeTruthy();
     const pay = screen.getAllByRole('button', { name: /^Mark as Paid$/ }).at(-1);
     await waitFor(() => expect(pay.disabled).toBe(false));
     await act(async () => { fireEvent.click(pay); });
     expect(mockApi.markPayoutAsPaid.mock.calls[0][0].sessionIds).toEqual(['d1']);
+  });
+
+  test('the other reason stands wherever this one did', async () => {
+    const why = 'price of the package not known';
+    await open([s('d1'), { ...waiting, wait_reason: why }], { waiting_sessions: 1 });
+    await menu(/View Details/);
+    expect((await rowOf('w1')).textContent).toContain(`Waits: ${why}`);
+    expect(text()).toContain(`1 session waits: ${why}`);
+    expect(text()).not.toContain('no rate entered');
   });
 
   test('its row: dashes and the reason, no paid without a split, and a typed split takes the reason away', async () => {

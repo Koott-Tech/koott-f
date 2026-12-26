@@ -1,6 +1,6 @@
 import writeXlsxFile from 'write-excel-file/browser';
 import { sessionTypeText } from '@/lib/sessionTypeText';
-import { sessionShares, WAITS_LABEL, waitsForRate } from '@/lib/payouts';
+import { sessionShares, waitsLabel } from '@/lib/payouts';
 
 /*
  * The finance Excel exports, written with write-excel-file (story 13.7; it
@@ -142,7 +142,7 @@ export function exportFinanceRowsToExcel({
       'Doctor Commission': sessionShares(row).therapist ?? '—',
       'Company Commission': sessionShares(row).company ?? '—',
       'Booked Date': formatBookedDate(row.booked_at || row.booking_created_at || row.created_at),
-      'Payout Status': [labelFromMap(payoutStyles, payoutStatus, payoutStatus), waitsForRate(row) && WAITS_LABEL].filter(Boolean).join(' · '),
+      'Payout Status': [labelFromMap(payoutStyles, payoutStatus, payoutStatus), waitsLabel(row)].filter(Boolean).join(' · '),
       'Order ID': row.order_id || '',
       'Session ID': row.session_id || row.id || '',
     };

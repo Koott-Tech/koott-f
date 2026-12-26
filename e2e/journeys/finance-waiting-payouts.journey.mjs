@@ -81,7 +81,7 @@ for (const [width, height] of [[1280, 900], [390, 844]]) {
 
       await page.goto('/finance');
       await expect(main.getByText('Not yet divided')).toBeVisible();
-      await expect(main.getByText('No rate entered · 1 session waits · not in net profit')).toBeVisible();
+      await expect(main.getByText('1 session waits · not in net profit')).toBeVisible();
       await look('dashboard');
 
       await page.goto('/finance/doctors/p1');
@@ -97,7 +97,7 @@ for (const [width, height] of [[1280, 900], [390, 844]]) {
 
       // Only the due session is paid; the window says what it leaves out.
       await page.goto('/finance/payouts');
-      await expect(main.getByText('1 session waits: no rate entered')).toBeVisible();
+      await expect(main.getByText('1 session waits', { exact: true })).toBeVisible();
       await look('payouts');
       await menuItem('Mark as Paid');
       await expect(page.getByText('Left out: 1 session waits: no rate entered.')).toBeVisible();
