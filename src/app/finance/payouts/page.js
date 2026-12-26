@@ -157,7 +157,7 @@ const LIST_NAME = { pending: 'Pending payouts', completed: 'Completed payouts' }
 /** A therapist who is no longer in the open tab's list. */
 const NOTHING_LEFT = {
   session_details: [], total_sessions: 0, profile_total_sessions: 0, completed_sessions: 0, pending_payout_amount: 0, total_doctor_wallet: 0,
-  total_company_commission: 0, profile_company_earnings: 0, profile_payout_not_due: 0, waiting_sessions: 0,
+  total_company_commission: 0, profile_company_earnings: 0, profile_payout_not_due: 0, waiting_sessions: 0, payout_state: 'not_due',
 };
 
 export default function FinancePayouts() {

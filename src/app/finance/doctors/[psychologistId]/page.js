@@ -283,6 +283,8 @@ export default function DoctorFinanceProfilePage() {
 
   const s = data?.summary;
   const undivided = notDivided(s);
+  // A cancelled session that keeps its price is in the gross and in nobody's share: then the parts are not the whole.
+  const reconciles = Math.abs(['doctor_earnings', 'company_earnings', 'not_split_amount'].reduce((rest, key) => rest - Number(s?.[key] || 0), Number(s?.gross_revenue || 0))) < 1;
   // koott-b leaves a session without a rate out of these sums. ₹0 for that reason is not known, and not ₹0.
   const sums = {
     doctor: knownSum(s?.doctor_earnings || 0, sessions),
@@ -483,7 +485,7 @@ export default function DoctorFinanceProfilePage() {
             <p className="border-t border-separator-border px-4 py-2.5 text-caption-1-regular text-text-tertiary">
               Each session of a package shows its own part of the package&apos;s price and of the therapist&apos;s
               commission. A negative company figure means the package was sold for less than the therapist is paid.
-              Therapist + Company{undivided ? ' + Not yet divided' : ''} always reconciles to Gross revenue.
+              {reconciles ? `Therapist + Company${undivided ? ' + Not yet divided' : ''} always reconciles to Gross revenue.` : null}
             </p>
           </section>
         </>

@@ -65,7 +65,17 @@ const getDoctorImageUrl = (doctor) => {
   return imageUrl ? normalizeImageUrl(imageUrl) : null;
 };
 
-const formatAmount = (value) => `₹${(value || 0).toLocaleString('en-IN')}`;
+/** What koott-b did not work out, or nobody entered, is a dash and never ₹0. */
+const formatAmount = (value) => (value == null ? '—' : `₹${Number(value || 0).toLocaleString('en-IN')}`);
+
+/**
+ * The rate of a single session. 0 is one only when somebody typed it (`rates_on_sheet`), or typed Koott's
+ * part, from which koott-b works it out. An older koott-b has no such list: its 0 stays.
+ */
+const singleRate = (doctor, key) => {
+  const nobodyTyped = Array.isArray(doctor.rates_on_sheet) && !doctor.rates_on_sheet.includes(key) && doctor.commission_amounts?.individual == null;
+  return formatAmount(nobodyTyped && !Number(doctor[key]) ? null : doctor[key]);
+};
 
 /** A sentence for the person who typed, not for the log. */
 const tell = (text) => Object.assign(new Error(text), { shown: true });
@@ -800,11 +810,11 @@ export default function FinanceDoctors() {
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                             <div className="bg-background-full border border-separator-border rounded p-2">
                               <div className="text-caption-1-regular text-text-secondary">First Session (Therapist gets)</div>
-                              <div className="text-body-regular font-semibold text-text-primary">₹{doctor.doctor_commission_first_session || 0}</div>
+                              <div className="text-body-regular font-semibold text-text-primary">{singleRate(doctor, 'doctor_commission_first_session')}</div>
                             </div>
                             <div className="bg-background-full border border-separator-border rounded p-2">
                               <div className="text-caption-1-regular text-text-secondary">Follow-up Session (Therapist gets)</div>
-                              <div className="text-body-regular font-semibold text-text-primary">₹{doctor.doctor_commission_followup || 0}</div>
+                              <div className="text-body-regular font-semibold text-text-primary">{singleRate(doctor, 'doctor_commission_followup')}</div>
                             </div>
                           </div>
                         </div>
@@ -830,11 +840,11 @@ export default function FinanceDoctors() {
                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                                     <div className="bg-background-full border border-separator-border rounded p-2">
                                       <div className="text-caption-1-regular text-text-secondary">First Session (Therapist gets)</div>
-                                      <div className="text-body-regular font-semibold text-text-primary">₹{pkg.doctor_commission_first_session || 0}</div>
+                                      <div className="text-body-regular font-semibold text-text-primary">{formatAmount(pkg.doctor_commission_first_session)}</div>
                                     </div>
                                     <div className="bg-background-full border border-separator-border rounded p-2">
                                       <div className="text-caption-1-regular text-text-secondary">Follow-up Session (Therapist gets)</div>
-                                      <div className="text-body-regular font-semibold text-text-primary">₹{pkg.doctor_commission_followup || 0}</div>
+                                      <div className="text-body-regular font-semibold text-text-primary">{formatAmount(pkg.doctor_commission_followup)}</div>
                                     </div>
                                   </div>
                                 </div>
@@ -849,11 +859,11 @@ export default function FinanceDoctors() {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                               <div className="bg-background-full border border-separator-border rounded p-2">
                                 <div className="text-caption-1-regular text-text-secondary">First Session (Therapist gets)</div>
-                                <div className="text-body-regular font-semibold text-text-primary">₹{doctor.doctor_commission_first_session_package || 0}</div>
+                                <div className="text-body-regular font-semibold text-text-primary">{formatAmount(doctor.doctor_commission_first_session_package)}</div>
                               </div>
                               <div className="bg-background-full border border-separator-border rounded p-2">
                                 <div className="text-caption-1-regular text-text-secondary">Follow-up Session (Therapist gets)</div>
-                                <div className="text-body-regular font-semibold text-text-primary">₹{doctor.doctor_commission_followup_package || 0}</div>
+                                <div className="text-body-regular font-semibold text-text-primary">{formatAmount(doctor.doctor_commission_followup_package)}</div>
                               </div>
                             </div>
                           </div>
@@ -916,50 +926,50 @@ export default function FinanceDoctors() {
                         <div>
                           <p className="text-caption-1-regular font-medium text-text-secondary uppercase tracking-wide mb-1">Individual - First Session (Therapist gets)</p>
                           <div className="bg-background-full border border-separator-border rounded-lg px-3 py-2 text-body-regular font-medium text-text-primary">
-                            ₹{selectedDoctor.doctor_commission_first_session || 0}
+                            {singleRate(selectedDoctor, 'doctor_commission_first_session')}
                           </div>
                         </div>
                         <div>
                           <p className="text-caption-1-regular font-medium text-text-secondary uppercase tracking-wide mb-1">Individual - Follow-up Session (Therapist gets)</p>
                           <div className="bg-background-full border border-separator-border rounded-lg px-3 py-2 text-body-regular font-medium text-text-primary">
-                            ₹{selectedDoctor.doctor_commission_followup || 0}
+                            {singleRate(selectedDoctor, 'doctor_commission_followup')}
                           </div>
                         </div>
                         <div>
                           <p className="text-caption-1-regular font-medium text-text-secondary uppercase tracking-wide mb-1">Package - First Session (Therapist gets)</p>
                           <div className="bg-background-full border border-separator-border rounded-lg px-3 py-2 text-body-regular font-medium text-text-primary">
-                            ₹{selectedDoctor.doctor_commission_first_session_package || 0}
+                            {formatAmount(selectedDoctor.doctor_commission_first_session_package)}
                           </div>
                         </div>
                         <div>
                           <p className="text-caption-1-regular font-medium text-text-secondary uppercase tracking-wide mb-1">Package - Follow-up Session (Therapist gets)</p>
                           <div className="bg-background-full border border-separator-border rounded-lg px-3 py-2 text-body-regular font-medium text-text-primary">
-                            ₹{selectedDoctor.doctor_commission_followup_package || 0}
+                            {formatAmount(selectedDoctor.doctor_commission_followup_package)}
                           </div>
                         </div>
                         <div>
                           <p className="text-caption-1-regular font-medium text-text-secondary uppercase tracking-wide mb-1">Couple Session (Therapist gets)</p>
                           <div className="bg-background-full border border-separator-border rounded-lg px-3 py-2 text-body-regular font-medium text-text-primary">
-                            ₹{selectedDoctor.doctor_commission_couple || 0}
+                            {formatAmount(selectedDoctor.doctor_commission_couple)}
                           </div>
                         </div>
                         {[...PACKAGE_COMMISSION_GROUPS, ...COUPLE_PACKAGE_GROUPS].map(({ key, label }) => {
                           const pkgComm = selectedDoctor.doctor_commission_packages || {};
-                          const companyComm = selectedDoctor.commission_amounts?.[key] || 0;
+                          const companyComm = selectedDoctor.commission_amounts?.[key];
                           return (
                             <div key={key} className="rounded-lg border border-separator-border bg-background-full p-3 space-y-2">
                               <p className="text-caption-1-regular font-medium text-text-secondary uppercase tracking-wide">{label}</p>
                               <div className="flex justify-between text-body-regular">
                                 <span className="text-text-secondary">Company</span>
-                                <span className="font-medium text-text-primary">₹{companyComm || 0}</span>
+                                <span className="font-medium text-text-primary">{formatAmount(companyComm)}</span>
                               </div>
                               <div className="flex justify-between text-body-regular">
                                 <span className="text-text-secondary">Therapist first</span>
-                                <span className="font-medium text-text-primary">₹{pkgComm[`${key}_first_session`] || 0}</span>
+                                <span className="font-medium text-text-primary">{formatAmount(pkgComm[`${key}_first_session`])}</span>
                               </div>
                               <div className="flex justify-between text-body-regular">
                                 <span className="text-text-secondary">Therapist follow-up</span>
-                                <span className="font-medium text-text-primary">₹{pkgComm[`${key}_followup`] || 0}</span>
+                                <span className="font-medium text-text-primary">{formatAmount(pkgComm[`${key}_followup`])}</span>
                               </div>
                             </div>
                           );
@@ -999,23 +1009,23 @@ export default function FinanceDoctors() {
                       <div className="space-y-2">
                         <div className="flex justify-between bg-background-full border border-separator-border rounded-lg px-3 py-2">
                           <span className="text-caption-1-regular text-text-secondary">Individual:</span>
-                          <span className="text-body-regular font-medium text-text-primary">{selectedDoctor.individual_sessions || 0}</span>
+                          <span className="text-body-regular font-medium text-text-primary">{selectedDoctor.individual_sessions ?? '—'}</span>
                         </div>
                         <div className="flex justify-between bg-background-full border border-separator-border rounded-lg px-3 py-2">
                           <span className="text-caption-1-regular text-text-secondary">Package:</span>
-                          <span className="text-body-regular font-medium text-text-primary">{selectedDoctor.package_sessions || 0}</span>
+                          <span className="text-body-regular font-medium text-text-primary">{selectedDoctor.package_sessions ?? '—'}</span>
                         </div>
                         <div className="flex justify-between bg-background-full border border-separator-border rounded-lg px-3 py-2">
                           <span className="text-caption-1-regular text-text-secondary">Total:</span>
-                          <span className="text-body-regular font-semibold text-text-primary">{selectedDoctor.total_sessions_finance ?? selectedDoctor.total_sessions ?? 0}</span>
+                          <span className="text-body-regular font-semibold text-text-primary">{selectedDoctor.total_sessions_finance ?? selectedDoctor.total_sessions ?? '—'}</span>
                         </div>
                         <div className="flex justify-between bg-background-full border border-separator-border rounded-lg px-3 py-2">
                           <span className="text-caption-1-regular text-status-yellow-text">Upcoming:</span>
-                          <span className="text-body-regular font-semibold text-status-yellow-text">{selectedDoctor.upcoming_sessions ?? selectedDoctor.pending_sessions ?? 0}</span>
+                          <span className="text-body-regular font-semibold text-status-yellow-text">{selectedDoctor.upcoming_sessions ?? selectedDoctor.pending_sessions ?? '—'}</span>
                         </div>
                         <div className="flex justify-between bg-background-full border border-separator-border rounded-lg px-3 py-2">
                           <span className="text-caption-1-regular text-accent-700">Completed:</span>
-                          <span className="text-body-regular font-semibold text-accent-700">{selectedDoctor.completed_sessions || 0}</span>
+                          <span className="text-body-regular font-semibold text-accent-700">{selectedDoctor.completed_sessions ?? '—'}</span>
                         </div>
                       </div>
                     </div>

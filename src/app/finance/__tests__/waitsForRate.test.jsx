@@ -319,6 +319,14 @@ describe('payouts', () => {
     expect(within(summary).getByText('Status').nextSibling.textContent).toBe(label);
   });
 
+  test('nothing is left after the payment: the open window says Not due', async () => {
+    await open([s('d1')]);
+    mockApi.getPendingPayouts = jest.fn(() => ok({ payouts: [] })); // koott-b leaves out who has nothing
+    await menu(/View Details/);
+    const summary = (await screen.findByText('Company Earnings', { selector: 'label' })).parentElement.parentElement;
+    await waitFor(() => expect(within(summary).getByText('Status').nextSibling.textContent).toBe('Not due'));
+  });
+
   test('an older koott-b: not a word about waiting', async () => {
     await open([s('d1')], {});
     await menu(/View Details/);
