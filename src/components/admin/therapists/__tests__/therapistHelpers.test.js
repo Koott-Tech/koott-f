@@ -145,7 +145,10 @@ test('profile forms: values, checks and bodies as the old modals', () => {
   expect(validateProfile({ ...values, email: 'nope', firstName: ' ' })).toMatchObject({ firstName: 'Enter a first name.', email: 'Enter a valid email.' });
   expect(profileBody({ ...values, resetPassword: true, newPassword: ' s3cret ' }, { linked: true }).password).toBe('s3cret');
   expect(profileBody({ ...values, resetPassword: true, newPassword: 'x' }, { linked: false }).password).toBeUndefined();
-  expect(profileBody({ ...values, experience_years: '7', card_intro: '  ' }, { linked: true })).toMatchObject({ experience_years: 7, card_intro: null });
+  // An edit sends only what changed (5.8); an emptied card intro goes as null.
+  expect(profileBody(values, { linked: true })).not.toHaveProperty('email');
+  const intro = profileFormValues(summaryRow({ psychologist: { ...summaryRow().psychologist, card_intro: 'Hello' } }));
+  expect(profileBody({ ...intro, experience_years: '7', card_intro: '  ' }, { linked: true })).toMatchObject({ experience_years: 7, card_intro: null });
 
   expect(validateAdd({ firstName: '', lastName: '', email: '', phone: '' })).toEqual({
     firstName: 'First name is required',

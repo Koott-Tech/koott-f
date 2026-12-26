@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { RiAddLine, RiDeleteBinLine } from '@remixicon/react';
 import { Button } from '@/components/board/base/buttons/button';
 import { IconButton } from '@/components/board/base/buttons/icon-button';
@@ -102,15 +102,20 @@ export function ToggleChip({ selected, onPress, children, label }) {
  * Edit profile (a linked therapist) or Link profile (a row with no profile):
  * the old page's inline modal as a form drawer. Same fields, same calls.
  * onSaved(result) gets the server's answer (it may carry a temporary
- * password, for a new login).
+ * password, for a new login). onRefused() after a save that failed: part of it
+ * may be saved all the same.
  */
-export function TherapistProfileForm({ isOpen, onClose, row, onSaved }) {
+export function TherapistProfileForm({ isOpen, onClose, row, onSaved, onRefused }) {
   const linked = Boolean(row?.linked);
   // A linked therapist's voice intro, concern lines and package validity (3.13 / 3.14):
   // the form waits for them, so nothing is typed into values that a late load would skip.
   const extras = useLoader(loadProfileExtras, isOpen && linked && row?.id ? row.id : null);
   const waiting = linked && extras.isLoading;
   const [uploading, setUploading] = useState(false);
+  const tried = useRef({}); // the last refused save
+  useEffect(() => {
+    if (!isOpen) tried.current = {};
+  }, [isOpen]);
   const initialValues = useMemo(() => profileFormValues(row?.summary, linked ? extras.data : null), [row, linked, extras.data]);
   return (
     <FormDrawer
@@ -121,13 +126,15 @@ export function TherapistProfileForm({ isOpen, onClose, row, onSaved }) {
       initialValues={initialValues}
       validate={validateProfile}
       onSubmit={async (v) => {
-        const body = profileBody(v, { linked });
+        const body = profileBody(v, { linked, tried: tried.current });
         try {
           const res = linked
             ? await adminApi.updatePsychologist(row.id, body)
             : await adminApi.createPsychologist(body);
           return ok(res, 'Failed to save profile');
         } catch (error) {
+          tried.current = body;
+          onRefused?.();
           const key = fieldErrorOf(error, v);
           if (key) error.errors = { [key]: error.message };
           throw error;

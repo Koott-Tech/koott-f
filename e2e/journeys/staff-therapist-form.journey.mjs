@@ -116,6 +116,23 @@ test.describe('staff therapist form: voice intro, concern lines, package validit
       delete overrides[`PUT /admin/psychologists/${JOSEPH.id}`];
     });
 
+    await test.step('koott-b’s refusals of the plans show in its own words, and the form keeps what was typed (5.8)', async () => {
+      for (const [status, code, message] of [
+        [400, 'PLAN_KIND_UNCLEAR', 'Is this plan for a couple or for one person? Please choose its type. Nothing was saved.'],
+        [403, 'HIGHER_ROLE', 'This person has a login with a higher role than you may change. Please ask Admin or the superadmin.'],
+        [409, 'PLAN_GONE', 'One of these plans is no longer there. Nothing was saved. Please reload the page.'],
+        [500, 'PLANS_NOT_CERTAIN', 'It is not certain that the price and the plans were saved. Nothing else was saved. Please reload the page and look.'],
+        [503, 'DATABASE_UPDATE_NEEDED', 'The price and the plans can’t be saved yet, because an update of the database is missing. Nothing was saved. Please tell the technical team.'],
+      ]) {
+        overrides[`PUT /admin/psychologists/${JOSEPH.id}`] = (ctx) => ctx.raw(status, { success: false, code, message });
+        await form.getByRole('button', { name: 'Update profile' }).click();
+        await expect(form.getByText(message)).toBeVisible();
+        await expect(couple3()).toHaveValue('60');
+        await expect(form.getByRole('textbox', { name: validity(6) })).toHaveValue('120');
+      }
+      delete overrides[`PUT /admin/psychologists/${JOSEPH.id}`];
+    });
+
     let saved;
     await test.step('the save sends the intro, the lines and the changed validity', async () => {
       await form.getByRole('button', { name: 'Update profile' }).click();
@@ -140,6 +157,19 @@ test.describe('staff therapist form: voice intro, concern lines, package validit
       await expect(plain3()).toHaveValue('');
       await expect(couple3()).toHaveValue('60');
       await expect(form.getByRole('textbox', { name: validity(6) })).toHaveValue('120');
+    });
+
+    await test.step('what koott-b left out of a save stays on the screen until it is closed (5.8)', async () => {
+      const note = 'Psychologist updated successfully. Not saved: ₹0 for “6 sessions”. A plan needs a price.';
+      overrides[`PUT /admin/psychologists/${JOSEPH.id}`] = (ctx) => ctx.raw(200, { success: true, message: note, data: { id: JOSEPH.id } });
+      await form.getByRole('button', { name: 'Update profile' }).click();
+      await expect(form).toBeHidden();
+      const notice = page.getByRole('region', { name: 'Notifications' });
+      await expect(notice.getByText('Profile updated.')).toBeVisible();
+      await page.mouse.move(5, 5); // over the notice it would wait
+      await page.waitForTimeout(6000); // a plain notice leaves after 5 s
+      await expect(notice.getByText(note)).toBeVisible();
+      delete overrides[`PUT /admin/psychologists/${JOSEPH.id}`];
     });
 
     // The Next server reads its own koott-b (the HTTP mock), as Home does from the real one:

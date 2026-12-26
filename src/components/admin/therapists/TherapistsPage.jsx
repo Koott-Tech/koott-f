@@ -42,6 +42,7 @@ import {
   WorkingHoursForm,
 } from './TherapistForms';
 import { NO_GROUP, applyFilters, filterConfig, makeSchema, summaryParams } from './therapistFilters';
+import { savedNote } from './profileForm';
 import { formatDay, tempPasswordOf, therapistName } from './therapistFormat';
 import useTherapistsData, { clearTherapistCaches } from './therapistsData';
 
@@ -142,6 +143,13 @@ function columns({ groups, groupsReady, onGroup }) {
 }
 
 /* ------------------------------------------------------------------ page */
+
+/** The notice after a save. What koott-b adds to it stays until it is closed: a plan that was left out must not be missed. */
+function tellSaved(title, res) {
+  const note = savedNote(res);
+  if (note) toast.success(title, { description: note, duration: Infinity });
+  else toast.success(title);
+}
 
 /**
  * TherapistsPage: /admin/therapists and /hr/therapists (admin redesign
@@ -249,6 +257,15 @@ function TherapistsBody() {
     clearTherapistCaches('groups');
     reload();
   }, [reload]);
+  /** After a save of the profile, whole or in part: the next open of the form reads everything again. */
+  const readProfileAgain = () => {
+    if (editFor?.id) {
+      clearHistoryCache(editFor.id);
+      clearTherapistCaches('extras', editFor.id);
+    }
+    clearTherapistCaches('psychologists');
+    reloadAll();
+  };
 
   const setGroup = useCallback(
     async (row, groupId) => {
@@ -403,7 +420,7 @@ function TherapistsBody() {
         isOpen={adding}
         onClose={() => setAdding(false)}
         onSaved={(res, values) => {
-          toast.success('Therapist added.');
+          tellSaved('Therapist added.', res);
           showPassword(res, values?.email);
           reloadAll();
         }}
@@ -413,14 +430,12 @@ function TherapistsBody() {
         onClose={() => setEditFor(null)}
         row={editFor}
         onSaved={(res, values) => {
-          toast.success(editFor?.linked ? 'Profile updated.' : 'Profile created and linked.');
+          tellSaved(editFor?.linked ? 'Profile updated.' : 'Profile created and linked.', res);
           showPassword(res, values?.email);
-          if (editFor?.id) clearHistoryCache(editFor.id);
-          // The voice intro, concern lines and package validity read back on the next open.
-          if (editFor?.id) clearTherapistCaches('extras', editFor.id);
-          clearTherapistCaches('psychologists');
-          reloadAll();
+          readProfileAgain();
         }}
+        // koott-b may have saved a part ("Saved before that: the email."): show what is stored now.
+        onRefused={readProfileAgain}
       />
       <WorkingHoursForm
         isOpen={Boolean(hoursFor)}
@@ -450,6 +465,7 @@ function TherapistsBody() {
         therapist={pricingFor}
         onSaved={(result) => {
           clearTherapistCaches('pricing', pricingFor?.id);
+          clearTherapistCaches('extras', pricingFor?.id); // the edit form sends a pack's price back
           bump('pricing');
           toast.success(result?.message || 'Pricing saved.');
         }}

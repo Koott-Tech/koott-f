@@ -72,11 +72,13 @@ export function profileFormValues(summaryRow, extras = null) {
   (pkgs || []).forEach((pkg) => {
     validity[validityKey(pkg)] = pkg.saved;
   });
+  const email = p.email || summaryRow?.email || '';
+  const phone = p.phone || summaryRow?.phone || '';
   return {
     firstName: p.firstName || name.split(' ')[0] || '',
     lastName: p.lastName || name.split(' ').slice(1).join(' ') || '',
-    email: p.email || summaryRow?.email || '',
-    phone: p.phone || summaryRow?.phone || '',
+    email,
+    phone,
     designation: p.designation || 'Psychologist',
     area_of_expertise: p.area_of_expertise || '',
     experience_years: p.experience_years || '',
@@ -86,6 +88,17 @@ export function profileFormValues(summaryRow, extras = null) {
     newPassword: '',
     // Read-only context for the form and the body (never edited, so never dirty).
     extras: { profile: Boolean(raw), packages: Boolean(pkgs) },
+    stored: {
+      firstName: p.firstName,
+      lastName: p.lastName,
+      email,
+      phone,
+      designation: p.designation,
+      area_of_expertise: p.area_of_expertise,
+      experience_years: p.experience_years,
+      description: p.description,
+      card_intro: p.card_intro,
+    },
     voice_saved: voiceUrl,
     concern_saved: concern,
     packageRows: pkgs || [],
@@ -122,10 +135,23 @@ export function validateProfile(v) {
   return errors;
 }
 
+/** The plain fields as koott-b takes them. */
+const profileFields = (v) => ({
+  first_name: v.firstName,
+  last_name: v.lastName,
+  email: v.email,
+  phone: v.phone,
+  designation: v.designation,
+  area_of_expertise: v.area_of_expertise,
+  experience_years: v.experience_years ? parseInt(v.experience_years, 10) : null,
+  description: v.description,
+  card_intro: String(v.card_intro || '').trim() || null,
+});
+
 /** The packages whose validity changed, as koott-b's PUT takes them (their stored name, price and size). */
-function changedPackages(v) {
+function changedPackages(v, tried = []) {
   return (v.packageRows || [])
-    .filter((pkg) => String(v[validityKey(pkg)] ?? '').trim() !== pkg.saved)
+    .filter((pkg) => String(v[validityKey(pkg)] ?? '').trim() !== pkg.saved || tried.some((p) => p.id === pkg.id))
     .map((pkg) => ({
       id: pkg.id,
       name: pkg.name,
@@ -152,34 +178,45 @@ export function fieldErrorOf(error, v) {
 }
 
 /**
- * The PUT (linked) or POST (link) body, as the old modal sent it. A new
- * password goes only with an edit, and only when one was typed. The voice
- * intro, the concern lines and the packages' validity go only when they
- * loaded and changed ('' removes the voice intro / the lines).
+ * The PUT (linked) or POST (link) body. An edit sends only what differs from what the
+ * form was opened with: koott-b leaves the rest as it is, so an old value on the screen
+ * (saved meanwhile by somebody else, or by a save that was refused halfway) is never
+ * written back. What the form fills in for an empty field (a name from the full name,
+ * "Psychologist") is saved with any edit, as before. `tried`: the body of an earlier,
+ * refused save of the same form; its fields go again, since koott-b may have saved them.
+ * A new password goes only with an edit, and only when one was typed. The voice intro, the
+ * concern lines and the packages' validity go only when they loaded and changed ('' removes
+ * the voice intro / the lines).
  */
-export function profileBody(v, { linked }) {
-  const body = {
-    first_name: v.firstName,
-    last_name: v.lastName,
-    email: v.email,
-    phone: v.phone,
-    designation: v.designation,
-    area_of_expertise: v.area_of_expertise,
-    experience_years: v.experience_years ? parseInt(v.experience_years, 10) : null,
-    description: v.description,
-    card_intro: String(v.card_intro || '').trim() || null,
-  };
+export function profileBody(v, { linked, tried = {} }) {
+  const body = profileFields(v);
+  if (linked && v.stored) {
+    const before = profileFields(v.stored);
+    for (const key of Object.keys(body)) if (!(key in tried) && (body[key] ?? '') === (before[key] ?? '')) delete body[key];
+  }
   if (linked && v.resetPassword && String(v.newPassword || '').trim()) body.password = String(v.newPassword).trim();
   if (linked && v.extras?.profile) {
     const url = v.voice_intro?.url || '';
-    if (url !== v.voice_saved) body.voice_intro_url = url;
-    if (String(v.concern_lines || '') !== v.concern_saved) body.concern_lines = String(v.concern_lines || '');
+    if (url !== v.voice_saved || 'voice_intro_url' in tried) body.voice_intro_url = url;
+    if (String(v.concern_lines || '') !== v.concern_saved || 'concern_lines' in tried) body.concern_lines = String(v.concern_lines || '');
   }
   if (linked && v.extras?.packages) {
-    const packages = changedPackages(v);
+    const packages = changedPackages(v, tried.packages);
     if (packages.length) body.packages = packages;
   }
   return body;
+}
+
+/** koott-b's answers to a save that has nothing more to tell. */
+const PLAIN_SAVES = ['Psychologist updated successfully', 'Psychologist created successfully', 'Saved.'];
+
+/**
+ * What koott-b says about a save beyond "saved", in its own words, or null: a plan it left at its
+ * price, or one it did not save (koott-b utils/therapistPlans.js). Staff have to read it.
+ */
+export function savedNote(res) {
+  const message = typeof res?.message === 'string' ? res.message.trim() : '';
+  return message && !PLAIN_SAVES.includes(message) ? message : null;
 }
 
 /* ------------------------------------------------------------- add form */

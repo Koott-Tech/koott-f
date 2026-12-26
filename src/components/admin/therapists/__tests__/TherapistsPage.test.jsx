@@ -191,6 +191,88 @@ test('Add therapist checks the required fields, posts the old body and shows the
   expect(mockToast.success).toHaveBeenCalledWith('Therapist added.');
 });
 
+// Story 5.8: koott-b `utils/therapistPlans.js`, savedMessage and notSaved.
+test.each([
+  ['Saved. Not changed: “Single Session” at ₹1,200. It was not at the old price, so it may be meant. Please check it.'],
+  ['Psychologist updated successfully. Not saved: ₹0 for “6 sessions”. A plan needs a price.'],
+  ['Psychologist updated successfully', null],
+  ['Saved.', null],
+  [undefined, null],
+])('Edit profile: what koott-b says beyond a plain save stays until it is closed (%s)', async (message, note = message) => {
+  mockApi.updatePsychologist.mockResolvedValue({ success: true, message, data: {} });
+  go('/admin/therapists?therapist=p2');
+  render(<TherapistsPage />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit profile' }));
+  const form = await screen.findByRole('dialog', { name: 'Edit profile' });
+  const save = within(form).getByRole('button', { name: 'Update profile' });
+  await waitFor(() => expect(save).toBeEnabled());
+  fireEvent.click(save);
+  await waitFor(() => expect(mockToast.success).toHaveBeenCalledTimes(1));
+  expect(mockToast.success.mock.calls[0]).toEqual(note ? ['Profile updated.', { description: note, duration: Infinity }] : ['Profile updated.']);
+});
+
+// koott-b's 500 PASSWORD_NOT_SET: the new email is saved, the new password is not.
+test('Edit profile saved only in part: opened again it shows what is stored now', async () => {
+  const stored = therapist('p2', 'Ravi Rao');
+  mockApi.updatePsychologist.mockImplementationOnce(async (_id, body) => {
+    stored.email = body.email;
+    stored.psychologist = { ...stored.psychologist, email: body.email };
+    throw new Error('The details were saved, but the new password was not. The old password still works. Please try again.');
+  });
+  mockApi.getTherapistsSummary.mockImplementation(async () => ({ success: true, data: { therapists: [JSON.parse(JSON.stringify(stored))], summary: { unassignedBookings: 0 } } }));
+  go('/admin/therapists?therapist=p2');
+  render(<TherapistsPage />);
+  const openForm = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit profile' }));
+    const form = await screen.findByRole('dialog', { name: 'Edit profile' });
+    await waitFor(() => expect(within(form).getByRole('button', { name: 'Update profile' })).toBeEnabled());
+    return form;
+  };
+  let form = await openForm();
+  fireEvent.change(within(form).getByRole('textbox', { name: /^Email/ }), { target: { value: 'new@koott.in' } });
+  fireEvent.click(within(form).getByRole('button', { name: 'Update profile' }));
+  expect(await within(form).findByText(/^The details were saved/)).toBeInTheDocument();
+  expect(within(form).getByRole('textbox', { name: /^Email/ })).toHaveValue('new@koott.in');
+  await waitFor(() => expect(mockApi.getTherapistsSummary).toHaveBeenCalledTimes(2));
+
+  fireEvent.click(within(form).getByRole('button', { name: 'Cancel' }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Discard/ }));
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit profile' })).not.toBeInTheDocument());
+  form = await openForm();
+  expect(within(form).getByRole('textbox', { name: /^Email/ })).toHaveValue('new@koott.in');
+});
+
+test('Edit profile sends only what changed: an old email still on the screen is not written back', async () => {
+  mockApi.updatePsychologist
+    .mockRejectedValueOnce(new Error('The details were saved, but the new password was not. The old password still works. Please try again.'))
+    .mockResolvedValue({ success: true, message: 'Psychologist updated successfully', data: {} });
+  go('/admin/therapists?therapist=p2');
+  render(<TherapistsPage />);
+  const openForm = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit profile' }));
+    return screen.findByRole('dialog', { name: 'Edit profile' });
+  };
+  const change = async (form, name, value) => {
+    await waitFor(() => expect(within(form).getByRole('button', { name: 'Update profile' })).toBeEnabled());
+    fireEvent.change(within(form).getByRole('textbox', { name }), { target: { value } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Update profile' }));
+  };
+  let form = await openForm();
+  mockApi.getTherapistsSummary.mockReturnValue(new Promise(() => {})); // the list never answers again
+  await change(form, /^Email/, 'new@koott.in');
+  await within(form).findByText(/^The details were saved/);
+  expect(mockApi.updatePsychologist).toHaveBeenLastCalledWith('p2', { email: 'new@koott.in' });
+  fireEvent.click(within(form).getByRole('button', { name: 'Cancel' }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Discard/ }));
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit profile' })).not.toBeInTheDocument());
+
+  form = await openForm();
+  expect(within(form).getByRole('textbox', { name: /^Email/ })).toHaveValue('p2@koott.in');
+  await change(form, 'Area of expertise', 'Grief');
+  await waitFor(() => expect(mockApi.updatePsychologist).toHaveBeenCalledTimes(2));
+  expect(mockApi.updatePsychologist).toHaveBeenLastCalledWith('p2', { area_of_expertise: 'Grief' });
+});
+
 // Story 5.10.
 test('New password: from the row, by the therapist’s id; not for an inactive one, nor for other roles', async () => {
   mockMake.mockReset().mockResolvedValue({ tempPassword: 'Made-up-Pa55!', email: 'p1@example.test' });

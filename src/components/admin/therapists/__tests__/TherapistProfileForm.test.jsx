@@ -4,7 +4,7 @@
 // "Validity (days)". Saves send only what changed; koott-b's refusals show on their field.
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { ApiError } from '../../../../lib/api/errors';
+import { ApiError, apiErrorFrom } from '../../../../lib/api/errors';
 
 globalThis.ResizeObserver ??= class {
   observe() {}
@@ -134,6 +134,56 @@ test('Remove, empty lines and an emptied validity: empty values go (koott-b stor
   expect(body.voice_intro_url).toBe('');
   expect(body.concern_lines).toBe('');
   expect(body.packages).toEqual([{ id: 'k3', name: '3 sessions', price: 4200, sessions: 3, validity_days: null }]);
+});
+
+// Story 5.8: the refusals of koott-b's PUT /admin/psychologists/:id (utils/therapistPlans.js, controllers/adminController.js).
+test.each([
+  [400, 'PRICE_NOT_A_NUMBER', 'The price must be in whole rupees, such as 1500. Nothing was saved.'],
+  [400, 'PLAN_KIND_UNCLEAR', 'Is this plan for a couple or for one person? Please choose its type. Nothing was saved.'],
+  [400, 'PLAN_KIND_CHANGED', 'A plan for a couple can’t become a plan for one person, or the other way round. Nothing was saved. Please add a new plan instead.'],
+  [403, 'HIGHER_ROLE', 'This person has a login with a higher role than you may change. Please ask Admin or the superadmin. Saved before that: the plans.'],
+  [409, 'PRICE_CHANGED', 'Someone else changed this price just now. Nothing was saved. Please reload the page.'],
+  [409, 'PLAN_GONE', 'One of these plans is no longer there. Nothing was saved. Please reload the page.'],
+  [500, 'PLANS_NOT_SAVED', 'The price and the plans could not be saved. Nothing was saved. Please try again.'],
+  [500, 'PLANS_NOT_CERTAIN', 'It is not certain that the price and the plans were saved. Nothing else was saved. Please reload the page and look.'],
+  [500, 'PLANS_NOT_READ', 'The plans could not be read, so nothing was saved. Please try again.'],
+  [500, 'PASSWORD_NOT_SET', 'The details were saved, but the new password was not. The old password still works. Please try again.'],
+  [503, 'DATABASE_UPDATE_NEEDED', 'The price and the plans can’t be saved yet, because an update of the database is missing. Nothing was saved. Please tell the technical team.'],
+])('koott-b refuses with %i %s: its sentence shows and the form keeps what was typed', async (status, code, message) => {
+  mockApi.updatePsychologist.mockRejectedValue(apiErrorFrom(status, { success: false, message, code }, null, 'x'));
+  const onSaved = jest.fn();
+  const dialog = await open(onSaved);
+  const lines = within(dialog).getByRole('textbox', { name: /Concern lines/ });
+  fireEvent.change(lines, { target: { value: 'grief | Room' } });
+  fireEvent.change(within(dialog).getByRole('textbox', { name: validity('6') }), { target: { value: '180' } });
+  save(dialog);
+  expect(await within(dialog).findByText(message)).toBeInTheDocument();
+  expect(lines).toHaveValue('grief | Room');
+  expect(within(dialog).getByRole('textbox', { name: validity('6') })).toHaveValue('180');
+  expect(within(dialog).getByRole('button', { name: 'Update profile' })).toBeEnabled();
+  expect(onSaved).not.toHaveBeenCalled();
+});
+
+test('changed back after a refused save: it is sent again, since koott-b may have saved it', async () => {
+  mockApi.updatePsychologist.mockRejectedValueOnce(new Error('The details were saved, but the new password was not.'));
+  const dialog = await open();
+  const email = within(dialog).getByRole('textbox', { name: /^Email/ });
+  const lines = within(dialog).getByRole('textbox', { name: /Concern lines/ });
+  const six = within(dialog).getByRole('textbox', { name: validity('6') });
+  fireEvent.change(email, { target: { value: 'new@koott.in' } });
+  fireEvent.change(lines, { target: { value: 'grief | Room' } });
+  fireEvent.change(six, { target: { value: '180' } });
+  save(dialog);
+  await within(dialog).findByText(/^The details were saved/);
+  fireEvent.change(email, { target: { value: 'p1@koott.in' } });
+  fireEvent.change(lines, { target: { value: 'anxiety | Calmer days' } });
+  fireEvent.change(six, { target: { value: '' } });
+  save(dialog);
+  await waitFor(() => expect(mockApi.updatePsychologist).toHaveBeenCalledTimes(2));
+  expect(mockApi.updatePsychologist.mock.calls.map(([, body]) => body)).toEqual([
+    { email: 'new@koott.in', concern_lines: 'grief | Room', packages: [{ id: 'k6', name: '6 sessions', price: 8100, sessions: 6, validity_days: 180 }] },
+    { email: 'p1@koott.in', concern_lines: 'anxiety | Calmer days', packages: [{ id: 'k6', name: '6 sessions', price: 8100, sessions: 6, validity_days: null }] },
+  ]);
 });
 
 test('the upload refuses other types and files over 10 MB in koott-b’s words, before any call', async () => {
