@@ -402,7 +402,8 @@ const TherapistProfileContent = ({ slug, packageId }) => {
       setLoadingPackages(true);
       const response = await publicApi.therapists.packagesOf(psychologistId);
       if (response.success) {
-        keep(response.data.packages || []);
+        // koott-b's public list has the switched-off ones too; it sells none of them.
+        keep((response.data.packages || []).filter((p) => p.is_active !== false));
         console.log('📦 Packages loaded:', response.data.packages);
       } else {
         console.error('Failed to fetch packages:', response);

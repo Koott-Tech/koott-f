@@ -582,4 +582,12 @@ describe('criterion 5: everyone else as before', () => {
     const words = within(document.getElementById('calendar-section')).getAllByRole('button').map((b) => b.textContent).filter((t) => t.includes('₹') || t.startsWith('Book'));
     expect(words).toEqual(['Individual Session (15 min)₹900', 'Individual Session (30 min)₹1600', 'Three consultations (3 × 15 min)₹2400', 'Book Session']);
   });
+
+  test('a package staff has switched off is not offered; the others are', async () => {
+    const off = { ...A3, id: 'pkg-off', name: 'Old six sessions', session_count: 6, price: 3900, is_active: false };
+    await open(MEERA, [M15, M30, off, A3]);
+    expect(screen.getByRole('button', { name: /^Three sessions/ })).toBeTruthy();
+    expect(screen.queryByText(/Old six sessions/)).toBeNull();
+    expect(screen.queryByText('₹3900')).toBeNull();
+  });
 });
