@@ -1843,6 +1843,18 @@ export const financeApi = {
     return financeRead('/finance/settings/income-sources');
   },
 
+  /** Whether a couple's single session booked on the website pays the couple's rate (story 5.8). */
+  async getCoupleRate(options: FinanceReadOptions = {}) {
+    return financeRead('/finance/settings/couple-rate', options);
+  },
+
+  async setCoupleRate(on: boolean) {
+    return apiRequest('/finance/settings/couple-rate', {
+      method: 'PUT',
+      body: JSON.stringify({ on }),
+    });
+  },
+
   async createIncomeSource(data) {
     return apiRequest('/finance/settings/income-sources', {
       method: 'POST',

@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 // Story 5.5, criterion 3: a finance read that fails is seen as an error with a way to try again,
 // never as ₹0, an empty list, a lower total or the figures of the last period.
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const mockApi = {};
 const mockOther = {};
@@ -62,6 +62,7 @@ test.each([
 ])('%s: the failure is shown, no figure or empty list is, and Try again asks again', async (_name, path, call) => {
   const read = jest.fn(down);
   (['list', 'getUsers'].includes(call) ? mockOther : mockApi)[call] = read;
+  mockApi.getCoupleRate = () => new Promise(() => {}); // the card beside the therapists has its own alert and its own test
   const Page = page(path);
   render(<Page />);
   await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/Internal server error|Failed to load/));
@@ -234,6 +235,40 @@ test('a therapist’s profile: no-shows are named as due, and a couple package a
   expect(document.body.textContent).toMatch(/Finished sessions · 1 no-show/);
 });
 
+test('the couple’s rate card keeps the answer to a save while the list beside it is read again', async () => {
+  const setting = { on: true, changed_at: null, changed_by: null, changes: [], old_system_until: null };
+  mockApi.getCommissions = jest.fn(down);
+  mockApi.getCoupleRate = jest.fn(() => ok(setting));
+  let save;
+  mockApi.setCoupleRate = jest.fn(() => new Promise((r) => { save = r; }));
+  const Page = page('doctors/page');
+  render(<Page />);
+  await screen.findByRole('button', { name: 'Try again' });
+  await act(async () => { fireEvent.click(screen.getByRole('switch')); });
+  mockApi.getCommissions = jest.fn(() => new Promise(() => {}));
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Try again' })); });
+  await act(async () => { save({ success: true, message: 'Saved.', data: { ...setting, on: false } }); });
+  expect(screen.getByRole('switch').checked).toBe(false);
+  expect(screen.getByText('Saved.')).toBeTruthy();
+  expect(mockApi.getCoupleRate).toHaveBeenCalledTimes(1);
+});
+
+const REASON = 'Couple, paid at the one-person rate: the couple’s rate was off when this was booked.';
+test('a therapist’s profile: why a couple’s session pays one person’s rate stands under its type, word for word', async () => {
+  mockApi.getDoctorFinanceProfile = jest.fn(() => ok({
+    doctor: { name: 'Gauri Rao' }, summary: {},
+    sessions: [
+      { session_id: 's1', status: 'completed', payout_status: 'pending', package_label: 'individual', is_couple: true, rate_reason: REASON, doctor_amount: 600 },
+      { session_id: 's2', status: 'completed', payout_status: 'pending', package_label: 'individual', is_couple: true, rate_reason: null, doctor_amount: 900 },
+    ],
+  }));
+  const Page = page('doctors/[psychologistId]/page');
+  render(<Page />);
+  const reason = await screen.findByText(REASON);
+  expect(reason.closest('td').textContent).toBe(`Couple${REASON}`);
+  expect(screen.getAllByText('Couple')).toHaveLength(2);
+});
+
 describe('a session’s details', () => {
   const split = { session_amount: 1500, company_commission: 600, doctor_wallet: 900, commission_payment_status: null, paid_to: null, source: 'calculated' };
   const session = (over) => ({ id: 'aaaa1111', status: 'completed', session_type: 'package', price: 4500, scheduled_date: '2026-12-08', scheduled_time: '10:00:00', client: { first_name: 'Made', last_name: 'Up' }, psychologist: { first_name: 'Hema', last_name: 'Example' }, commission_split: { ...split, ...over } });
@@ -258,6 +293,38 @@ describe('a session’s details', () => {
     await waitFor(() => expect(screen.queryByRole('spinbutton')).toBeNull());
     expect(mockApi.updateSessionCommission).toHaveBeenCalledWith('aaaa1111', { commission_amount: 450, session_amount: 1500, doctor_wallet: 1050 });
     expect([cell('Session Amount'), cell('Company Commission'), cell('Therapist wallet')]).toEqual(['₹1,500', '₹500', '₹1,000']);
+  });
+
+  test('why a couple’s session pays one person’s rate: under the type, and gone once the amount was typed', async () => {
+    const couple = { ...session(), session_type: 'Individual Session', package_id: 'pk1', session_count: 1, is_couple: true, price: 1500, rate_reason: REASON };
+    mockApi.getSessions = jest.fn(() => ok({ sessions: [couple], pagination: { page: 1, total: 1, totalPages: 1 } }));
+    mockApi.getSessionDetails = jest.fn(() => ok({ session: couple }));
+    mockApi.updateSessionCommission = jest.fn(() => ok({ session_id: 'aaaa1111', session_amount: 1500, commission_amount: 500, doctor_wallet: 1000 }));
+    const Page = page('sessions/page');
+    render(<Page />);
+    fireEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: /View/ }));
+    expect((await screen.findByText(REASON)).parentElement.textContent).toBe(`Couple${REASON}`);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Commission' }));
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '500' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })); });
+    await waitFor(() => expect(screen.queryByText(REASON)).toBeNull());
+  });
+
+  test('a couple package keeps its name in the details', async () => {
+    await open();
+    const typeOf = () => screen.getAllByText('Session Type').at(-1).nextSibling.textContent;
+    expect(typeOf()).not.toMatch(/Couple/);
+    cleanup();
+    const couple = { ...session(), session_type: 'Individual Session', package_id: 'pk1', package_group_id: 'g1', session_count: 3, is_couple: true };
+    mockApi.getSessions = jest.fn(() => ok({ sessions: [couple], pagination: { page: 1, total: 1, totalPages: 1 } }));
+    mockApi.getSessionDetails = jest.fn(() => ok({ session: couple }));
+    const Page = page('sessions/page');
+    render(<Page />);
+    fireEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: /View/ }));
+    await screen.findByText('Commission Split');
+    expect(typeOf()).toBe('Couple Package');
   });
 
   test('paid to the therapist it was moved from: the payout status names them', async () => {

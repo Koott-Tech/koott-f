@@ -246,6 +246,7 @@ const isOwn = (url) => APP_ORIGIN.test(url) || isMockApi(url);
 const SHARED_API = {
   'GET /admin/views': { shared: [], mine: [] },
   'GET /leads/access-log': { entries: [], pagination: { page: 1, limit: 50, total: 0 } },
+  'GET /finance/settings/couple-rate': { on: true, changed_at: null, changed_by: null, changes: [], old_system_until: null },
 };
 
 /**

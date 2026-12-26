@@ -25,6 +25,7 @@ import { CARD, FIELD, FinancePage, PageSpinner, TABLE, TableScroll } from '@/com
 import { Tabs, TabList, Tab } from '@/components/board/base/tabs/tabs';
 import { EmptyState, StatCard } from '@/components/admin/kit';
 import { commissionEdit, paise } from '@/lib/payouts';
+import RateReason from '@/components/finance/RateReason';
 import { childNameOf } from '@/lib/childName';
 
 export default function FinanceSessionsPage() {
@@ -198,6 +199,7 @@ export default function FinanceSessionsPage() {
       } else {
         setSelectedSession({
           ...selectedSession,
+          rate_reason: null, // it was for the old amount
           commission: { ...(selectedSession.commission || {}), session_amount, commission_amount },
           commission_split: {
             ...(selectedSession.commission_split || { commission_payment_status: selectedSession.commission?.payment_status || null }),
@@ -296,6 +298,12 @@ export default function FinanceSessionsPage() {
     return Number(n);
   };
 
+  // One couple session bought on the website: stored as "Individual Session", and only its plan
+  // (package_id) says couple. koott-b's list writes 'Individual' where an old row has no type at all.
+  const isSingleCouple = (booking) => booking?.is_couple === true && !booking.package_group_id
+    && !((Number(booking.session_count) || 1) > 1) && !!booking.session_type
+    && booking.session_type !== 'Individual' && !/package/i.test(booking.session_type);
+
   const deriveSessionType = (booking) => {
     const type = booking?.session_type || null;
     // is_couple since story 5.5: an old Wix couple package is stored as 'package'.
@@ -314,6 +322,7 @@ export default function FinanceSessionsPage() {
     const hasPlan = false;
     const pkgSuffix = pkgNum && pkgTotal ? ` (${pkgNum}/${pkgTotal})` : pkgNum ? ` (${pkgNum})` : pkgTotal && pkgTotal > 1 ? ` (1/${pkgTotal})` : '';
 
+    if (isSingleCouple(booking)) return 'Couple';
     if (isCouple && (hasPlan || isPkg)) return `Couple Package${pkgSuffix}`;
     if (isCouple) return 'Couple';
     if (type === 'assessment') return 'Assessment';
@@ -789,7 +798,7 @@ export default function FinanceSessionsPage() {
                         <div>
                           <p className="text-caption-1-regular font-medium text-text-secondary uppercase tracking-wide mb-1.5">Session Type</p>
                           <div className="bg-background-full border border-separator-border rounded-lg px-3 py-2 text-body-regular text-text-primary">
-                            {selectedSession.package_id || selectedSession.package ? (
+                            {!isSingleCouple(selectedSession) && (selectedSession.package_id || selectedSession.package) ? (
                               (() => {
                                 const pkg = selectedSession.package || {};
                                 const packageWord = deriveSessionType(selectedSession).startsWith('Couple') ? 'Couple Package' : 'Package';
@@ -808,6 +817,7 @@ export default function FinanceSessionsPage() {
                             ) : (
                               deriveSessionType(selectedSession).startsWith('Couple') ? 'Couple' : 'Individual'
                             )}
+                            <RateReason session={selectedSession} />
                           </div>
                         </div>
                         <div>

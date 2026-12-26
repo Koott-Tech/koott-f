@@ -19,6 +19,7 @@ import { Chip } from '@/components/board/base/badges/chip';
 import { Spinner } from '@/components/board/base/spinner/spinner';
 import { toast } from '@/components/board/base/toast/toast';
 import LoadError from '@/components/finance/LoadError';
+import RateReason from '@/components/finance/RateReason';
 import { sessionTypeText } from '@/lib/sessionTypeText';
 import { cx } from '@/lib/board/cx';
 import { commissionEdit, paise } from '@/lib/payouts';
@@ -408,7 +409,7 @@ export default function DoctorFinanceProfilePage() {
                           <div className="truncate text-text-primary">{r.client_name || '—'}</div>
                           <div className="mt-0.5 truncate text-caption-1-regular text-text-tertiary">{r.client_email || '—'}</div>
                         </td>
-                        <td className="capitalize text-text-secondary">{sessionTypeText(r, r.package_label ?? '')}</td>
+                        <td className="capitalize text-text-secondary">{sessionTypeText(r, r.package_label ?? '')}<RateReason session={r} /></td>
                         <td className="whitespace-nowrap text-caption-1-regular text-text-secondary">
                           {r.session_sequence_label || (r.is_first_session || r.is_package_first_for_client ? 'First' : 'Follow-up')}
                         </td>

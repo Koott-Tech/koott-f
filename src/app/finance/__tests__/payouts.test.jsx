@@ -848,3 +848,12 @@ test('the range changed while a payout is being saved: the lists read afterwards
   await waitFor(() => expect(listCalls().length).toBe(before + 2));
   expect(listCalls().slice(before).map(([, q]) => q.dateFrom)).toEqual(['2026-09-01', '2026-09-01']);
 });
+
+test('why a couple’s session pays one person’s rate stands under its type', async () => {
+  const REASON = 'Couple, paid at the one-person rate, as in the old system.';
+  db.pending.p1 = ['Gauri', [{ ...session('s1', 'completed', 'pending'), session_type_label: 'Couple', is_couple: true, rate_reason: REASON }, session('s2', 'completed', 'pending')]];
+  const u = await open(user());
+  await menu(u, 'Gauri Test', /View Details/);
+  expect((await screen.findByText(REASON)).closest('td')).toHaveTextContent(`Couple${REASON}`);
+  expect(within(screen.getByText('Client s2').closest('tr')).queryByText(/one-person rate/)).toBeNull();
+});

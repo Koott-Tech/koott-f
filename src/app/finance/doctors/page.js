@@ -7,6 +7,7 @@ import { Button } from '@/components/board/base/buttons/button';
 import { useRouter } from 'next/navigation';
 import { Edit, Calendar, Eye, User } from 'lucide-react';
 import { financeApi } from '@/lib/api/staff';
+import CoupleRateSetting from '@/components/finance/CoupleRateSetting';
 import LoadError from '@/components/finance/LoadError';
 import { loadAllPages } from '@/lib/loadAllPages';
 import { normalizeImageUrl } from '@/lib/urlNormalizer';
@@ -495,6 +496,7 @@ export default function FinanceDoctors() {
   if (isLoading && doctors.length === 0) {
     return (
       <FinancePage title="Therapist earnings">
+        <CoupleRateSetting key="couple-rate" />
         <PageSpinner />
       </FinancePage>
     );
@@ -537,6 +539,9 @@ export default function FinanceDoctors() {
             </div>
           </div>
         </div>
+
+        {/* The key: the same card while the list loads, so a save under way keeps its answer. */}
+        <CoupleRateSetting key="couple-rate" />
 
         {error ? (
           <LoadError message={error} onRetry={() => loadDoctors()} retrying={isLoading} />

@@ -14,6 +14,7 @@ import { istCalendarMonthBounds } from '@/lib/istCalendarDates';
 import { commissionEdit, canMarkPaid, markPaidBody, markPaidRefusal, paise, payoutAmount, payoutPeriod, payoutQuery, payoutTotals, savedDiffers, sessionsToPay, therapistAmount } from '@/lib/payouts';
 import { sayPriceBack } from '@/lib/priceBack';
 import { sessionChanged } from '@/lib/sessionEdit';
+import RateReason from '@/components/finance/RateReason';
 import { sessionTypeText } from '@/lib/sessionTypeText';
 import LoadError from '@/components/finance/LoadError';
 import {
@@ -360,7 +361,7 @@ export default function FinancePayouts() {
       const { session_amount, commission_amount, doctor_wallet } = response.data || {};
       const saved = [session_amount, commission_amount, doctor_wallet].some((v) => v == null)
         ? {}
-        : { session_amount: Number(session_amount), company_commission: Number(commission_amount), doctor_wallet: Number(doctor_wallet) };
+        : { session_amount: Number(session_amount), company_commission: Number(commission_amount), doctor_wallet: Number(doctor_wallet), rate_reason: null }; // the reason was for the old amount
       setSelectedPayout((prev) => (prev ? {
         ...prev,
         session_details: (prev.session_details || []).map((session) => ((session.session_id || session.id) !== rowId ? session : {
@@ -1045,6 +1046,7 @@ export default function FinancePayouts() {
                                 </td>
                                 <td className="text-text-secondary capitalize">
                                   {sessionTypeText(session) || '-'}
+                                  <RateReason session={session} />
                                 </td>
                                 <td className="text-text-secondary whitespace-nowrap">
                                   {isEditing ? (
