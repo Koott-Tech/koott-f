@@ -39,7 +39,7 @@ async function waitForPage(page, anchor) {
 const PAGES = [
   { id: 'home', name: 'Home', path: '/', ready: (p) => p.getByText('Meera Nair', { exact: true }) },
   // rasterThreshold: a gate exception (follow-up to 3.2), see rasterNoise below.
-  { id: 'therapist-profile', name: 'Therapist profile', path: `/service-page/${THERAPIST_SLUG}`, streamed: true, rasterThreshold: { 390: 0.015 }, ready: (p) => p.getByRole('heading', { name: 'Meera Nair' }) },
+  { id: 'therapist-profile', name: 'Therapist profile', path: `/service-page/${THERAPIST_SLUG}`, streamed: true, rasterThreshold: { 390: 0.015, 768: 0.008, 900: 0.008, 1024: 0.008, 1100: 0.008, 1280: 0.008, 1400: 0.008 }, ready: (p) => p.getByRole('heading', { name: 'Meera Nair' }) },
   { id: 'booking', name: 'Booking', path: `/book/${THERAPIST_SLUG}`, client: true, ready: (p) => p.getByText('Meera Nair') },
   { id: 'account', name: 'Account', path: '/profile', client: true, ready: (p) => p.getByRole('heading', { level: 1, name: 'Asha Menon' }) },
   { id: 'my-sessions', name: 'My sessions', path: '/profile/sessions', client: true, ready: (p) => p.getByText('Meera Nair') },
@@ -75,6 +75,10 @@ const PAGES = [
  * the same Book bar) and Events (one card's rounded corner). Waiting for animations or longer
  * does not settle them, and painting everything anew gives Events the other drawing. 0.008 takes
  * a difference of 2 steps; 3 steps fail.
+ *
+ * The same 0.008 for Therapist profile from 768 and Media on Videos at 768 and 900 (29 December):
+ * without the photo's flight (00d2094d) the photo has no view-transition-name, and Chromium draws
+ * its round edge at most 2 steps apart on 39 to 180 pixels. Nothing moved or changed size.
  */
 function rasterNoise(pg, width) {
   const t = pg.rasterThreshold && pg.rasterThreshold[width];
@@ -467,7 +471,7 @@ const PROFILE_STATES = [
       await headerSlidAway(p);
     },
     capture: (p) => p.locator('[data-sec="media"]'),
-    rasterThreshold: { 390: 0.008 },
+    rasterThreshold: { 390: 0.008, 768: 0.008, 900: 0.008 },
   },
 ];
 
