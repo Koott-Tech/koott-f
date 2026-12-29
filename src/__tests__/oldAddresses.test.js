@@ -156,6 +156,8 @@ describe('the hidden koott.in pages (story 8.2)', () => {
     ['/s', '/'],
     // koott.in's own redirects out of Wix's page list, and its two other price-list addresses
     ['/copy-of-anxiety', '/psychology-internships'],
+    ['/therapists', '/psychology-internships'],
+    ['/therapists?utm_source=x', '/psychology-internships?utm_source=x'],
     ['/copy-of-depression', '/mood-disorder-treatment'],
     ['/malayali-psychologist-list?utm_source=x', '/book-malayali-psychologists?utm_source=x'],
     ['/pricing-plans', '/plans-pricing'],
@@ -188,6 +190,11 @@ describe('the hidden koott.in pages (story 8.2)', () => {
     const { hops, route } = answerOf(from);
     expect(hops.map((h) => [h.status, h.location])).toEqual([[308, to]]);
     expect(route.kind).not.toBe('missing');
+  });
+
+  test('/therapists moves alone: the pictures under it are still served, and nothing else is there', () => {
+    const picture = fs.readdirSync(path.join(ROOT, 'public/therapists')).find((f) => f.endsWith('.webp'));
+    for (const p of [`/therapists/${picture}`, '/therapists/made-up']) expect([p, redirectOf(p)]).toEqual([p, null]);
   });
 
   test('every hashtag goes to a post koott.in lists under it, or to a tag that holds that post', () => {

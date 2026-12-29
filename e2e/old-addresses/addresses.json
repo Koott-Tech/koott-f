@@ -1090,6 +1090,7 @@
   {"path":"/malayali-psychologist-list","from":["koott.in, found by the live-site check (page)"],"expect":308,"to":"/book-malayali-psychologists"},
   {"path":"/pricing-plans","from":["koott.in, found by the live-site check (page)"],"expect":308,"to":"/plans-pricing"},
   {"path":"/psychiatry","from":["koott.in, found by the live-site check (page)"],"expect":200},
+  {"path":"/therapists","from":["koott.in, its own redirect, read 29 Dec 2026"],"expect":308,"to":"/psychology-internships"},
   {"path":"/_files/ugd/624142_5f749d4f8b3c46f99c29c171abda6504.pdf","from":["koott.in, found by the live-site check (file)"],"expect":200},
   {"path":"/blog-categories-sitemap.xml","from":["koott.in, found by the live-site check (file)"],"expect":308,"to":"/sitemap.xml"},
   {"path":"/blog-feed.xml","from":["koott.in, found by the live-site check (file)"],"expect":200},
