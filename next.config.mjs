@@ -340,6 +340,9 @@ const nextConfig = {
       { source: '/copy-of-anxiety', destination: '/psychology-internships', permanent: true },
       // The bare address only: the therapists' pictures live under /therapists/.
       { source: '/therapists', destination: '/psychology-internships', permanent: true },
+      { source: '/home', destination: '/general-issues', permanent: true },
+      // koott.in sends it to /bestmalayalipsychologists, which itself moves here: one step.
+      { source: '/book-online', destination: '/book-malayali-psychologists', permanent: true },
       { source: '/copy-of-depression', destination: '/mood-disorder-treatment', permanent: true },
       { source: '/malayali-psychologist-list', destination: '/book-malayali-psychologists', permanent: true },
       // The bare address shows this workshop on koott.in, and names it as its canonical.

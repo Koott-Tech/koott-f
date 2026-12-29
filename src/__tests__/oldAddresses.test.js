@@ -158,6 +158,8 @@ describe('the hidden koott.in pages (story 8.2)', () => {
     ['/copy-of-anxiety', '/psychology-internships'],
     ['/therapists', '/psychology-internships'],
     ['/therapists?utm_source=x', '/psychology-internships?utm_source=x'],
+    ['/home', '/general-issues'],
+    ['/book-online', '/book-malayali-psychologists'],
     ['/copy-of-depression', '/mood-disorder-treatment'],
     ['/malayali-psychologist-list?utm_source=x', '/book-malayali-psychologists?utm_source=x'],
     ['/pricing-plans', '/plans-pricing'],
