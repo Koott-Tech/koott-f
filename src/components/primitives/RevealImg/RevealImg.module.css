@@ -1,0 +1,2 @@
+.reveal { transition: opacity var(--km-dur-enter) var(--km-ease-out); }
+.reveal[data-loading] { opacity: 0; transition: none; }

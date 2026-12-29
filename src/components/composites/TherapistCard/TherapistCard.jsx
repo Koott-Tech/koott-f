@@ -45,11 +45,11 @@
  * listing write the Concerns labels in, lib/therapistCards withConcernTags).
  */
 
-import { openWithMorph } from '@/lib/photoMorph';
-import { createPortal, flushSync } from 'react-dom';
-import ProfileSkeleton from '@/components/features/profile/ProfileSkeleton';
+import { startOpening } from '@/lib/profileOpening';
+import { firstNameOf } from '@/components/features/profile/profileData';
+import ProfileSkeleton, { SHEET_PICTURES } from '@/components/features/profile/ProfileSkeleton';
 import { useEffect, useId, useRef, useState } from 'react';
-import Link, { useLinkStatus } from 'next/link';
+import Link from 'next/link';
 import { preload } from 'react-dom';
 import clsx from 'clsx';
 import { VoiceRing, useIntroAudio } from '../VoiceRing';
@@ -69,21 +69,6 @@ export const TAG_STAGGER_MS = 700;
 export const roleTagsOf = (t) => (Array.isArray(t?.cardTags) && t.cardTags.length ? t.cardTags : [t?.role].filter(Boolean));
 
 /** Koott has no recorded introductions yet: every card plays this short clip. */
-/** "View Profile" and its chevron; while the profile is still on its way (the
-    tap beat the prefetch), the chevron turns into a small spinner. */
-function ProfileLinkInner() {
-  const { pending } = useLinkStatus();
-  return (
-    <>
-      View Profile
-      <span className={styles.profileIcon} data-pending={pending || undefined} aria-hidden="true">
-        <img src="/design/card2/chevron.svg" alt="" width={16} height={16} />
-        <i className={styles.profileSpin} />
-      </span>
-    </>
-  );
-}
-
 export const VOICE_PLACEHOLDER = '/audio/voice-placeholder.m4a';
 /** Set once the visitor has played a voice note or closed the "tap to listen" hint;
     after that the hint never comes back in this browser. */
@@ -110,6 +95,24 @@ const watchOnScreen = (el) => {
   el.setAttribute('data-off', '');
   offscreenIO.observe(el);
   return () => offscreenIO?.unobserve(el);
+};
+
+/** The profile sheet's own few small pictures, once per visit (kept a day, next.config). */
+let warmed = false;
+const warmSheet = () => {
+  if (warmed) return;
+  warmed = true;
+  SHEET_PICTURES.forEach((src) => { const img = new Image(); img.fetchPriority = 'low'; img.src = src; });
+};
+
+/** Run `fn` once, the first time `el` comes near the screen. Returns a cancel. */
+const whenOnScreen = (el, fn) => {
+  if (typeof IntersectionObserver === 'undefined') { fn(); return () => {}; }
+  const io = new IntersectionObserver((entries) => {
+    if (entries.some((e) => e.isIntersecting)) { io.disconnect(); fn(); }
+  });
+  io.observe(el);
+  return () => io.disconnect();
 };
 
 const hintDismissed = () => {
@@ -478,19 +481,26 @@ export function TherapistCard({
     return () => window.clearTimeout(id);
   }, [hintState]);
 
-  /* Opening a profile without a wait (user, 19 Dec): the Link prefetches the whole
-     profile as soon as the card is on screen (prefetch={true}), and the photo the
-     profile shows is fetched quietly too, so the tap lands on a page that is ready
-     and the photo can fly across at once (lib/photoMorph). `opening` holds the
-     card's pressed look from the tap until the page changes. */
-  const [opening, setOpening] = useState(false);
-  useEffect(() => { if (t.photo) preload(t.photo, { as: 'image', fetchPriority: 'low' }); }, [t.photo]);
-  // Never stays pressed: a cancelled or new-tab open lets go after a moment.
+  /* Opening the profile (lib/profileOpening): the sheet slides in on the tap with
+     what this card knows, and the page changes under it. The Link still prefetches
+     the page once the card is on screen, and the photo the profile shows is
+     fetched quietly then too. */
   useEffect(() => {
-    if (!opening) return undefined;
-    const id = window.setTimeout(() => setOpening(false), 8000);
-    return () => window.clearTimeout(id);
-  }, [opening]);
+    if (!t.photo || !cardRef.current) return undefined;
+    return whenOnScreen(cardRef.current, () => {
+      preload(t.photo, { as: 'image', fetchPriority: 'low' });
+      warmSheet();
+    });
+  }, [t.photo]);
+  const openProfile = (e) => {
+    if (!profileHref?.startsWith('/service-page/')) return; // an old link by id: a plain move
+    e.preventDefault();
+    const preview = {
+      id: t.id, name: t.name, first: firstNameOf(t), role: t.role, photo: t.photo, thumb: t.photo && cutoutOf(t.photo),
+      years: t.years, price: bookable ? t.price : 0, languages: langs, reg: t.reg, bookable, nextAt,
+    };
+    startOpening({ href: profileHref, preview, content: <ProfileSkeleton preview={preview} /> });
+  };
 
   const toggleVoice = () => {
     if (hintState === 'on') dismissHint();
@@ -508,12 +518,7 @@ export function TherapistCard({
      pills sliding under a fade into "View Profile", the three stat tiles, and a lime
      Book now with a slow sheen across it. */
   return (
-    <article className={clsx(styles.card, playing && styles.isPlaying, opening && styles.isOpening, className)} style={style} ref={cardRef} data-therapist-card="">
-      {/* The profile's skeleton, over the list from the tap until the page arrives. */}
-      {opening && typeof document !== 'undefined' && createPortal(
-        <div className={styles.openingSheet} aria-hidden="true"><ProfileSkeleton /></div>,
-        document.body,
-      )}
+    <article className={clsx(styles.card, playing && styles.isPlaying, className)} style={style} ref={cardRef} data-therapist-card="">
       <div className={styles.head}>
         <div className={styles.avatar}>
           <span className={styles.photo}>
@@ -568,12 +573,9 @@ export function TherapistCard({
               is on screen (the default); a hover, touch or focus fetches the whole
               profile too, so the tap lands on the page itself. */}
           <Link className={clsx(styles.profile, 'km-press')} href={profileHref}
-            prefetch
-            onClick={(e) => {
-              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-              openWithMorph(portraitRef.current, () => flushSync(() => setOpening(true)));
-            }}>
-            <ProfileLinkInner />
+            prefetch onNavigate={openProfile}>
+            View Profile
+            <img src="/design/card2/chevron.svg" alt="" width={16} height={16} aria-hidden="true" />
           </Link>
         </div>
         <i className={styles.rule} aria-hidden="true" />

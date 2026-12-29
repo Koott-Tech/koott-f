@@ -101,6 +101,9 @@ export default function SessionDetails({ sessionId }) {
   const rootRef = useRef(null);
   const [session, setSession] = useState(null);
   const [pack, setPack] = useState(null);
+  /* The therapist's profile opens from a button here, so it is fetched ahead as a link would. */
+  const profilePath = session?.psychologist ? therapistProfileHref(session.psychologist) : '';
+  useEffect(() => { if (profilePath) router.prefetch?.(profilePath); }, [router, profilePath]);
   // Refunded, without a price of its own: its ₹0 lines are left out (refundState.js).
   const [priceless, setPriceless] = useState(false);
   // This session's receipt: 'loading' | 'error' | 'ready' (receipt may still be null then).

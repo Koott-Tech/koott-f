@@ -171,30 +171,6 @@
   filter:drop-shadow(0 0 .5px rgba(148,148,148,var(--k-ref-alpha-10))) drop-shadow(0 1px .5px rgba(148,148,148,var(--k-ref-alpha-09))) drop-shadow(0 3px 1px rgba(148,148,148,var(--k-ref-alpha-05)));
 }
 .profile img{width:16px;height:16px;}
-/* The chevron and, while the profile is on its way, a small spinner in its place
-   (user, 19 Dec: "some feedback on the screen"). */
-.profileIcon{position:relative;display:grid;place-items:center;width:16px;height:16px;}
-.profileIcon > *{grid-area:1/1;transition:opacity 120ms var(--km-ease-out),transform 120ms var(--km-ease-out);}
-.profileSpin{
-  width:12px;height:12px;border-radius:50%;
-  border:1.5px solid color-mix(in srgb,currentColor 25%,transparent);border-top-color:currentColor;
-  opacity:0;transform:scale(.6);animation:profileSpin 700ms linear infinite;
-}
-.profileIcon[data-pending] img{opacity:0;transform:scale(.6);}
-.profileIcon[data-pending] .profileSpin{opacity:1;transform:none;}
-@keyframes profileSpin{to{rotate:360deg;}}
-/* The profile's skeleton over the list from the tap (lib/photoMorph openWithMorph):
-   the whole screen on a phone (the profile has no site header there), under the
-   fixed site header from 768, where the profile keeps it. */
-.openingSheet{position:fixed;inset:0;z-index:100;overflow:hidden;background:var(--k-neutral-0);pointer-events:none;}
-@media (min-width:768px){.openingSheet{z-index:6;padding-top:63px;}}
-/* From the tap until the page changes the card stays gently pressed. */
-.card{transition:transform 160ms var(--km-ease-out);}
-.card.isOpening{transform:scale(.985);}
-@media (prefers-reduced-motion:reduce){
-  .card.isOpening{transform:none;opacity:.85;}
-  .profileSpin{animation-duration:1.6s;}
-}
 .rule{display:block;height:1px;background:var(--k-ref-white-smoke);}
 .rule.isLow{background:var(--k-neutral-150);}
 /* Three equal tiles while every value fits. On a narrower card the one that needs more

@@ -146,6 +146,12 @@ export function concernLines(d) {
 
 /* ── prices ── */
 
+/** GET /public/psychologists/:id/packages → the plans on sale. */
+export const packagesOf = (body) => {
+  const d = body?.data ?? body?.message ?? body;
+  return (d?.packages || (Array.isArray(d) ? d : [])).filter((p) => p.is_active !== false);
+};
+
 /**
  * "Starts from": the lowest single-session price of the therapist's own session
  * types, or the record's price when no packages have come (the server HTML).

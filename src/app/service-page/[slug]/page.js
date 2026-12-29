@@ -29,6 +29,8 @@ import { hasLeft } from '@/lib/therapistSlug';
 import { therapistJsonLd, therapistMetadata } from '@/lib/therapistSeo';
 import { JsonLd } from '@/lib/seo';
 import { publicApi } from '@/lib/api/public';
+import { packagesOf } from '@/components/features/profile/profileData';
+import { isBookable } from '@/lib/notBookable';
 import { DEMO_MEDIA_ON, orderedForDemo } from '@/data/demoProfileMedia';
 
 // Built once per therapist and kept for 5 minutes (it was rebuilt on every visit).
@@ -55,20 +57,22 @@ const EXTRAS_CACHE = { revalidate: 60, timeout: 5000 };
 
 /**
  * What the profile would otherwise fetch after it mounts: `details` (the
- * psychologist record of /details, or undefined) and `demoIndex` (the place in
- * orderedForDemo, or undefined). Never throws.
+ * psychologist record of /details, or undefined), `demoIndex` (the place in
+ * orderedForDemo, or undefined) and `packages` (the plans on sale, or undefined).
+ * Never throws.
  */
 async function profileExtras(therapist) {
   if (!therapist?.id) return {};
-  const [det, list] = await Promise.all([
+  const [det, list, pk] = await Promise.all([
     publicApi.therapists.detailsRead(therapist.id, EXTRAS_CACHE).catch(() => null),
     DEMO_MEDIA_ON ? publicApi.therapists.listBody(EXTRAS_CACHE).catch(() => null) : null,
+    isBookable(therapist) ? publicApi.therapists.packagesRead(therapist.id, EXTRAS_CACHE).catch(() => null) : null,
   ]);
   const details = det?.data?.psychologist || undefined;
   const ld = list?.data ?? list?.message ?? list;
   const rows = ld?.psychologists || (Array.isArray(ld) ? ld : null);
   const demoIndex = rows ? orderedForDemo(rows).findIndex((x) => x.id === therapist.id) : undefined;
-  return { details, demoIndex };
+  return { details, demoIndex, packages: pk ? packagesOf(pk) : undefined };
 }
 
 export async function generateMetadata(props) {
@@ -82,11 +86,11 @@ export default async function ServicePage(props) {
   const { slug } = await props.params;
   const therapist = await therapistOrRedirect(slug, props.search);
   if (!therapist) notFound();
-  const { details, demoIndex } = await profileExtras(therapist);
+  const { details, demoIndex, packages } = await profileExtras(therapist);
   return (
     <>
       <JsonLd data={therapistJsonLd(slug, therapist)} />
-      <ServicePageClient therapist={therapist} initialDetails={details} initialDemoIndex={demoIndex} />
+      <ServicePageClient therapist={therapist} initialDetails={details} initialDemoIndex={demoIndex} initialPackages={packages} />
     </>
   );
 }

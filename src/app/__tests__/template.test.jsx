@@ -5,6 +5,7 @@
  * page-transition CSS, and only then.
  */
 import { act, render, screen } from '@testing-library/react';
+import { endOpening, startOpening } from '../../lib/profileOpening';
 import Template from '../template';
 
 let mockPath = '/';
@@ -73,4 +74,15 @@ it('marks nothing on staff pages, under reduced motion, or under a curtain', () 
   document.body.classList.remove('loaded'); // the splash is still up
   visit(['/blog', '/']);
   expect(mark()).toBeNull();
+});
+
+it('leaves a profile opened from a card to its own sheet', () => {
+  mockPath = '/book-malayali-psychologists';
+  window.history.replaceState(null, '', mockPath);
+  visit([mockPath]);
+  act(() => startOpening({ href: '/service-page/anu', preview: null, content: null }));
+  const { container } = visit(['/service-page/anu']);
+  expect(mark()).toBeNull();
+  expect(container.querySelector('.km-under-sheet')).toBeTruthy(); // leaving it still fades (motion.css)
+  act(() => endOpening());
 });

@@ -34,6 +34,7 @@
   --km-dur-toast: 400ms;
   --km-dur-exit: 150ms;     /* every exit: leaving is quicker than arriving */
   --km-dur-page: 220ms;     /* route change: the new page's fade in (app/template.js) */
+  --km-dur-open: 440ms;     /* a therapist's profile sliding in over the list (features/profile/ProfileOpening) */
   --km-page-shift: 12px;    /* route change: the slide between listing, profile and booking (D1.4) */
   --km-dur-nav-wait: 120ms;  /* route change: how long a move may take before the top bar shows (D11.14) */
   --km-dur-nav-crawl: 2400ms; /* route change: the top bar's slow crawl while the next page loads (D11.14) */
@@ -506,24 +507,13 @@ html[data-k-page-nav="back"]::view-transition-new(.k-page) {
   animation-duration: 300ms;
 }
 
-/* The therapist's photo flies from the card into the profile (lib/photoMorph):
-   position and size glide over 420 ms on the out ease, the two pictures cross-fade. */
-::view-transition-group(k-therapist-photo) {
-  animation-duration: 420ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  z-index: 60;
-}
-::view-transition-old(k-therapist-photo),
-::view-transition-new(k-therapist-photo) {
-  animation-duration: 420ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  height: 100%;
-  object-fit: cover;
-}
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(k-therapist-photo),
-  ::view-transition-old(k-therapist-photo),
-  ::view-transition-new(k-therapist-photo) { animation: none; }
+/* A profile opened from a card has no <ViewTransition> of its own (app/template.js);
+   it carries the same class by name, so leaving it fades as above. Not while a
+   dialog is open in it: a named element is a stacking context, and the story
+   viewer must stay over the cookie banner. */
+.km-under-sheet:not(:has([role="dialog"])) {
+  view-transition-name: k-under-sheet;
+  view-transition-class: k-page;
 }
 
 @keyframes km-page-out {

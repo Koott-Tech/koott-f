@@ -69,6 +69,8 @@ export function toListCard(p) {
     pageSlug: profileSlug(p), // its /service-page URL (the live slug where it has one)
     name: p.name || `${p.first_name || ''} ${p.last_name || ''}`.trim(),
     role: p.designation || p.specialist_category || '',
+    // The profile's band while it opens (lib/profileOpening); null: this answer does not say.
+    reg: p.registration_number === undefined ? null : String(p.registration_number || '').trim(),
     photo: p.cover_image_url || p.profile_picture_url || null,
     voice: p.voice_intro_url || null,
     years: Number(p.experience_years) || 0,

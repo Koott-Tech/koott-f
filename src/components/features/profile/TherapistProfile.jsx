@@ -53,13 +53,13 @@ import ConcernSheet from './ConcernSheet';
 import IntroPlayer from './IntroPlayer';
 import {
   agoText, asList, bookUrl, concernLabel, concernLines, councilOf, durationOf, faqs as faqsOf, firstNameOf, initials,
-  kindSegments, meetModes, nameOf, photoOf, profileReviews, qualifications, reviewTags, startsFrom,
+  kindSegments, meetModes, nameOf, packagesOf, photoOf, profileReviews, qualifications, reviewTags, startsFrom,
 } from './profileData';
 import { markSeen, storyId, useStoriesSeen } from './storiesSeen';
 import { isStuckEntry, useStuck } from '@/lib/useStuck';
 import { applyPinned } from './pinBar';
-import { skeletonJustShown } from './profileSkeletonMark';
-import { PHOTO_MORPH } from '@/lib/photoMorph';
+import { getOpening, openingPreview } from '@/lib/profileOpening';
+import { RevealImg } from '@/components/primitives/RevealImg';
 import { ownPicture } from '@/lib/youtube';
 import styles from './TherapistProfile.module.css';
 
@@ -138,17 +138,22 @@ const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLa
  * `initialDetails` / `initialDemoIndex` (D11.10): what the server page already
  * read (the /details record, the place in the demo-media order). With them the
  * blocks and tabs are in the first paint, and the profile does not ask again.
+ * `initialPackages`: the prices the server read, so "Starts from" is right in the
+ * first paint; they are still asked for again, as a price can change.
  */
-export default function TherapistProfile({ therapist, bookHref, initialDetails, initialDemoIndex, waysOn = false }) {
+export default function TherapistProfile({ therapist, bookHref, initialDetails, initialDemoIndex, initialPackages, waysOn = false }) {
   const router = useRouter();
   const t = useMemo(() => therapist || {}, [therapist]);
   const rootRef = useRef(null);
   const [details, setDetails] = useState(initialDetails || null);
-  const [next, setNext] = useState(null); // { at }
+  const [next, setNext] = useState(() => { // { at }; opened from a card: the time the card showed
+    const at = openingPreview(therapist?.id)?.nextAt;
+    return at ? { at } : null;
+  });
   const [demoIndex, setDemoIndex] = useState(Number.isInteger(initialDemoIndex) ? initialDemoIndex : -1);
   const haveDetails = Boolean(initialDetails);
   const haveDemoIndex = Number.isInteger(initialDemoIndex);
-  const [packages, setPackages] = useState([]);
+  const [packages, setPackages] = useState(initialPackages || []);
   const [slotMap, setSlotMap] = useState(null); // { istDay: [slot] } for the three days
   const [tab, setTab] = useState('overview');
   const [openFaq, setOpenFaq] = useState(0);
@@ -207,18 +212,17 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
         const rows = ld?.psychologists || (Array.isArray(ld) ? ld : []);
         setDemoIndex(orderedForDemo(rows).findIndex((x) => x.id === t.id));
       }
-      const pd = pk?.data ?? pk?.message ?? pk;
-      setPackages((pd?.packages || (Array.isArray(pd) ? pd : [])).filter((p) => p.is_active !== false));
+      if (pk) setPackages(packagesOf(pk));
     })();
     return () => { live = false; };
   }, [t?.id, bookable, haveDetails, haveDemoIndex]);
 
-  /* D11.10: opened over the route skeleton (ProfileSkeleton), whose Book bar has
-     already slid up: this one takes its place without sliding again. Before the
+  /* D11.10: opened under the card's sheet (ProfileOpening), whose Book bar is
+     already in place: this one takes its place without sliding again. Before the
      first paint, so it never starts. */
   const bookbarRef = useRef(null);
   useBrowserLayoutEffect(() => {
-    if (skeletonJustShown() && bookbarRef.current) bookbarRef.current.dataset.settled = '';
+    if (getOpening() && bookbarRef.current) bookbarRef.current.dataset.settled = '';
   }, []);
 
   /* Free starts for today and the next two days, keyed by IST day: the Book bar's
@@ -375,11 +379,9 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
       <span className={styles.ring} aria-hidden="true">
         <span className={clsx(styles.ringTurn, 'km-loop-ring')} />
       </span>
-      {/* The card's photo flies into this one on the way in (lib/photoMorph); set
-          here, not in the CSS module, which would rename it. */}
-      <span className={styles.photo} style={{ viewTransitionName: PHOTO_MORPH }}>
+      <span className={styles.photo}>
         {photo
-          ? <img src={photo} alt={hasStories ? '' : name} style={{ width: '100%', height: '100%' }} />
+          ? <RevealImg src={photo} alt={hasStories ? '' : name} style={{ width: '100%', height: '100%' }} />
           : <span className={styles.initials}>{initials(name)}</span>}
       </span>
     </span>
@@ -599,7 +601,7 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
                         <button type="button" className={styles.tile} key={`${v.title}-${i}`}
                           onClick={() => setViewer({ mode: 'video', start: intro.length + i })}>
                           <span className={styles.tileThumb}>
-                            <img src={ownPicture(v.thumb) || photo} alt="" style={{ width: '100%', height: '100%' }} />
+                            <RevealImg src={ownPicture(v.thumb) || photo} alt="" style={{ width: '100%', height: '100%' }} />
                             <span className={styles.badge}>
                               <img src="/design/profile3/tile-play.svg" alt="" style={{ width: 10, height: 10 }} />
                               {time && <span>{time}</span>}
@@ -681,7 +683,7 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
                             <span className={styles.mTitle}>{m.title}</span>
                             {m.meta && <span className={styles.mMeta}>{m.meta}</span>}
                           </span>
-                          {m.thumb && <img className={styles.mThumb} src={ownPicture(m.thumb)} alt="" style={{ width: 64, height: 64 }} />}
+                          {m.thumb && <RevealImg className={styles.mThumb} src={ownPicture(m.thumb)} alt="" style={{ width: 64, height: 64 }} />}
                         </>
                       );
                       return m.url
@@ -698,7 +700,7 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
                         <button type="button" className={styles.gTile} key={m.title} onClick={() => openMedia(m)}
                           aria-label={m.type === 'podcast' ? `${playing ? 'Pause' : 'Play'} ${m.title}` : `Watch ${m.title}`}>
                           <span className={styles.gThumb}>
-                            {m.thumb && <img src={ownPicture(m.thumb)} alt="" style={{ width: '100%', height: '100%' }} />}
+                            {m.thumb && <RevealImg src={ownPicture(m.thumb)} alt="" style={{ width: '100%', height: '100%' }} />}
                             <span className={styles.gPlay} aria-hidden="true">
                               {m.type === 'podcast' ? (playing ? I.pause : I.headphones) : I.play}
                             </span>

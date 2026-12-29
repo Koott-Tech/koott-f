@@ -18,6 +18,8 @@
  * - Nothing on the first load (the splash in layout.js covers that), while the
  *   splash or Booked's curtain is up, under prefers-reduced-motion, or on staff
  *   pages, which get no <ViewTransition> at all.
+ * - A profile opened from a therapist's card slides in on its own sheet
+ *   (lib/profileOpening), so that move animates nothing here.
  * - Browsers without View Transitions, and browser Back/Forward (React skips
  *   those), just swap the page.
  *
@@ -28,10 +30,11 @@
  * segment is its `exit` and `enter` (k-page: fade out, then fade in).
  */
 
-import { useLayoutEffect, ViewTransition } from 'react';
+import { useLayoutEffect, useState, useSyncExternalStore, ViewTransition } from 'react';
 import { usePathname } from 'next/navigation';
 import SmoothScroll from '@/components/site/SmoothScroll';
 import { PAGE_NAV_ATTR, isStaffPath, pageNavDirection } from '@/lib/pageTransition';
+import { getOpening, noOpening, subscribeOpening } from '@/lib/profileOpening';
 
 // Pages that get inertial wheel scrolling (SmoothScroll): the 2.0 screens and the
 // condition detail pages reached from a profile.
@@ -53,7 +56,7 @@ function markMove(from, to) {
   const doc = document;
   const root = doc.documentElement;
   const dir = pageNavDirection(from, to);
-  if (!dir || curtainUp(doc) || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+  if (!dir || getOpening() || curtainUp(doc) || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     root.removeAttribute(PAGE_NAV_ATTR);
     return;
   }
@@ -69,6 +72,12 @@ function markMove(from, to) {
 
 export default function Template({ children }) {
   const path = usePathname() || '';
+  // A card's tap opens the profile in a sheet of its own (lib/profileOpening): the
+  // page changes under it with no view transition, so nothing is snapshotted. The
+  // page left says 'none'; the page that comes has no boundary at all, for as long
+  // as it is shown, because React starts a transition for any boundary that mounts.
+  const opening = useSyncExternalStore(subscribeOpening, getOpening, noOpening);
+  const [underSheet] = useState(() => Boolean(getOpening()));
   // A change of page in this render: the boundary's update animates only then.
   const moving = shownPath !== null && shownPath !== path;
 
@@ -79,15 +88,17 @@ export default function Template({ children }) {
     if (from !== null) markMove(from, path);
   }, [path]);
 
+  /* Without a boundary of React's, the page names itself, so leaving it is the same
+     fade as any other page's (motion.css .km-under-sheet) and never a blank frame. */
   const page = (
-    <div>
+    <div className={underSheet ? 'km-under-sheet' : undefined}>
       <SmoothScroll enabled={SMOOTH.test(path)} />
       {children}
     </div>
   );
-  if (isStaffPath(path)) return page;
+  if (underSheet || isStaffPath(path)) return page;
   return (
-    <ViewTransition enter="k-page" exit="k-page" update={moving ? 'k-page-update' : 'none'} default="none">
+    <ViewTransition enter="k-page" exit={opening ? 'none' : 'k-page'} update={moving ? 'k-page-update' : 'none'} default="none">
       {page}
     </ViewTransition>
   );

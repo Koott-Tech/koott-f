@@ -12,6 +12,7 @@ import NavPendingHint from "@/components/site/NavPendingHint";
 import { PostHogProvider } from "@/components/analytics/PostHogProvider";
 import AnalyticsProvider from "@/components/analytics/AnalyticsProvider";
 import ConsentBanner from "@/components/analytics/ConsentBanner";
+import ProfileOpening from "@/components/features/profile/ProfileOpening";
 import ThirdPartyAnalytics from "@/components/analytics/ThirdPartyAnalytics";
 import { jsonLdString } from "@/lib/seo";
 import { loginEntryScript } from "@/lib/loginEntry";
@@ -596,6 +597,8 @@ export default async function RootLayout({ children }) {
         {/* The cookie banner comes first, so Tab meets it before the page, and stays outside the
             providers, which are drawn anew between Home and other pages. */}
         <ConsentBanner />
+        {/* The sheet a therapist's profile opens in, kept while the page changes under it. */}
+        <ProfileOpening />
         <PostHogProvider>
           <ConditionalProviders>
             {/* No site frame here (story 2.1): each route wears its own through

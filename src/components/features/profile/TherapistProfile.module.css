@@ -654,9 +654,15 @@ button.next { text-align: left; -webkit-tap-highlight-color: transparent; }
   .wrap { grid-template-columns: 380px minmax(0, 1fr); column-gap: 48px; }
 }
 
-/* ── D11.10: the route skeleton (ProfileSkeleton) and the hand-over from it ── */
-/* Opened over the skeleton, whose bar has already slid up: no second slide. */
+/* ── D11.10: the skeleton in the card's sheet (ProfileSkeleton) and the hand-over from it ── */
+/* Opened under the sheet, whose bar is already in place: no slide of its own. */
 .bookbarIn[data-settled] { animation: none; }
-/* The skeleton fills the screen, so the footer never shows under it. */
-.skeleton { min-height: 100vh; }
+/* The skeleton fills the sheet, which starts under the site header, so its bar and
+   tabs keep no room for one. */
+.skeleton { --top: 0px; min-height: 100vh; }
+@media (min-width: 768px) { .skeleton { --top: 1px; } } /* the page's bar rests at 64, the sheet starts at 63 */
+/* Its Book bar is in place from the start and has nothing scrolling behind it: no
+   slide of its own and no blur to work out on every frame of the sheet's slide. */
+.skeleton .bookbarIn { animation: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.skeleton .ringTurn { animation: none; }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

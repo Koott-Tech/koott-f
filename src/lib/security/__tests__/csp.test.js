@@ -123,7 +123,10 @@ describe('next.config.mjs headers (built output)', () => {
 
   it('staff pages and Google’s return pages may be stored by nobody on the way', () => {
     const { headers } = config();
-    const noStore = headers.filter((e) => e.headers.some((h) => h.key === 'Cache-Control'));
+    const kept = ['/therapists/:file(.*\\.webp)', '/design/profile3/:file(.*)']; // public pictures, the same for everyone
+    const cached = headers.filter((e) => e.headers.some((h) => h.key === 'Cache-Control'));
+    expect(cached.filter((e) => /^public/.test(e.headers[0].value)).map((e) => e.source)).toEqual(kept);
+    const noStore = cached.filter((e) => !kept.includes(e.source));
     expect(noStore.every((e) => e.headers.length === 1 && e.headers[0].value === 'private, no-store')).toBe(true);
     const portals = Object.keys(require('../../staffRoles').PORTAL_ROLES).map((p) => `${p}/:path*`);
     expect(noStore.map((e) => e.source)).toEqual(expect.arrayContaining([...portals, '/auth/:path*']));

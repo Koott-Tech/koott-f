@@ -119,6 +119,11 @@ const nextConfig = {
         has: [routing.portal],
         headers: [...policy(sites.find((s) => s.role === 'portal').api), noindex],
       }] : []),
+      // The therapists' photos and the profile's own pictures: without this the browser asks about
+      // each one again on every page that shows it, and the photo comes in late on the profile.
+      ...['/therapists/:file(.*\\.webp)', '/design/profile3/:file(.*)'].map((source) => ({
+        source, headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
+      })),
       // Google's answer is in these pages' address until their first script runs (lib/googleReturn),
       // and style sheets may be asked for before that. No request from them names its address.
       { source: '/auth/google-calendar/callback', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },

@@ -1,0 +1,1 @@
+export { RevealImg } from './RevealImg';

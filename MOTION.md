@@ -43,6 +43,7 @@ for something people see all day.
 | `--km-dur-page` | 220ms | Route change: the new page's fade in (after the old page's 150 ms `--km-dur-exit` fade out) |
 | `--km-dur-nav-wait` | 120ms | Route change: how long a move may take before the top bar shows (D11.14) |
 | `--km-dur-nav-crawl` | 2400ms | Route change: the top bar's crawl while the next page loads (D11.14) |
+| `--km-dur-open` | 440ms | A therapist's profile sliding in over the list (`open`) |
 | `--km-page-shift` | 12px | Route change: the slide between listing, profile and booking (`pageShift`) |
 | `--km-stagger` | 45ms | Step between items in a group |
 | `--km-dur-ring-turn` | 8000ms | Profile ring: one turn per 8 s (`.km-loop-ring`) |
@@ -89,6 +90,8 @@ Tailwind's own `ease-out`/`ease-in-out` are weak curves. In Tailwind, write
 | Marquee row (two identical sets in a track) | `km-loop-marquee` + `--km-marquee-distance` | n/a |
 | Sheen across a button | `km-loop-sheen` on the band + `--km-sheen-distance` | n/a |
 | Route change | `app/template.js`: React `<ViewTransition>` (class `k-page`) + the `::view-transition` rules in `motion.css`; the direction from `lib/pageTransition`. Fixed bars hold still with their own `view-transition-name` | n/a |
+| A therapist's profile from a card | `lib/profileOpening` + `features/profile/ProfileOpening` (root layout): a sheet with what the card knows slides in over `--km-dur-open` (440 ms, drawer curve) once it is painted, the page changes under it as it comes to rest, then the sheet fades (160 ms). No view transition: `app/template.js` stands aside | n/a |
+| A picture that downloads | `primitives/RevealImg`: fades in once loaded; a cached one is simply there | n/a |
 | A click that leaves the page | `NavPendingHint` (root layout) sets `data-k-nav-pending` on `<html>`; `.km-nav-hint` draws a 2 px top bar after `--km-dur-nav-wait` | n/a |
 | Rare success moment | n/a | `presets.pop` |
 | Drag, swipe, gestures | n/a | `spring.gentle` |

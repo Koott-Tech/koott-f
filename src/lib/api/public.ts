@@ -124,6 +124,10 @@ export const therapists = {
   packagesBody: (id: string) =>
     request<Envelope<TherapistPackages> | null>(`/public/psychologists/${id}/packages`, { profile: 'body' }),
 
+  /** The same on the server, cached (tag `therapists`): the profile's first paint. */
+  packagesRead: (id: string, o?: ReadOptions) =>
+    request<Envelope<TherapistPackages> | null>(`/public/psychologists/${enc(id)}/packages`, { ...readOptions(o, TAG.therapists), profile: 'body' }),
+
   /** GET /public/psychologists/cache-version — the listing's local-cache key. */
   cacheVersion: () => request<Envelope<{ cache_version?: number }>>('/public/psychologists/cache-version'),
 };

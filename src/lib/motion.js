@@ -41,6 +41,7 @@ export const ms = {
   toast: 400,
   exit: 150,
   page: 220,
+  open: 440, // a therapist's profile sliding in over the list (--km-dur-open)
   navWait: 120, // route change: how long a move may take before the top bar shows (--km-dur-nav-wait; D11.14)
   navCrawl: 2400, // route change: the top bar's crawl while the next page loads (--km-dur-nav-crawl; D11.14)
   stagger: 45,
