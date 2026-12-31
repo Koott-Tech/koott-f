@@ -146,10 +146,11 @@ for (const size of SIZES) {
         await page.getByRole('button', { name: 'Session options' }).click();
         await page.getByRole('menuitem', { name: 'Reschedule' }).click();
         const sheet = page.getByRole('dialog');
-        await sheet.getByRole('button', { name: /^FRI 11 December/ }).click();
+        await sheet.getByRole('button', { name: /^Fri\s*11 December/i }).click();
         await sheet.getByRole('button', { name: '7:30 PM', exact: true }).click();
-        expect(await sheet.innerText()).not.toMatch(/₹|INR/);
-        await sheet.getByRole('button', { name: /^Reschedule/ }).last().click();
+        await expect(sheet.getByRole('heading', { name: 'Move your session?' })).toBeVisible();
+        expect(await sheet.innerText()).not.toMatch(/₹(?!0(?!\S))|INR/); // "To pay ₹0" is no price of hers
+        await sheet.getByRole('button', { name: 'Move session' }).click();
         await expect(sheet).toBeHidden();
         expect(api.requests.filter((r) => r.path === `/clients/sessions/${mine.id}/reschedule`)).toHaveLength(1);
       });

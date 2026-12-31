@@ -196,7 +196,7 @@ test('the ⋮ menus open the change sheet where they are; Change therapist switc
     await expect(page.getByRole('menu', { name: 'Session options' })).toBeVisible();
     await scanScreen(page, 'My sessions · menu');
     await page.getByRole('menuitem', { name: 'Reschedule' }).click();
-    await expect(sheet.getByRole('heading', { name: 'Reschedule Session' })).toBeVisible();
+    await expect(sheet.getByRole('heading', { name: 'Move to' })).toBeVisible();
     await expect(page).toHaveURL(/\/profile\/sessions$/);
     await scanScreen(page, 'My sessions · time sheet', { include: '[role="dialog"]' });
     await sheet.getByRole('button', { name: 'Close' }).click();
@@ -211,7 +211,7 @@ test('the ⋮ menus open the change sheet where they are; Change therapist switc
     await scanScreen(page, 'Change sheet · therapists', { include: '[role="dialog"]' });
     await sheet.getByRole('button', { name: /Joseph Kurian/ }).click();
     await expect(sheet.getByRole('heading', { name: 'Choose a time with Joseph Kurian' })).toBeVisible();
-    await sheet.getByRole('button', { name: /^FRI 11 December/ }).click();
+    await sheet.getByRole('button', { name: /^Fri\s*11 December/i }).click();
     await sheet.getByRole('button', { name: '7:30 PM', exact: true }).click();
     await sheet.getByRole('button', { name: 'Switch therapist' }).click();
     await expect(sheet).toBeHidden();

@@ -97,11 +97,11 @@ test('1. a client signs in, books, pays and moves the session one day later', as
     await page.goto(`/profile/sessions/${id}`);
     await page.getByRole('button', { name: 'Reschedule or cancel' }).click();
     await sheet.getByRole('button', { name: /Change Date & Time/ }).click();
-    await expect(sheet.getByRole('heading', { name: 'Reschedule Session' })).toBeVisible();
+    await expect(sheet.getByRole('heading', { name: 'Move to' })).toBeVisible();
     await sheet.getByRole('button', { name: new RegExp(`\\b${next.long}`) }).first().click();
     await sheet.getByRole('button', { name: to, exact: true }).click();
-    await sheet.getByRole('button', { name: 'Reschedule Session' }).click();
-    await expect(page.getByText(/^Moved to/)).toBeVisible();
+    await sheet.getByRole('button', { name: 'Move session' }).click();
+    await expect(page.getByText(/^Moved\. /)).toBeVisible();
   });
 
   await test.step('the old time is free again and the new one is gone; the session stays', async () => {

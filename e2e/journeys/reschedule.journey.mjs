@@ -16,9 +16,10 @@ import { startJourney, unexpectedMisses } from './support/journey.mjs';
 const RESCHEDULE = `/clients/sessions/${SESSION_ID}/reschedule`;
 const sheetOf = (page) => page.getByRole('dialog');
 const pickFriday730 = async (sheet) => {
-  await sheet.getByRole('button', { name: /^FRI 11 December/ }).click();
+  await sheet.getByRole('button', { name: /^Fri\s*11 December/i }).click();
   await sheet.getByRole('button', { name: '7:30 PM', exact: true }).click();
-  await expect(sheet.getByRole('button', { name: '7:30 PM', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(sheet.getByRole('heading', { name: 'Move your session?' })).toBeVisible();
+  await expect(sheet).toContainText('Fri, 11 Dec, 7:30 PM');
 };
 
 test('reschedule a session', async ({ page, baseURL }) => {
@@ -48,19 +49,19 @@ test('reschedule a session', async ({ page, baseURL }) => {
     await scanScreen(page, 'Change sheet · choices', { include: '[role="dialog"]' });
   });
 
-  await test.step('Change Date & Time: booking\'s days and times, India\'s zone chip', async () => {
+  await test.step('Change Date & Time: booking\'s days and times, and when the session is now', async () => {
     await sheet.getByRole('button', { name: /Change Date & Time/ }).click();
-    await expect(sheet.getByRole('heading', { name: 'Reschedule Session' })).toBeVisible();
+    await expect(sheet.getByRole('heading', { name: 'Move to' })).toBeVisible();
     await expect(sheet.getByRole('group', { name: 'Choose a day' })).toBeVisible();
-    await expect(sheet.getByText('IST', { exact: true })).toBeVisible();
+    await expect(sheet.getByText('Now on Thu, 10 Dec, 6:00 PM')).toBeVisible();
     await scanScreen(page, 'Change sheet · time', { include: '[role="dialog"]' });
   });
 
   await test.step('Fri 11 Dec, 7:30 PM: the IST date and time are sent; the toast says where it moved', async () => {
     await pickFriday730(sheet);
-    await sheet.getByRole('button', { name: 'Reschedule Session' }).click();
+    await sheet.getByRole('button', { name: 'Move session' }).click();
     await expect(sheet).toBeHidden();
-    await expect(page.getByText('Moved to Fri 11 Dec, 7:30 PM')).toBeVisible();
+    await expect(page.getByText('Moved. Meera knows too')).toBeVisible();
     const put = api.requests.filter((r) => r.method === 'PUT' && r.path === RESCHEDULE);
     expect(put).toHaveLength(1);
     expect(put[0].body).toEqual({ new_date: '2026-12-11', new_time: '19:30:00', psychologist_id: 'a3f1c2d4-1111-4a6b-9c01-000000000001' });
@@ -141,17 +142,17 @@ test('a server error keeps the chosen time; a time taken meanwhile offers the ne
     await page.goto(`/profile/sessions/${SESSION_ID}`);
     await page.getByRole('button', { name: 'Session options' }).click();
     await page.getByRole('menuitem', { name: 'Reschedule' }).click();
-    await expect(sheet.getByRole('heading', { name: 'Reschedule Session' })).toBeVisible();
+    await expect(sheet.getByRole('heading', { name: 'Move to' })).toBeVisible();
     await pickFriday730(sheet);
-    await sheet.getByRole('button', { name: 'Reschedule Session' }).click();
+    await sheet.getByRole('button', { name: 'Move session' }).click();
     await expect(sheet.getByRole('alert')).toContainText('Something went wrong. Please try again.');
-    await expect(sheet.getByRole('button', { name: '7:30 PM', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(sheet.getByRole('heading', { name: 'Reschedule Session' })).toBeVisible();
+    await expect(sheet.getByRole('heading', { name: 'Move your session?' })).toBeVisible();
+    await expect(sheet).toContainText('Fri, 11 Dec, 7:30 PM');
     await scanScreen(page, 'Change sheet · error', { include: '[role="dialog"]' });
   });
 
   await test.step('Taken meanwhile: the notice and the nearest free time, in the sheet', async () => {
-    await sheet.getByRole('button', { name: 'Reschedule Session' }).click();
+    await sheet.getByRole('button', { name: 'Move session' }).click();
     const notice = sheet.getByRole('alert');
     await expect(notice).toContainText('Oops! That slot was just booked');
     await expect(notice).toContainText('Someone else booked Fri 11 Dec, 7:30 PM before you could finish.');

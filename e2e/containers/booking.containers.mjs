@@ -104,12 +104,12 @@ test('sign in, book and pay, reschedule, cancel, refund', async ({ page, browser
     await page.getByRole('button', { name: 'Reschedule or cancel' }).click();
     await scan('Containers · change sheet', inSheet);
     await sheet.getByRole('button', { name: /Change Date & Time/ }).click();
-    await expect(sheet.getByRole('heading', { name: 'Reschedule Session' })).toBeVisible();
+    await expect(sheet.getByRole('heading', { name: 'Move to' })).toBeVisible();
     await sheet.getByRole('button', { name: new RegExp(`\\b${moved.long}`) }).first().click();
     await sheet.getByRole('button', { name: '3:00 PM', exact: true }).click();
     await scan('Containers · new time', inSheet);
-    await sheet.getByRole('button', { name: 'Reschedule Session' }).click();
-    await expect(page.getByText(/^Moved to/)).toBeVisible();
+    await sheet.getByRole('button', { name: 'Move session' }).click();
+    await expect(page.getByText(/^Moved\. /)).toBeVisible();
     await expect(sheet).toHaveCount(0);
     expect(session()).toMatchObject({ date: moved.iso, time: '15:00:00' });
     expect(['booked', 'rescheduled']).toContain(session().status);

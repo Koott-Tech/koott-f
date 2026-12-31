@@ -873,8 +873,8 @@ const SESSION_DETAILS_STATES = [
     act: async (p) => {
       await p.getByRole('button', { name: 'Reschedule or cancel' }).click();
       await p.getByRole('button', { name: /Change Date & Time/ }).click();
-      const sheet = p.getByRole('dialog', { name: 'Reschedule Session' });
-      await sheet.getByRole('button', { name: /^FRI 11 December/ }).click();
+      const sheet = p.getByRole('dialog', { name: 'Move to' });
+      await sheet.getByRole('button', { name: /^Fri\s*11 December/i }).click();
       await sheet.getByRole('button', { name: '7:30 PM', exact: true }).click();
       await advance(p);
     },

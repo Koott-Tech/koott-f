@@ -76,19 +76,19 @@ for (const { api: version, booked, therapist, minutes, first, next, sent } of CA
     await expect(page.getByText(`${minutes} minutes with`)).toBeVisible();
     await page.getByRole('button', { name: 'Session options' }).click();
     await page.getByRole('menuitem', { name: 'Reschedule' }).click();
-    await sheet.getByRole('button', { name: /^FRI 11 December/ }).click();
+    await sheet.getByRole('button', { name: /^Fri\s*11 December/i }).click();
     await sheet.getByRole('button', { name: first, exact: true }).click();
     const taken = `2026-12-11 ${first.replace(/^(\d):/, '0$1:').replace(/ AM$/, ':00')}`;
     api.state.takenSlots = [taken]; // somebody else books it now
-    await sheet.getByRole('button', { name: 'Reschedule Session' }).click();
+    await sheet.getByRole('button', { name: 'Move session' }).click();
     await expect(sheet.getByRole('alert')).toContainText('Oops! That slot was just booked');
 
-    await sheet.getByRole('button', { name: /^FRI 11 December/ }).click();
+    await sheet.getByRole('button', { name: /^Fri\s*11 December/i }).click();
     await expect(sheet.getByRole('button', { name: first, exact: true })).toHaveCount(0);
     await sheet.getByRole('button', { name: next, exact: true }).click();
-    await sheet.getByRole('button', { name: 'Reschedule Session' }).click();
+    await sheet.getByRole('button', { name: 'Move session' }).click();
     await expect(sheet).toBeHidden();
-    await expect(page.getByText(`Moved to Fri 11 Dec, ${next}`)).toBeVisible();
+    await expect(page.getByText(/^Moved\. /)).toBeVisible();
 
     const moves = api.requests.filter((r) => r.method === 'PUT' && r.path === `/clients/sessions/${ID}/reschedule`);
     expect(moves.map((r) => r.body.new_time)).toEqual([taken.slice(11), sent]);
@@ -138,7 +138,7 @@ test.describe('a visitor in New York', () => {
       await page.getByRole('menuitem', { name: 'Reschedule' }).click();
     };
     await openAt('10:05:00');
-    await expect(sheet.getByRole('heading', { name: 'Reschedule Session' })).toBeVisible();
+    await expect(sheet.getByRole('heading', { name: 'Move to' })).toBeVisible();
     await expect(sheet.getByRole('group', { name: 'Choose a day' })).toBeVisible();
     await openAt('09:55:00');
     await expect(sheet.getByRole('heading', { name: 'Change date & time' })).toBeVisible();

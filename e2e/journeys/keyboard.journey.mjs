@@ -424,7 +424,7 @@ for (const width of [390, 1280]) {
         await expect(menu.getByRole('menuitem').first()).toBeFocused();
         await page.keyboard.press('ArrowDown');
         await page.keyboard.press('Enter');
-        const sheet = page.getByRole('dialog', { name: 'Reschedule Session' });
+        const sheet = page.getByRole('dialog', { name: 'Move to' });
         await expectTrapped(page, sheet, { presses: 6 });
         await expect(page).toHaveURL(/\/profile$/);
         await expectIconControls(page, `Change sheet @${width}`, '[role="dialog"]');
@@ -476,7 +476,7 @@ for (const width of [390, 1280]) {
         await expectTrapped(page, sheet, { presses: 6 });
         await tabTo(page, sheet.getByRole('button', { name: /Change Date & Time/ }));
         await page.keyboard.press('Enter');
-        const time = page.getByRole('dialog', { name: 'Reschedule Session' });
+        const time = page.getByRole('dialog', { name: 'Move to' });
         await expect(time.getByRole('group', { name: 'Choose a day' })).toBeVisible();
         await expect.poll(() => focusedIs(time)).toBe(true);
         await escapeBackTo(page, time, opener);
