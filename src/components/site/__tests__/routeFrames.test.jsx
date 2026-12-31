@@ -133,8 +133,7 @@ describe('client and app screens (requirements 11, 12, 14)', () => {
   test('AccountFrame: header from 768, no footer, WhatsApp, ProfileShell inside <main>', () => {
     const el = AccountFrame({ wide: true, children: 'content' });
     expect(el.type).toBe(ClientPageShell);
-    expect(el.props).toMatchObject({ phoneHeader: false, footer: false, backBar: null });
-    expect(el.props.whatsapp).toBeUndefined();
+    expect(el.props).toMatchObject({ phoneHeader: false, footer: false, backBar: null, whatsapp: true });
     expect(el.props.children.props).toMatchObject({ wide: true, children: 'content' });
   });
 

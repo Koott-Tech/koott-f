@@ -116,11 +116,13 @@ describe('a first purchase', () => {
         expect(screen.getByText('Individual Therapy · 90 min')).toBeInTheDocument();
         // The plan still stands: with a new time, Review.
         await press(label);
-        expect(await screen.findByText(/10:40 AM - 12:10 PM/)).toBeInTheDocument();
+        expect(await screen.findByText(/, 10:40 AM$/)).toBeInTheDocument();
+        expect(screen.getByText('IST, 90 minutes')).toBeInTheDocument();
       } else {
         // These are the starts it books, so the time stays.
         expect(await screen.findByRole('heading', { name: 'Review and pay' })).toBeInTheDocument();
-        expect(screen.getByText(/10:00 AM - 11:30 AM/)).toBeInTheDocument();
+        expect(screen.getByText(/, 10:00 AM$/)).toBeInTheDocument();
+        expect(screen.getByText('IST, 90 minutes')).toBeInTheDocument();
       }
     },
   );
@@ -145,7 +147,8 @@ describe('a first purchase', () => {
     await waitFor(() => expect(asked()).toContain('individual'));
     await act(async () => {});
     await act(async () => { come(); });
-    expect(await screen.findByText(/10:40 AM - 12:10 PM/)).toBeInTheDocument();
+    expect(await screen.findByText(/, 10:40 AM$/)).toBeInTheDocument();
+    expect(screen.getByText('IST, 90 minutes')).toBeInTheDocument();
   });
 
   test.each([['', true], [', with no plans to be had', false]])('a time from a link that somebody took: that is still said%s', async (_label, sold) => {
@@ -253,7 +256,8 @@ describe('a first purchase', () => {
 
   test('a single session of another plan stays at 50 minutes', async () => {
     await open(`type=individual&date=${DAY}&time=10:00&plan=${SINGLE.id}`);
-    expect(await screen.findByText(/10:00 AM - 10:50 AM/)).toBeInTheDocument();
+    expect(await screen.findByText(/, 10:00 AM$/)).toBeInTheDocument();
+    expect(screen.getByText('IST, 50 minutes')).toBeInTheDocument();
     expect(new Set(asked())).toEqual(new Set(['individual']));
   });
 });

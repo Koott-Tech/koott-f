@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 // The 31 Dec order: kind → time → plan → the number (only when not signed in) → Review.
 // Everyone here is made up.
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
@@ -200,7 +200,7 @@ test('a pack held with this therapist: one press, and a session of it is booked'
   await press('10:00 AM');
   expect(await heading('Use your pack')).toBeInTheDocument();
   await press('Use 1 session');
-  await press('Confirm booking');
+  await press('Book session');
   expect(clientApi.bookRemainingSession).toHaveBeenCalledWith(expect.objectContaining({ package_id: 'cp-1', scheduled_time: '10:00:00' }));
 });
 
@@ -214,4 +214,16 @@ test('the fortnight is full: the first later day is shown; with none, fully book
   expect(await screen.findByText(/Leela is fully booked/)).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Tell me when Leela is free' }).getAttribute('href')).toMatch(/^https:\/\/wa\.me\//);
   expect(screen.getByRole('link', { name: 'See similar therapists' })).toHaveAttribute('href', '/book-malayali-psychologists');
+});
+
+test('signed in with no email on the account: it is asked over Review, and Pay follows', async () => {
+  mockUser = { ...CLIENT, email: '' };
+  await open('type=individual&step=date');
+  await press('10:00 AM');
+  await press(/^3 sessions/);
+  const sheet = await screen.findByRole('dialog', { name: 'What should Leela call you?' });
+  fireEvent.change(within(sheet).getByLabelText('Email id'), { target: { value: 'asha@example.com' } });
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Continue to review' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(screen.getByRole('button', { name: /^Pay/ })).toBeEnabled();
 });

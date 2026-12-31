@@ -1,7 +1,8 @@
 'use client';
 
 import Image from 'next/image';
-import { CopyButton, refOf } from '@/components/features/account/shared';
+import { Copy } from '@/components/composites/SessionCard';
+import { refOf } from '@/components/features/account/shared';
 import { timeLabel } from '@/lib/sessionSlots';
 import { dayText, kindText, meetText } from '../sessionWords';
 import s from './Booked.module.css';
@@ -76,7 +77,7 @@ export function Ticket({
             {sessionId ? (
               <div className={s.endCell}>
                 <dt className={s.endLabel}>Booking ID</dt>
-                <dd className={s.endValue}>{refOf(sessionId)}<span className={s.copy}><CopyButton value={String(sessionId)} label="Copy the booking id" /></span></dd>
+                <dd className={s.endValue}>{refOf(sessionId)}<span className={s.copy}><Copy value={String(sessionId)} label="Copy the booking id" /></span></dd>
               </div>
             ) : <span />}
             {paid ? (
