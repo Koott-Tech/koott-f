@@ -37,8 +37,7 @@
    their own size, the Untitled set scales its stroke with the icon). */
 .top .help { box-shadow: none; }
 .top .help > span { gap: var(--spacing-k-4); }
-.top .glassHelp > span { gap: 6px; }
-.top > button:first-child:not(.glass) { color: var(--color-k-text-primary); }
+.top > button:first-child { color: var(--color-k-text-primary); }
 .top [data-icon] path { stroke-width: 2px; vector-effect: non-scaling-stroke; }
 
 /* ── title (pad 16/16/0) ── */
@@ -104,9 +103,6 @@
 /* Payments' banner (8074:13455): "View all" and the chevron in text/brand. */
 .bannerAllBrand { color: var(--color-k-text-brand); }
 
-/* ── tabs and their panels: the list sits 24 under the tabs ── */
-.tabs.tabs { gap: var(--spacing-k-24); }
-
 /* ── the card list ── */
 .list { display: flex; flex-direction: column; gap: var(--spacing-k-16); }
 .skeleton.skeleton { height: 207px; }
@@ -129,68 +125,6 @@
   line-height: 20px;
   color: var(--color-k-text-secondary);
 }
-/* The Tele MANAS number (H98): the line's own colour, underlined; no new colour. */
-.noteLink { color: inherit; text-decoration: underline; }
-
-/* ── the lime hero on the detail screens (story 3.7; Figma 8063:4316): a vertical
-   lime-600 → lime-500 gradient, glass Back / Close and Help (8063:4333, 8063:4340:
-   white 20% with a 7.45 blur, no border; Help a 70×32 pill), then the heading and
-   its line in white. Session details uses it; Refund details (3.9) takes the glass
-   buttons and its own peach. Rules that restyle a primitive carry two classes. ── */
-.hero {
-  padding-bottom: var(--spacing-k-32);
-  background: linear-gradient(180deg, var(--k-lime-600) 0%, var(--k-lime-500) 100%);
-  color: var(--color-k-text-on-dark);
-}
-.top .glass,
-.top .glassHelp {
-  background: var(--color-k-glass-hero);
-  -webkit-backdrop-filter: blur(var(--k-blur-glass-hero));
-  backdrop-filter: blur(var(--k-blur-glass-hero));
-  border-color: transparent;
-  box-shadow: none;
-  color: var(--color-k-text-on-dark);
-}
-.top .glassHelp { width: 70px; padding: 0; }
-.heroText {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-k-8);
-  padding: var(--spacing-k-16) var(--spacing-k-16) 0;
-}
-.heroTitle {
-  margin: 0;
-  font-family: inherit;
-  font-size: var(--text-k-display);
-  font-weight: var(--text-k-display--font-weight);
-  line-height: var(--text-k-display--line-height);
-  letter-spacing: -.64px;
-  color: var(--color-k-text-on-dark);
-}
-.heroLine {
-  margin: 0;
-  font-size: var(--text-k-body-lg);
-  font-weight: 400;
-  line-height: var(--text-k-body-lg--line-height);
-  color: var(--color-k-text-on-dark);
-}
-.heroLine strong { font-weight: 700; }
-.heroBreak { display: inline; }
-
-/* ── the coupon illustration in a paid bill's saved strip (story 3.7, 10101:11832;
-   shared with Refund details in 3.9): a 36×26 place; its glow spills past it. ── */
-.couponArt {
-  position: relative;
-  flex: none;
-  width: 36px;
-  height: 26px;
-}
-.couponArt img {
-  position: absolute;
-  top: -12px;
-  left: -10.74px;
-  max-width: none;
-}
 
 /* ── tablet (768 to 899): two cards across ── */
 @media (min-width: 768px) and (max-width: 899px) {
@@ -204,13 +138,6 @@
   .top { height: 72px; padding: var(--spacing-k-16) 0; }
   .title { padding: var(--spacing-k-16) 0 0; }
   .body { padding: var(--spacing-k-24) 0 72px; }
-  .heroText { padding: var(--spacing-k-16) 0 0; }
-  .heroBreak { display: none; }
-  .heroTitle {
-    font-size: var(--text-k-display-lg);
-    line-height: var(--text-k-display-lg--line-height);
-    letter-spacing: -.8px;
-  }
   .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: var(--spacing-k-20); align-items: start; }
-  .banner, .tabList.tabList { max-width: 560px; }
+  .banner { max-width: 560px; }
 }

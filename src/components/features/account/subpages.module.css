@@ -1,4 +1,4 @@
-/* The account sub-pages (story 5.1): Personal details, Packages, Receipts, Reports.
+/* The account sub-pages (story 5.1): Packages, Receipts, Reports.
    No Figma frame draws them, so every part takes the nearest account frame's pattern:
    the card is Payments' MoneyCard (8074:13442: radius 24, hairline, xs shadow, 16
    padding, a rule, the grey rail for the card's one action); the title and the column
@@ -91,14 +91,6 @@
   line-height: 20px;
   color: var(--color-k-text-secondary);
 }
-/* Two actions side by side (Reports: the report, and feedback). */
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-k-8);
-  padding: 0 var(--spacing-k-16) var(--spacing-k-16);
-}
-.actions > * { flex: 1 1 140px; }
 .done.done { justify-content: center; min-height: 36px; }
 /* A failed action on one row: koott-b's words, under the card, the rest unchanged. */
 .rowError {
@@ -162,30 +154,6 @@
   outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
   outline-offset: 2px;
 }
-
-/* ── Personal details ── */
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-k-20);
-  max-width: 640px;
-}
-.pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-k-20); }
-.section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-k-16);
-  padding-top: var(--spacing-k-20);
-  border-top: var(--k-stroke-default) solid var(--color-k-border-default);
-}
-.h2 {
-  margin: 0;
-  font-family: inherit;
-  font-size: var(--text-k-title);
-  font-weight: var(--text-k-title--font-weight);
-  line-height: var(--text-k-title--line-height);
-  color: var(--color-k-text-primary);
-}
 .req { color: var(--color-k-text-error); }
 .formError {
   display: flex;
@@ -200,8 +168,6 @@
   line-height: 20px;
   color: var(--color-k-text-error);
 }
-.formActions { display: flex; justify-content: flex-end; }
-.formSkeleton { display: flex; flex-direction: column; gap: var(--spacing-k-20); max-width: 640px; }
 
 /* ── the report and feedback sheets ── */
 .sheetBody { display: flex; flex-direction: column; gap: var(--spacing-k-20); }
@@ -240,7 +206,8 @@
 .ratingNote { font-size: 14px; line-height: 20px; color: var(--color-k-text-secondary); }
 .sheetActions { display: flex; justify-content: flex-end; gap: var(--spacing-k-8); flex-wrap: wrap; }
 
-/* ── from 600: two fields to a row on Personal details ── */
-@media (min-width: 600px) {
-  .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
+
+/* ── Reports' rows (Figma 10947:10710): one tap, 80 high ── */
+.report.report { min-height: 80px; }
+.reportTitle { font-size: 16px; font-weight: 600; line-height: 23px; }
+.reportSub { color: var(--k-ses-soft); font-size: 14px; line-height: 20px; }

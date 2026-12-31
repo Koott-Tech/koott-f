@@ -7,7 +7,6 @@
 
 import { dayOf } from '@/lib/format';
 import { IST } from '@/lib/sessionClock';
-import { childNameOf } from '@/lib/childName';
 
 /* ── dates and times, always in India's zone ─────────────────────────────── */
 
@@ -137,36 +136,42 @@ export function splitPhone(stored) {
   return { country_code: '+91', phone_number: phone };
 }
 
-/** The form from a profile, with today's placeholder clean-up (child name "Pending", age 1). */
+/** The form from a profile: the name in one piece, and the number split into its code and the rest. */
 export function profileFormOf(profile) {
   const p = profile || {};
-  const childName = childNameOf(p);
-  const childAge = p.child_age && p.child_age !== 1 && p.child_age !== null ? String(p.child_age) : '';
   return {
+    name: [p.first_name, p.last_name].filter(Boolean).join(' ').trim(),
     first_name: p.first_name || '',
-    last_name: p.last_name || '',
     ...splitPhone(p.phone_number),
-    child_name: childName,
-    child_age: childAge,
+    email: p.email || '',
+    verified: Boolean(p.phone_number && p.phone_verified_at),
   };
 }
 
 /** Whether the profile already carries a name (then the form fills from it, with no read). */
 export const hasName = (profile) => Boolean(profile?.first_name || profile?.last_name);
 
-/** The PUT /clients/profile body, exactly as today's page built it. */
-export function profilePayload(form) {
-  const payload = {
-    first_name: form.first_name,
-    phone_number: form.country_code + form.phone_number,
-  };
-  if (form.last_name !== undefined && form.last_name !== null) payload.last_name = form.last_name.trim() || '';
-  if (form.child_name !== undefined && form.child_name !== null) payload.child_name = form.child_name.trim() || '';
-  if (form.child_age !== undefined && form.child_age !== null && form.child_age !== '' && form.child_age !== '0') {
-    const age = Number(form.child_age);
-    if (!Number.isNaN(age) && age > 0) payload.child_age = age;
-  } else if (form.child_age === '' || form.child_age === null || form.child_age === '0') {
-    payload.child_age = null;
+/**
+ * The one Name field as koott-b stores it. Unchanged, or with the same first name in front,
+ * the stored split stays ("Mary Ann" + "Jose"); a new name's first word is the first name.
+ */
+export function nameParts(name, stored = {}) {
+  const typed = String(name || '').trim().replace(/\s+/g, ' ');
+  const first = String(stored.first_name || '').trim().replace(/\s+/g, ' ');
+  if (first && (typed === first || typed.startsWith(`${first} `))) {
+    return { first_name: first, last_name: typed.slice(first.length).trim() };
   }
+  const [head = '', ...rest] = typed.split(' ');
+  return { first_name: head, last_name: rest.join(' ') };
+}
+
+/**
+ * The PUT /clients/profile body: only what the screen shows. The child's name and age, the
+ * time zone and the rest are left out, so koott-b keeps them. The number goes along only
+ * while it is not verified (a verified one is locked).
+ */
+export function profilePayload(form, { withPhone = false } = {}) {
+  const payload = nameParts(form.name, form);
+  if (withPhone) payload.phone_number = form.country_code + form.phone_number;
   return payload;
 }

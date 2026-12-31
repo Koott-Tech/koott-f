@@ -1,28 +1,26 @@
 'use client';
 
 /**
- * Reports (/profile/reports) on the account chassis (story 5.1). No Figma frame draws
- * it: the rows are Payments' card (8074:13442), the two sheets the Sheet primitive
- * (3.11's rules: focus in, Esc and the veil close, focus goes back; one sheet at a
- * time, EX-5). Today's words and calls: GET /clients/sessions?status=completed, five
- * to a page (through useApi), free assessments left out; feedback through
- * clientApi.submitSessionFeedback.
+ * Reports and prescription (/profile/reports; Figma 10947:10710, 31 Dec): one tap row for
+ * each completed session, "Session summary" once there is one, "Session with …" until
+ * then. koott-b gives a client no prescriptions, uploaded reports or assessment results,
+ * so none are drawn. GET /clients/sessions?status=completed, five to a page (useApi), free
+ * assessments left out; feedback through clientApi.submitSessionFeedback.
  *
- *   a row             the therapist, "Session with …", the day and time (India's),
- *                     View Complete Report, and Give Feedback or "Feedback Submitted"
- *   the report sheet  Session Details (Date, Time, Psychologist), Session Summary,
- *                     Your Feedback. Never what is written for other therapists or the
- *                     team (report), nor the therapist's own notes (summary_notes,
- *                     session_notes): decided by the user on 23 December 2026
+ *   the report sheet  Session Details (Date, Time, Psychologist), Session Summary, Your
+ *                     Feedback, and Give Feedback until it is given. Never what is written
+ *                     for other therapists or the team (report), nor the therapist's own
+ *                     notes (summary_notes, session_notes): decided on 23 December 2026
  *   the feedback sheet  the rating and the words, both needed as today
  */
 
 import { useCallback, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useApi } from '@/lib/api/useApi';
 import { clientApi, clientReads } from '@/lib/api/client';
 import { StateBlock } from '@/components/composites/StateBlock';
 import { PriceRow } from '@/components/composites/Bill';
-import { Avatar } from '@/components/primitives/Avatar';
+import { sessionDate, SizedIcon } from '@/components/composites/SessionCard';
 import { Button } from '@/components/primitives/Button';
 import { Icon } from '@/components/primitives/Icon';
 import { Sheet } from '@/components/primitives/Sheet';
@@ -31,11 +29,13 @@ import { StatusPill } from '@/components/primitives/StatusPill';
 import { TextArea } from '@/components/primitives/TextArea';
 import { useFormErrors } from '@/components/primitives/Field';
 import { formatSessionDate } from '@/lib/sessionDate';
-import { normalizeImageUrl } from '@/lib/urlNormalizer';
-import { ListSkeleton, Pager, Subpage, listState } from './Subpage';
-import { nameOf } from './shared';
+import { ToastRegion } from '@/components/primitives/Toast';
+import { goBack } from '@/lib/clientJourney';
+import { Art, Screen, screenStyles as screen } from './Screen';
+import { ListSkeleton, Pager, listState } from './Subpage';
+import { firstNameOf } from './sessionData';
+import { nameOf, startOf } from './shared';
 import { hasFeedback, reportDay, reportTime, reportsOf, summaryOf } from './subpageData';
-import shell from './account.module.css';
 import styles from './subpages.module.css';
 
 const PER_PAGE = 5;
@@ -143,31 +143,24 @@ function FeedbackForm({ session, onDone, onCancel }) {
   );
 }
 
-function ReportRow({ session, onReport, onFeedback }) {
-  const who = session.psychologist;
-  const name = nameOf(who);
+function ReportRow({ session, onReport }) {
+  const who = firstNameOf(session.psychologist) || 'your therapist';
+  const summed = Boolean(summaryOf(session));
+  const day = sessionDate(startOf(session));
   return (
-    <article className={styles.card} data-report-card="">
-      <div className={styles.head}>
-        <Avatar name={name || 'Therapist'} src={who?.cover_image_url ? normalizeImageUrl(who.cover_image_url) : undefined} size={48} decorative />
-        <div className={styles.headText}>
-          <p className={styles.sub}>{reportDay(session.scheduled_date)} at {reportTime(session.scheduled_time)}</p>
-          <h2 className={styles.name}>Session with {name}</h2>
-        </div>
-      </div>
-      <div className={styles.actions}>
-        <Button kind="secondary" size="sm" onPress={() => onReport(session)}>View Complete Report</Button>
-        {hasFeedback(session) ? (
-          <StatusPill tone="success" className={styles.done}>Feedback Submitted</StatusPill>
-        ) : (
-          <Button kind="secondary" size="sm" iconStart="message-circle-01" onPress={() => onFeedback(session)}>Give Feedback</Button>
-        )}
-      </div>
-    </article>
+    <button type="button" className={`${screen.tapRow} ${styles.report}`} onClick={() => onReport(session)} data-report-card="">
+      <Art name="notes" size={48} />
+      <span className={screen.tapText}>
+        <span className={styles.reportTitle}>{summed ? 'Session summary' : `Session with ${who}`}</span>
+        <span className={styles.reportSub}>{summed ? `${day}, from ${who}` : day}</span>
+      </span>
+      <SizedIcon name="chevron-right" size={17} />
+    </button>
   );
 }
 
 export default function Reports() {
+  const router = useRouter();
   const [page, setPage] = useState(1);
   const read = useApi(clientReads.sessions, { status: 'completed', page, limit: PER_PAGE });
   const { rows, pages } = reportsOf(read.data, PER_PAGE);
@@ -181,7 +174,7 @@ export default function Reports() {
   }, [read]);
 
   return (
-    <Subpage title="Session Reports" name="reports">
+    <Screen name="reports" title="Reports and prescription" onBack={() => goBack(router, '/profile')} help after={<ToastRegion />}>
       <StateBlock
         state={state}
         busyLabel="Loading your reports"
@@ -189,20 +182,27 @@ export default function Reports() {
         empty={{ icon: 'file-06', title: 'No reports available', text: 'Session reports will appear here after sessions are completed.' }}
         onRetry={retry}
       >
-        <div className={shell.list}>
+        <div className={screen.list}>
           {rows.map((s) => (
-            <ReportRow key={s.id} session={s} onReport={(x) => setOpen({ kind: 'report', session: x })} onFeedback={(x) => setOpen({ kind: 'feedback', session: x })} />
+            <ReportRow key={s.id} session={s} onReport={(x) => setOpen({ kind: 'report', session: x })} />
           ))}
         </div>
         <Pager page={page} pages={pages} onPage={setPage} />
       </StateBlock>
 
       <Sheet isOpen={open?.kind === 'report'} onOpenChange={(v) => { if (!v) close(); }} title="Complete Session Report">
-        {open?.kind === 'report' ? <ReportBody session={open.session} /> : null}
+        {open?.kind === 'report' ? (
+          <>
+            <ReportBody session={open.session} />
+            {hasFeedback(open.session)
+              ? <StatusPill tone="success" className={styles.done}>Feedback Submitted</StatusPill>
+              : <Button kind="secondary" iconStart="message-circle-01" onPress={() => setOpen({ kind: 'feedback', session: open.session })}>Give Feedback</Button>}
+          </>
+        ) : null}
       </Sheet>
       <Sheet isOpen={open?.kind === 'feedback'} onOpenChange={(v) => { if (!v) close(); }} title="Session Feedback">
         {open?.kind === 'feedback' ? <FeedbackForm session={open.session} onDone={feedbackDone} onCancel={close} /> : null}
       </Sheet>
-    </Subpage>
+    </Screen>
   );
 }

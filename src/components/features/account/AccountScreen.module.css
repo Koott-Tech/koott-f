@@ -1,239 +1,86 @@
-/* Account (story 3.5; Figma "Account · A · One page" 8055:4157, drawn at 402, content
-   370). The page, the shell and the top bar are the shared chassis (account.module.css);
-   these are Account's own blocks. The phone rules come first and follow the frame; the
-   rules at the end widen the same page for tablets and laptops as before (the Figma has
-   no wide frame). Tokens only. Rules that restyle a primitive carry two classes, so they
-   win whatever order the modules load in. */
+/* Account's own parts (Figma 10947:10595 at 402: three 114 x 132 tiles, the next session,
+   one row at the foot). From 900 the tiles and the session keep the main column, the row
+   the side one, as the account was laid out before. */
+.grid { display: flex; flex: 1; flex-direction: column; gap: 16px; }
 
-/* ── body (col gap 24, pad 8/16/64) ── */
-.body {
+.id { display: flex; align-items: center; gap: 12px; }
+.avatar {
   display: flex;
-  flex-direction: column;
-  gap: var(--spacing-k-24);
-  padding: var(--spacing-k-8) var(--spacing-k-16) var(--spacing-k-64);
-}
-.main,
-.side { display: contents; }
-
-/* ── 1 who you are (row 370x60, gap 12) ── */
-.id {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-k-12);
-}
-.photo { flex: none; display: flex; }
-/* Figma draws no ring; behind the photo, cream-50 (A14) shows if it fails to load. */
-.photo .avatar {
-  background: var(--color-k-surface-avatar);
-  box-shadow: none;
-}
-.idText {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-k-4);
-}
-.name {
-  margin: 0;
-  font-family: inherit;
-  font-size: var(--text-k-heading);
-  font-weight: var(--text-k-heading--font-weight);
-  line-height: var(--text-k-heading--line-height);
-  letter-spacing: -.24px;
-  color: var(--color-k-text-primary);
-}
-.meta {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.phone,
-.since {
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 16px;
-}
-.phone { color: var(--color-k-text-secondary); }
-.since { color: var(--color-k-text-disabled); }
-.dot {
   flex: none;
-  width: 5.56px;
-  height: 5.56px;
-  border-radius: var(--radius-k-full);
-  background: var(--color-k-border-strong);
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--k-ses-avatar);
+  color: var(--k-ses-avatar-ink);
+  font-size: 19.2px;
+  font-weight: 600;
+  line-height: 27px;
 }
+.idText { flex: 1; min-width: 0; }
+.name { margin: 0; color: inherit; font-size: 23px; font-weight: 600; line-height: 28px; letter-spacing: -.345px; overflow-wrap: anywhere; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 4px; font-size: 12px; font-weight: 500; line-height: 16px; }
+.phone { color: var(--color-k-text-secondary); }
+.dot { width: 5.56px; height: 5.56px; border-radius: 50%; background: var(--k-neutral-300); }
+.since { color: var(--k-neutral-400); }
 
-/* ── 2 three shortcuts (row gap 12, tile 115x112) ── */
-.shortcuts {
-  display: flex;
-  gap: var(--spacing-k-12);
-}
+.shortcuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .shortcut {
-  flex: 1;
-  min-width: 0;
-  height: 112px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 14px;
-  padding: var(--spacing-k-16) var(--spacing-k-12);
-  border: 0;
-  border-radius: var(--radius-k-16);
+  min-height: 132px;
+  padding: 14px 10px 14px 14px;
+  border: 1px solid var(--k-ses-edge);
+  border-radius: 22px;
   corner-shape: var(--k-corner);
-  background: var(--color-k-surface-quiet);
-  font: inherit;
+  background: var(--k-ses-white);
   color: inherit;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-}
-.shortcut:focus-visible {
-  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
-  outline-offset: 2px;
-}
-.shortcutIcon { display: flex; justify-content: flex-end; }
-/* 16 px at 402 (Figma), easing to 11 px at 320, where "Prescription" still fits whole. */
-.shortcutLabel {
-  font-size: clamp(11px, calc(11px + (100vw - 320px) * .061), 16px);
+  font-size: 14.5px;
   font-weight: 600;
-  line-height: 1.25;
-  color: var(--color-k-text-secondary);
-  hyphens: auto;
-  overflow-wrap: break-word;
-}
-
-/* ── 3, 4 the pack, the next session, their skeletons ── */
-.skeleton.skeleton {
-  height: 149px;
-  border-radius: var(--radius-k-card-lg);
-}
-.next {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-k-8);
-  min-width: 0;
-}
-.status,
-.error {
-  padding: 0 var(--spacing-k-4);
-  font-size: 13px;
-  font-weight: 500;
   line-height: 18px;
+  text-decoration: none;
 }
-.status { color: var(--color-k-text-secondary); }
-.error { color: var(--color-k-text-error); }
+.shortcut:focus-visible,
+.none a:focus-visible { outline: var(--k-stroke-focus) solid var(--color-k-focus-outline); outline-offset: 2px; }
 
-/* ── 5 the rest (rows 56, pad 0/16), and Log out in its own card ── */
-.list {
-  display: flex;
-  flex-direction: column;
-  padding: 0 var(--spacing-k-16);
-  border: var(--k-stroke-default) solid var(--color-k-border-default);
-  border-radius: var(--radius-k-card-lg);
-  corner-shape: var(--k-corner);
-  background: var(--color-k-surface-card);
-}
-.row {
+.skeleton.skeleton { height: 66px; border-radius: 33px; }
+.none {
   display: flex;
   align-items: center;
-  gap: 14px;
-  width: 100%;
-  padding: var(--spacing-k-16) 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 24px;
-  color: var(--color-k-text-primary);
-  text-align: left;
-  cursor: pointer;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 10px 10px 20px;
+  border: 1px solid var(--color-k-border-default);
+  border-radius: 9999px;
+  box-shadow: var(--shadow-k-xs);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 21px;
 }
-.row + .row { border-top: var(--k-stroke-default) solid var(--color-k-border-default); }
-.row:focus-visible {
-  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
-  outline-offset: 2px;
-}
-.static { cursor: default; }
-.rowIcon { flex: none; }
-.rowLabel { flex: 1; min-width: 0; }
-.chev { flex: none; color: var(--color-k-text-tertiary); }
-.zone {
+.none a {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: var(--spacing-k-4);
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 20px;
+  background: var(--k-ses-lime);
+  color: inherit;
+  text-decoration: none;
 }
-.flag {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  overflow: hidden;
-  border-radius: var(--radius-k-full);
-  font-size: 26px;
-  line-height: 1;
-}
-.zoneLabel {
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 16px;
-  color: var(--k-ref-zone-label);
-  text-align: center;
-}
-/* Log out (10383:31965): grey words and icon, no chevron. */
-.logout { color: var(--color-k-text-tertiary); }
+.rest { margin-top: auto; }
 
-/* ── tablet (768 to 899): the settings list beside the cards, at 300 ── */
-@media (min-width: 768px) and (max-width: 899px) {
-  .body {
-    display: grid;
-    gap: var(--spacing-k-20);
-    padding: var(--spacing-k-8) var(--spacing-k-16) 56px;
-    grid-template-columns: minmax(0, 1fr) 300px;
-    grid-template-areas:
-      "who       who"
-      "shortcuts side"
-      "main      side";
-    align-items: start;
-  }
-  .id { grid-area: who; gap: 14px; }
-  .shortcuts { grid-area: shortcuts; }
-  .main { grid-area: main; display: flex; flex-direction: column; gap: var(--spacing-k-20); min-width: 0; }
-  .side { grid-area: side; display: flex; flex-direction: column; gap: var(--spacing-k-20); min-width: 0; }
-  .photo { zoom: calc(64 / 60); }
-  .name { font-size: 26px; line-height: 34px; letter-spacing: -.26px; }
+@media (max-width: 380px) {
+  .shortcuts { gap: 8px; }
+  .shortcut { padding: 14px 6px 14px 10px; }
 }
-
-/* ── laptop and desktop (from 900): who you are across the top; the shortcuts and
-   the cards on the left, the settings list down the right at the design's 370 ── */
 @media (min-width: 900px) {
-  .body {
-    display: grid;
-    gap: var(--spacing-k-24);
-    padding: var(--spacing-k-8) 0 72px;
-    grid-template-columns: minmax(0, 1fr) 370px;
-    grid-template-areas:
-      "who       who"
-      "shortcuts side"
-      "main      side";
-    align-items: start;
-  }
-  .id { grid-area: who; gap: var(--spacing-k-16); }
-  .shortcuts { grid-area: shortcuts; }
-  .main { grid-area: main; display: flex; flex-direction: column; gap: var(--spacing-k-24); min-width: 0; }
-  .side { grid-area: side; display: flex; flex-direction: column; gap: var(--spacing-k-24); min-width: 0; }
-  .photo { zoom: 1.2; }
-  .name {
-    font-size: var(--text-k-display);
-    line-height: var(--text-k-display--line-height);
-    letter-spacing: -.32px;
-  }
-}
-
-/* Past 1400 the extra width goes to the left column. */
-@media (min-width: 1400px) {
-  .body { gap: var(--spacing-k-32); }
-  .main { gap: var(--spacing-k-32); }
+  .grid { display: grid; flex: none; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px 24px; align-items: start; }
+  .id { grid-column: 1 / -1; }
+  .shortcuts { grid-column: 1; }
+  .next { grid-column: 1; }
+  .rest { grid-column: 2; grid-row: 2; margin-top: 0; }
 }

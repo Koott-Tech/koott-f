@@ -1,0 +1,18 @@
+/* Personal details (Figma 10947:10854): 54 fields, radius 18; a locked one is grey. Rules that
+   restyle the Input primitive carry more than one class. */
+.form { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 640px; margin: 0; }
+.field.field { gap: 7px; }
+.field.field input {
+  height: 54px;
+  border-color: var(--k-ses-field-edge);
+  border-radius: 18px;
+  background: var(--k-ses-white);
+  color: var(--k-ses-ink);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 23px;
+}
+.field.locked input { background: var(--k-ses-field-locked); }
+.withMark { position: relative; }
+.withMark .locked input { padding-right: 88px; }
+.mark { position: absolute; right: 16px; bottom: 17px; color: var(--k-ses-good); font-size: 13.5px; font-weight: 500; line-height: 19px; }

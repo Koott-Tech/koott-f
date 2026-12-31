@@ -30,6 +30,7 @@ jest.mock('../../../../lib/api/client', () => {
   };
 });
 const mockAuth = { user: null, login: jest.fn(), hasRole: () => true, isLoading: false, isRemembered: true };
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }) }));
 jest.mock('../../../../contexts/AuthContext', () => ({ useAuth: () => mockAuth }));
 
 import Packages from '@/components/features/account/Packages';
@@ -60,7 +61,7 @@ beforeEach(() => {
 describe.each([
   ['Packages', Packages, 'getClientPackages', 'My Packages', 'No packages purchased yet'],
   ['Receipts', Receipts, 'getReceipts', 'Payment Receipts', 'No receipts found'],
-  ['Reports', Reports, 'getSessions', 'Session Reports', 'No reports available'],
+  ['Reports', Reports, 'getSessions', 'Reports and prescription', 'No reports available'],
 ])('%s', (_, Screen, call, heading, emptyTitle) => {
   const empty = { getClientPackages: { data: { clientPackages: [] } }, getReceipts: { data: [] }, getSessions: { data: { sessions: [], pagination: { total: 0 } } } }[call];
 
@@ -271,17 +272,15 @@ const done = (over) => ({
   psychologist: ARJUN, summary: 'We talked about sleep.', report: 'Keep the sleep diary.', feedback: null, rating: null, ...over,
 });
 
+const reportRows = () => screen.getAllByRole('button').filter((b) => b.hasAttribute('data-report-card'));
+const openReport = (row) => act(async () => { fireEvent.click(row); });
+
 describe('Reports rows and sheets', () => {
   test('completed sessions, five a page, free assessments left out; the day and time in India', async () => {
-    api.getSessions.mockResolvedValue({ data: { sessions: [done(), done({ id: 's2', session_type: 'free_assessment' }), done({ id: 's3', rating: 5 })], pagination: { total: 3 } } });
+    api.getSessions.mockResolvedValue({ data: { sessions: [done(), done({ id: 's2', session_type: 'free_assessment' }), done({ id: 's3', rating: 5, summary: null })], pagination: { total: 3 } } });
     await show(<Reports />);
     expect(api.getSessions).toHaveBeenCalledWith({ status: 'completed', page: 1, limit: 5 });
-    const rows = screen.getAllByRole('article');
-    expect(rows).toHaveLength(2);
-    expect(within(rows[0]).getByText('October 14, 2026 at 7:30 PM')).toBeInTheDocument();
-    expect(within(rows[0]).getByRole('heading', { name: 'Session with Arjun Varma' })).toBeInTheDocument();
-    expect(within(rows[0]).getByRole('button', { name: 'Give Feedback' })).toBeInTheDocument();
-    expect(within(rows[1]).getByText('Feedback Submitted')).toBeInTheDocument();
+    expect(reportRows().map((r) => r.textContent)).toEqual(['Session summaryWed, 14 Oct, from Arjun', 'Session with ArjunWed, 14 Oct']);
   });
 
   test('the next page asks koott-b for page 2', async () => {
@@ -299,8 +298,8 @@ describe('Reports rows and sheets', () => {
       session_notes: `${PRIVATE}\n\n--- Report ---\nPRIVATE to therapists.`,
     }), done({ id: 's9', summary_notes: `${PRIVATE} (summary_notes)`, report: 'PRIVATE to therapists too.' })], pagination: { total: 2 } } });
     await show(<Reports />);
-    const [first, second] = screen.getAllByRole('article');
-    await act(async () => { fireEvent.click(within(first).getByRole('button', { name: 'View Complete Report' })); });
+    const [first, second] = reportRows();
+    await openReport(first);
     const sheet = await screen.findByRole('dialog', { name: 'Complete Session Report' });
     expect(within(sheet).getByText('October 14, 2026')).toBeInTheDocument();
     expect(within(sheet).getByText('7:30 PM')).toBeInTheDocument();
@@ -311,18 +310,19 @@ describe('Reports rows and sheets', () => {
     expect(document.body.textContent).not.toContain('PRIVATE');
     await act(async () => { fireEvent.keyDown(sheet, { key: 'Escape' }); });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    await act(async () => { fireEvent.click(within(second).getByRole('button', { name: 'View Complete Report' })); });
+    await openReport(second);
     const again = await screen.findByRole('dialog', { name: 'Complete Session Report' });
     expect(within(again).getByText('We talked about sleep.')).toBeInTheDocument();
     expect(document.body.textContent).not.toContain('PRIVATE');
   });
 
-  test('feedback: the rating and the words are both needed; then the same call, and the row says "Feedback Submitted"', async () => {
+  test('feedback: the rating and the words are both needed; then the same call, and the report says "Feedback Submitted"', async () => {
     let given = false;
     api.getSessions.mockImplementation(async () => ({ data: { sessions: [done(given ? { rating: 4, feedback: 'Good' } : {})], pagination: { total: 1 } } }));
     api.submitSessionFeedback.mockImplementation(async () => { given = true; return { success: true }; });
     await show(<Reports />);
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Give Feedback' })); });
+    await openReport(reportRows()[0]);
+    await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Give Feedback' })); });
     const sheet = await screen.findByRole('dialog', { name: 'Session Feedback' });
     const submit = within(sheet).getByRole('button', { name: 'Submit Feedback' });
     expect(submit).toBeEnabled();
@@ -336,6 +336,7 @@ describe('Reports rows and sheets', () => {
     await act(async () => { fireEvent.click(within(sheet).getByRole('button', { name: 'Submit Feedback' })); });
     expect(api.submitSessionFeedback).toHaveBeenCalledWith('s1', { feedback: 'Good', rating: 4 });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await openReport(reportRows()[0]);
     expect(await screen.findByText('Feedback Submitted')).toBeInTheDocument();
   });
 
@@ -343,7 +344,8 @@ describe('Reports rows and sheets', () => {
     api.getSessions.mockResolvedValue({ data: { sessions: [done()], pagination: { total: 1 } } });
     api.submitSessionFeedback.mockRejectedValue(new Error('Feedback already submitted for this session'));
     await show(<Reports />);
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Give Feedback' })); });
+    await openReport(reportRows()[0]);
+    await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Give Feedback' })); });
     const sheet = await screen.findByRole('dialog', { name: 'Session Feedback' });
     await act(async () => { fireEvent.click(within(sheet).getByRole('radio', { name: '5 stars' })); });
     fireEvent.change(within(sheet).getByRole('textbox', { name: 'Session Feedback' }), { target: { value: 'Thanks' } });
@@ -355,20 +357,23 @@ describe('Reports rows and sheets', () => {
 
 /* ── Personal details ────────────────────────────────────────────────────── */
 
-const ASHA = { id: 'u1', role: 'client', profile: { first_name: 'Asha', last_name: 'Menon', phone_number: '+919876543210', child_name: 'Pending', child_age: 1 } };
+const ASHA = { id: 'u1', role: 'client', email: 'asha@example.test', profile: { first_name: 'Asha', last_name: 'Menon', phone_number: '+919876543210', phone_verified_at: '2026-12-01T00:00:00Z', child_name: 'Anu', child_age: 9 } };
+const box = (name) => screen.getByRole('textbox', { name });
+const saveIt = () => act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })); });
 
-describe('Personal details', () => {
+describe('Personal details (Figma 10947:10854)', () => {
   beforeEach(() => { mockAuth.user = ASHA; mockAuth.isLoading = false; });
 
-  test('fills from the signed-in profile, every field labelled', async () => {
+  test('name, email and the verified number from the signed-in profile; only the name can be edited', async () => {
     await show(<PersonalDetails />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Profile' })).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'First Name' })).toHaveValue('Asha');
-    expect(screen.getByRole('textbox', { name: 'Last Name' })).toHaveValue('Menon');
-    expect(screen.getByRole('textbox', { name: 'Phone Number' })).toHaveValue('9876543210');
-    expect(screen.getByRole('textbox', { name: 'Child Name' })).toHaveValue('');
-    expect(screen.getByRole('textbox', { name: 'Child Age' })).toHaveValue('');
-    expect(screen.getByText('Full number: +919876543210')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Personal details' })).toBeInTheDocument();
+    expect(box('Name')).toHaveValue('Asha Menon');
+    expect(box('Email id')).toHaveValue('asha@example.test');
+    expect(box('Email id')).toHaveAttribute('readonly');
+    expect(box('WhatsApp number')).toHaveValue('+91 9876543210');
+    expect(box('WhatsApp number')).toHaveAttribute('readonly');
+    expect(screen.getByText('Verified')).toBeInTheDocument();
+    expect(screen.getAllByRole('textbox')).toHaveLength(3);
     expect(mockAuthApi.getProfile).not.toHaveBeenCalled();
   });
 
@@ -380,39 +385,47 @@ describe('Personal details', () => {
     expect(mockAuthApi.getProfile).toHaveBeenCalledTimes(1);
   });
 
-  test('Save sends today\'s body, reads the profile again, keeps it signed in and says so in a toast', async () => {
+  test('Save sends the name alone, reads the profile again, keeps it signed in and says so in a toast', async () => {
     api.updateProfile.mockResolvedValue({ success: true });
     const fresh = { ...ASHA, profile: { ...ASHA.profile, last_name: 'M' } };
     mockAuthApi.getProfile.mockResolvedValue({ data: { user: fresh } });
     await show(<PersonalDetails />);
-    fireEvent.change(screen.getByRole('textbox', { name: 'Last Name' }), { target: { value: ' M ' } });
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save Profile' })); });
-    expect(JSON.stringify(api.updateProfile.mock.calls[0][0]))
-      .toBe('{"first_name":"Asha","phone_number":"+919876543210","last_name":"M","child_name":"","child_age":null}');
+    fireEvent.change(box('Name'), { target: { value: 'Asha M ' } });
+    await saveIt();
+    expect(api.updateProfile).toHaveBeenCalledWith({ first_name: 'Asha', last_name: 'M' });
     expect(mockAuth.login).toHaveBeenCalledWith(fresh, { remember: true });
     expect(await screen.findByText('Profile saved successfully.')).toBeInTheDocument();
   });
 
-  test('a required field left empty: the button stays enabled, today\'s sentence under it, focus on it, nothing sent', async () => {
+  test('a number not verified yet is not called so, can be edited, and goes along', async () => {
+    mockAuth.user = { ...ASHA, profile: { ...ASHA.profile, phone_verified_at: null } };
+    api.updateProfile.mockResolvedValue({ success: true });
+    mockAuthApi.getProfile.mockResolvedValue({ data: { user: mockAuth.user } });
     await show(<PersonalDetails />);
-    const first = screen.getByRole('textbox', { name: 'First Name' });
-    fireEvent.change(first, { target: { value: '' } });
-    const save = screen.getByRole('button', { name: 'Save Profile' });
-    expect(save).toBeEnabled();
-    await act(async () => { fireEvent.click(save); });
-    expect(screen.getByText('Please fill in all required fields: First Name and Phone Number.')).toBeInTheDocument();
-    expect(first).toHaveAttribute('aria-invalid', 'true');
-    await waitFor(() => expect(first).toHaveFocus());
+    expect(screen.queryByText('Verified')).not.toBeInTheDocument();
+    fireEvent.change(box('WhatsApp number'), { target: { value: '9876500000' } });
+    await saveIt();
+    expect(api.updateProfile).toHaveBeenCalledWith({ first_name: 'Asha', last_name: 'Menon', phone_number: '+919876500000' });
+  });
+
+  test('the name left empty: the button stays enabled, a sentence under it, focus on it, nothing sent', async () => {
+    await show(<PersonalDetails />);
+    fireEvent.change(box('Name'), { target: { value: '' } });
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+    await saveIt();
+    expect(screen.getByText('Enter your name.')).toBeInTheDocument();
+    expect(box('Name')).toHaveAttribute('aria-invalid', 'true');
+    await waitFor(() => expect(box('Name')).toHaveFocus());
     expect(api.updateProfile).not.toHaveBeenCalled();
   });
 
-  test('a failed save shows koott-b\'s message above the button and keeps what was typed', async () => {
-    api.updateProfile.mockRejectedValue(new Error('That time zone is not one we recognise.'));
+  test('a failed save shows koott-b\'s message and keeps what was typed', async () => {
+    api.updateProfile.mockRejectedValue(new Error('We could not save that.'));
     await show(<PersonalDetails />);
-    fireEvent.change(screen.getByRole('textbox', { name: 'First Name' }), { target: { value: 'Ashaa' } });
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save Profile' })); });
-    expect(screen.getByRole('alert')).toHaveTextContent('That time zone is not one we recognise.');
-    expect(screen.getByRole('textbox', { name: 'First Name' })).toHaveValue('Ashaa');
+    fireEvent.change(box('Name'), { target: { value: 'Ashaa' } });
+    await saveIt();
+    expect(screen.getByRole('alert')).toHaveTextContent('We could not save that.');
+    expect(box('Name')).toHaveValue('Ashaa');
     expect(screen.queryByText('Profile saved successfully.')).not.toBeInTheDocument();
   });
 });

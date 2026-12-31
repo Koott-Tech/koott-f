@@ -2,7 +2,7 @@
 // whatever the machine's zone: run under TZ=UTC (CI) and TZ=America/Los_Angeles, where
 // the old `new Date('YYYY-MM-DD')` read the day before.
 import {
-  hasFeedback, packagesOf, profileFormOf, profilePayload, purchasedDay, receiptDay, receiptKind, receiptTime,
+  hasFeedback, nameParts, packagesOf, profileFormOf, profilePayload, purchasedDay, receiptDay, receiptKind, receiptTime,
   receiptsOf, remainingLine, reportDay, reportTime, reportsOf, splitPhone, summaryOf,
 } from '../subpageData';
 
@@ -81,12 +81,21 @@ describe('Reports', () => {
 });
 
 describe('Personal details', () => {
-  test('fills as today: +91 split off, placeholders cleared', () => {
-    expect(profileFormOf({ first_name: 'Asha', last_name: 'Menon', phone_number: '+919876543210', child_name: 'Pending', child_age: 1 }))
-      .toEqual({ first_name: 'Asha', last_name: 'Menon', country_code: '+91', phone_number: '9876543210', child_name: '', child_age: '' });
-    expect(profileFormOf({ phone_number: '919876543210', child_name: 'Anu', child_age: 9 }))
-      .toMatchObject({ country_code: '+91', phone_number: '9876543210', child_name: 'Anu', child_age: '9' });
-    expect(profileFormOf(null)).toEqual({ first_name: '', last_name: '', country_code: '+91', phone_number: '', child_name: '', child_age: '' });
+  test('fills the name in one piece, the number split, Verified only once koott-b verified it', () => {
+    expect(profileFormOf({ first_name: 'Asha', last_name: 'Menon', email: 'asha@example.test', phone_number: '+919876543210', phone_verified_at: '2026-12-01T00:00:00Z', child_name: 'Anu' }))
+      .toEqual({ name: 'Asha Menon', first_name: 'Asha', country_code: '+91', phone_number: '9876543210', email: 'asha@example.test', verified: true });
+    expect(profileFormOf({ phone_number: '919876543210' }).verified).toBe(false);
+    expect(profileFormOf({ phone_verified_at: '2026-12-01T00:00:00Z' }).verified).toBe(false);
+    expect(profileFormOf(null)).toEqual({ name: '', first_name: '', country_code: '+91', phone_number: '', email: '', verified: false });
+  });
+
+  test('one name field, the stored split kept: "Mary Ann" stays a first name', () => {
+    const mary = { first_name: 'Mary Ann', last_name: 'Jose' };
+    expect(nameParts('Mary Ann Jose', mary)).toEqual(mary);
+    expect(nameParts(' Mary Ann  Joseph ', mary)).toEqual({ first_name: 'Mary Ann', last_name: 'Joseph' });
+    expect(nameParts('Mary Ann', mary)).toEqual({ first_name: 'Mary Ann', last_name: '' });
+    expect(nameParts('Asha Devi Menon', mary)).toEqual({ first_name: 'Asha', last_name: 'Devi Menon' });
+    expect(nameParts('Annie Jose', { first_name: 'Ann' })).toEqual({ first_name: 'Annie', last_name: 'Jose' });
   });
 
   test('a number with another offered code keeps that code, so an unchanged save sends it back as it was', () => {
@@ -94,14 +103,12 @@ describe('Personal details', () => {
     expect(splitPhone('+971501234567')).toEqual({ country_code: '+971', phone_number: '501234567' });
     expect(splitPhone('9876543210')).toEqual({ country_code: '+91', phone_number: '9876543210' });
     const form = profileFormOf({ first_name: 'A', phone_number: '+447700900123' });
-    expect(profilePayload(form).phone_number).toBe('+447700900123');
+    expect(profilePayload(form, { withPhone: true }).phone_number).toBe('+447700900123');
   });
 
-  test('the save body is today\'s, byte for byte', () => {
-    const body = profilePayload({ first_name: 'Asha', last_name: ' Menon ', country_code: '+91', phone_number: '9876543210', child_name: '', child_age: '' });
-    expect(JSON.stringify(body)).toBe('{"first_name":"Asha","phone_number":"+919876543210","last_name":"Menon","child_name":"","child_age":null}');
-    expect(profilePayload({ first_name: 'A', last_name: '', country_code: '+91', phone_number: '1', child_name: ' Anu ', child_age: '7' }))
-      .toEqual({ first_name: 'A', phone_number: '+911', last_name: '', child_name: 'Anu', child_age: 7 });
-    expect(profilePayload({ first_name: 'A', last_name: '', country_code: '+91', phone_number: '1', child_name: '', child_age: '0' }).child_age).toBeNull();
+  test('the save body holds only what the screen shows: nothing that is kept elsewhere is cleared', () => {
+    const form = profileFormOf({ first_name: 'Asha', last_name: 'Menon', phone_number: '+919876543210', child_name: 'Anu', child_age: 9, gender: 'female', year_of_birth: 1990 });
+    expect(profilePayload(form)).toEqual({ first_name: 'Asha', last_name: 'Menon' });
+    expect(profilePayload(form, { withPhone: true })).toEqual({ first_name: 'Asha', last_name: 'Menon', phone_number: '+919876543210' });
   });
 });

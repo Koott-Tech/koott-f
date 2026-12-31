@@ -149,6 +149,9 @@ describe('client and app screens (requirements 11, 12, 14)', () => {
     ['profile/payments', {}],
     ['profile/refunds', {}],
     ['profile/contact', {}],
+    ['profile/help', { wide: true }],
+    ['profile/profile', { wide: true }],
+    ['profile/reports', { wide: true }],
   ])('/%s: its own phone bar (no BackBar)', (segment, extra) => {
     const { type, props } = frameOf(layout(segment));
     expect(type).toBe(AccountFrame);
@@ -157,9 +160,7 @@ describe('client and app screens (requirements 11, 12, 14)', () => {
   });
 
   test.each([
-    ['profile/profile', 'Personal details'],
     ['profile/packages', 'Packages'],
-    ['profile/reports', 'Reports'],
     ['profile/receipts', 'Receipts'],
   ])('/%s: a BackBar titled "%s", back to /profile', (segment, title) => {
     const { type, props } = frameOf(layout(segment));

@@ -1,6 +1,6 @@
 import AccountFrame from '../AccountFrame';
 
-// Personal details (story 2.1, requirement 12): PageShell's BackBar below 768, back to Account.
+// Personal details: the page draws its own back bar, the wide shell.
 export default function PersonalDetailsFrame({ children }) {
-  return <AccountFrame backBar={{ title: 'Personal details', backHref: '/profile' }}>{children}</AccountFrame>;
+  return <AccountFrame wide>{children}</AccountFrame>;
 }

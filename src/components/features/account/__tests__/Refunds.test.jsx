@@ -14,7 +14,7 @@ jest.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush, replac
 const api = { getRefunds: jest.fn() };
 jest.mock('../../../../lib/api/client', () => ({ clientApi: new Proxy({}, { get: (_, k) => (...a) => api[k](...a) }) }));
 
-import Refunds, { RefundDetails, refundMark } from '@/components/features/account/Refunds';
+import Refunds, { RefundDetails, refundChip } from '@/components/features/account/Refunds';
 
 const DONE_ID = 'f2b8c1d3-5555-4e4f-a005-000000000001';
 const OPEN_ID = '0c9e8d7b-5555-4e4f-a005-000000000002';
@@ -70,31 +70,24 @@ beforeEach(() => { api.getRefunds.mockReset(); mockPush.mockReset(); mockReplace
 describe('Refunds', () => {
   const open = async () => { await act(async () => { render(<Refunds />); }); };
 
-  test('in progress first, then completed; each card: amount, mark, booking id, day raised, estimate or credited', async () => {
+  test('on its way first, then those received; each card: amount, day, chip, booking id', async () => {
     api.getRefunds.mockResolvedValue({ data: { refunds: [DONE, OPEN] } });
     await open();
     expect(api.getRefunds).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('heading', { level: 1, name: 'Refunds' })).toBeInTheDocument();
-    const groups = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(groups).toEqual(['In progress', 'Completed']);
-    const cards = screen.getAllByRole('article');
-    expect(cards).toHaveLength(2);
-    expect(within(cards[0]).getByText('₹1,500')).toBeInTheDocument();
-    expect(within(cards[0]).getByText('In progress')).toBeInTheDocument();
-    expect(within(cards[0]).getByText('A6D7E84A')).toBeInTheDocument();
-    expect(within(cards[0]).getByText('07 Dec 2026')).toBeInTheDocument();
-    expect(within(cards[0]).getByText('Expected by 16 Dec 2026')).toBeInTheDocument();
-    expect(within(cards[1]).getByText('₹1,200')).toBeInTheDocument();
-    expect(within(cards[1]).getByText('Completed')).toBeInTheDocument();
-    expect(within(cards[1]).getByText('Credited on 03 Dec 2026')).toBeInTheDocument();
+    expect(screen.getAllByRole('article').map((c) => c.textContent.replace('Details', '').trim())).toEqual([
+      '₹1,500With you by Wed, 16 DecOn its wayID A6D7E84A',
+      '₹1,200Received Thu, 3 DecRefundedID E4B5C628',
+    ]);
   });
 
-  test('a refund that failed stands under In progress until staff settle it, without a day', async () => {
+  test('a refund that failed stays in progress until staff settle it, without a day', async () => {
     api.getRefunds.mockResolvedValue({ data: { refunds: [{ ...OPEN, status: 'failed' }] } });
     await open();
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['In progress']);
-    expect(within(screen.getByRole('article')).getByText('We will write to you about this refund.')).toBeInTheDocument();
-    expect(screen.queryByText(/Expected by|Closed|Completed/)).not.toBeInTheDocument();
+    const card = screen.getByRole('article');
+    expect(within(card).getByText('We will write to you about this refund.')).toBeInTheDocument();
+    expect(within(card).getByText('In progress')).toBeInTheDocument();
+    expect(card).not.toHaveTextContent(/With you by|On its way/);
   });
 
   // Story 5.8: staff check the refund of a cancelled pack session first; koott-b lists it apart.
@@ -104,41 +97,28 @@ describe('Refunds', () => {
     ['after_check', 'Once your cancellation is verified, your refund is made automatically.'],
     ['by_hand', "Once your cancellation is verified, we'll refund you."],
     ['a word the site does not know', ''],
-  ])('being verified (%s): the day and the sentence, no amount, no details, and never "No refunds"', async (refund, words) => {
+  ])('being verified (%s): the sentence, no amount, no details, and never "No refunds"', async (refund, words) => {
     api.getRefunds.mockResolvedValue({ data: { refunds: [], verifying: [{ ...VERIFYING, refund }] } });
     await open();
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['In progress']);
-    expect(screen.getByRole('article').textContent).toBe(`ID:C81F2A90Under verification08 Dec 2026${words}`);
-    expect(screen.queryByRole('button', { name: 'View Details' })).not.toBeInTheDocument();
+    expect(screen.getByRole('article').textContent).toBe(`Under verification${words}ID C81F2A90`);
+    expect(screen.queryByRole('button', { name: /^Details/ })).not.toBeInTheDocument();
     expect(screen.queryByText('No refunds on your account.')).not.toBeInTheDocument();
   });
 
-  test('being verified comes first under In progress, before those on their way', async () => {
+  test('being verified comes first, before those on their way', async () => {
     api.getRefunds.mockResolvedValue({ data: { refunds: [DONE, OPEN], verifying: [VERIFYING] } });
     await open();
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['In progress', 'Completed']);
-    expect(screen.getAllByRole('article').map((c) => within(c).getByText(/^[0-9A-F]{8}$/).textContent)).toEqual(['C81F2A90', 'A6D7E84A', 'E4B5C628']);
+    expect(screen.getAllByRole('article').map((c) => within(c).getByText(/^ID /).textContent)).toEqual(['ID C81F2A90', 'ID A6D7E84A', 'ID E4B5C628']);
   });
 
-  test('View Details opens the refund; copy takes the whole booking id', async () => {
-    const writeText = jest.fn().mockResolvedValue();
-    Object.assign(navigator, { clipboard: { writeText } });
+  test('Details opens the refund; Back goes to /profile/sessions; Help to the help page', async () => {
     api.getRefunds.mockResolvedValue({ data: { refunds: [OPEN] } });
     await open();
-    fireEvent.click(screen.getByRole('button', { name: 'View Details' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Details of the refund of ₹1,500' }));
     expect(mockPush).toHaveBeenCalledWith(`/profile/refunds/${OPEN_ID}`);
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Copy the booking id' })); });
-    expect(writeText).toHaveBeenCalledWith('a6d7e84a-3333-4c2d-9e03-000000000006');
-  });
-
-  test('Back goes to /profile/sessions; Help opens WhatsApp with the refund question', async () => {
-    api.getRefunds.mockResolvedValue({ data: { refunds: [] } });
-    await open();
     fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
     expect(mockReplace).toHaveBeenCalledWith('/profile/sessions');
-    const help = screen.getByRole('link', { name: /Help/ });
-    expect(help.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/\d+\?text=Hi%20Koott%2C%20I%20have%20a%20question%20about%20a%20refund\.$/);
-    expect(help).toHaveAttribute('target', '_blank');
+    expect(screen.getByRole('link', { name: 'Help' })).toHaveAttribute('href', '/profile/help');
   });
 
   test('empty, loading and error: the words as before', async () => {
@@ -169,81 +149,64 @@ describe('Refund details', () => {
   test('the session is still booked (an old request to cancel, story 5.8): nothing says that it was cancelled', async () => {
     api.getRefunds.mockResolvedValue({ data: { refunds: [{ ...OPEN, status: 'failed', session: { ...OPEN.session, status: 'booked' } }] } });
     await open(OPEN_ID);
-    expect(screen.getByRole('heading', { level: 2, name: 'Session' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Session' })).toBeInTheDocument();
     expect(screen.queryByText(/cancelled/i)).not.toBeInTheDocument();
   });
 
-  test('in progress: the method named in the hero and the amount block, the timeline, Paid on', async () => {
+  test('on its way: where to and by when, the steps, the session, how it was paid', async () => {
+    const writeText = jest.fn().mockResolvedValue();
+    Object.assign(navigator, { clipboard: { writeText } });
     api.getRefunds.mockResolvedValue({ data: { refunds: [DONE, OPEN] } });
     await open(OPEN_ID);
-    expect(screen.getByRole('heading', { level: 1, name: 'Refund on its way' })).toBeInTheDocument();
-    expect(screen.getByText('Refund', { exact: true })).toBeInTheDocument();
-    expect(screen.getByText('₹1,500 will reach your UPI account in 5 to 7 working days.')).toBeInTheDocument();
-    const status = screen.getByRole('region', { name: 'Refund status' });
-    expect(within(status).getByText('In progress')).toBeInTheDocument();
-    expect(within(status).getByText('Refund amount')).toBeInTheDocument();
-    expect(within(status).getByText('To your UPI account')).toBeInTheDocument();
-    const steps = within(status).getAllByRole('listitem');
+    expect(screen.getByRole('heading', { level: 1, name: '₹1,500 is on its way' })).toBeInTheDocument();
+    expect(screen.getByText('To your UPI account by Wed, 16 Dec')).toBeInTheDocument();
+    const steps = within(screen.getByRole('list', { name: 'Refund progress' })).getAllByRole('listitem');
     expect(steps.map((li) => li.textContent)).toEqual([
       'Session cancelled07 Dec 2026, 12:00 PM',
       'Koott started your refund07 Dec 2026, 2:40 PM',
-      'Money back in your accountUsually 5 to 7 working days',
+      'Money in your accountUsually 5 to 7 working days',
     ]);
-    expect(screen.getByText('Cancelled')).toBeInTheDocument();
-    expect(screen.getByText('Meera Nair')).toBeInTheDocument();
-    expect(screen.getByText('Paid on')).toBeInTheDocument();
-    expect(screen.getByText('02 Dec 2026, 12:30 PM · UPI')).toBeInTheDocument();
+    const card = screen.getByRole('region', { name: 'Session' });
+    expect(card).toHaveTextContent('Meera NairWed, 9 Dec, 10:30 AMCancelled');
+    expect(screen.getByText('Paid by UPI')).toBeInTheDocument();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Copy the booking id' })); });
+    expect(writeText).toHaveBeenCalledWith('a6d7e84a-3333-4c2d-9e03-000000000006');
   });
 
-  test('completed, paid by card: sent back to the card account, with its day', async () => {
+  test('received, paid by card: back in the card account, with its day', async () => {
     api.getRefunds.mockResolvedValue({ data: { refunds: [DONE, OPEN] } });
     await open(DONE_ID);
-    expect(screen.getByRole('heading', { level: 1, name: 'Refund completed' })).toBeInTheDocument();
-    expect(screen.getByText('₹1,200 was sent back to your card account on 03 Dec 2026.')).toBeInTheDocument();
-    expect(screen.getByText('25 Nov 2026, 2:10 PM · Card')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: '₹1,200 is back with you' })).toBeInTheDocument();
+    expect(screen.getByText('To your card account on Thu, 3 Dec')).toBeInTheDocument();
+    expect(screen.getByText('Paid by card')).toBeInTheDocument();
   });
 
-  test.each([['failed', 'In progress'], ['rejected', 'Closed']])('%s: the page promises no money and no days', async (status, mark) => {
+  test.each(['failed', 'rejected'])('%s: the page promises no money and no days', async (status) => {
     api.getRefunds.mockResolvedValue({ data: { refunds: [{ ...OPEN, status }] } });
     await open(OPEN_ID);
     expect(screen.getByRole('heading', { level: 1, name: 'Refund' })).toBeInTheDocument();
     expect(screen.getByText('We will write to you about this refund.')).toBeInTheDocument();
-    expect(within(screen.getByRole('region', { name: 'Refund status' })).getByText(mark)).toBeInTheDocument();
     expect(screen.queryByText(/working days|on its way/)).not.toBeInTheDocument();
   });
 
-  test('no method or paid-at stored: "the account you paid from" as before, and no Paid on line', async () => {
-    api.getRefunds.mockResolvedValue({ data: { refunds: [{ ...DONE, payment_method: null, paid_at: null }] } });
-    await open(DONE_ID);
-    expect(screen.getByText('₹1,200 was sent back to the account you paid from on 03 Dec 2026.')).toBeInTheDocument();
-    expect(screen.getByText('To the account you paid from')).toBeInTheDocument();
-    expect(screen.queryByText('Paid on')).not.toBeInTheDocument();
-    expect(screen.getAllByText('E4B5C628').length).toBeGreaterThanOrEqual(2); // the card and the IDs block
-  });
-
-  test('an unknown method on an open refund: the fallback; Paid on ends at the time', async () => {
-    api.getRefunds.mockResolvedValue({ data: { refunds: [{ ...OPEN, payment_method: 'emi' }] } });
+  test.each([[null], ['emi']])('the method stored as %s: "the account you paid from", and no Paid by line', async (payment_method) => {
+    api.getRefunds.mockResolvedValue({ data: { refunds: [{ ...OPEN, payment_method }] } });
     await open(OPEN_ID);
-    expect(screen.getByText('₹1,500 will reach the account you paid from in 5 to 7 working days.')).toBeInTheDocument();
-    expect(screen.getByText('02 Dec 2026, 12:30 PM')).toBeInTheDocument();
+    expect(screen.getByText('To the account you paid from by Wed, 16 Dec')).toBeInTheDocument();
+    expect(screen.queryByText(/^Paid by/)).not.toBeInTheDocument();
   });
 
-  test('a coupon: its row and what it saved; View invoice opens the receipts', async () => {
+  test('a coupon: its row and what it took off, when the rows come to the refund', async () => {
     api.getRefunds.mockResolvedValue({ data: { refunds: [{ ...DONE, amount_refunded: 1000, session: session({ price: 1200, discount_amount: 200, amount: 1000, coupon_code: 'FIRSTSTEP' }) }] } });
     await open(DONE_ID);
-    expect(screen.getByText('Coupon FIRSTSTEP')).toBeInTheDocument();
-    expect(screen.getByText('− ₹200')).toBeInTheDocument();
-    expect(screen.getByText('You saved ₹200 on this booking')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'View invoice' }));
-    expect(mockPush).toHaveBeenCalledWith('/profile/receipts');
+    expect(screen.getByRole('region', { name: 'Bill' })).toHaveTextContent('Session fee₹1,200FIRSTSTEP− ₹200Refund₹1,000');
   });
 
-  test('Back goes to /profile/refunds; Help asks about a refund', async () => {
+  test('Back goes to /profile/refunds', async () => {
     api.getRefunds.mockResolvedValue({ data: { refunds: [OPEN] } });
     await open(OPEN_ID);
     fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
     expect(mockReplace).toHaveBeenCalledWith('/profile/refunds');
-    expect(screen.getByRole('link', { name: /Help/ }).getAttribute('href')).toContain('Hi%20Koott%2C%20I%20have%20a%20question%20about%20a%20refund.');
   });
 
   test('an unknown id, an error and loading: today’s words', async () => {
@@ -260,14 +223,15 @@ describe('Refund details', () => {
     expect(api.getRefunds).toHaveBeenCalledTimes(2);
     expect(document.querySelector('[data-state="error"]')).toBeNull();
     expect(screen.queryByText('We couldn’t find that refund.')).not.toBeInTheDocument();
-    expect(screen.getByText('Refund on its way')).toBeInTheDocument();
+    expect(screen.getByText('₹1,500 is on its way')).toBeInTheDocument();
   });
 });
 
-test('refundMark: Completed, In progress, Closed', () => {
-  expect(refundMark({ status: 'refunded' }).label).toBe('Completed');
-  expect(refundMark({ status: 'approved' }).label).toBe('In progress');
-  expect(refundMark({ status: 'rejected' }).label).toBe('Closed');
+test('refundChip: Refunded, On its way, In progress, Closed', () => {
+  expect(refundChip({ status: 'refunded' }).label).toBe('Refunded');
+  expect(refundChip({ status: 'approved' }).label).toBe('On its way');
+  expect(refundChip({ status: 'failed' }).label).toBe('In progress');
+  expect(refundChip({ status: 'rejected' }).label).toBe('Closed');
 });
 
 // Story 5.8: a package session's refund comes once staff have started it. Its `reason` is
@@ -292,20 +256,13 @@ describe('a package session\'s refund', () => {
 
   // The pack was paid whole with its first session: "₹0" beside a real refund is not true.
   test.each([
-    ['at ₹0, on its way', { ...PACK, session: { ...PACK.session, amount: null } }, []],
-    ['at ₹0, paid back', { ...PACK, status: 'refunded', amount_refunded: 1300, refunded_at: '2026-12-08T09:00:00.000Z' }, []],
-    ['with a price of its own', { ...PACK, session: { ...PACK.session, price: 1300, amount: 1300 } }, ['₹1,300', '₹1,300']],
-    ['at ₹0 with something paid', { ...PACK, session: { ...PACK.session, amount: 1300 } }, ['₹0', '₹1,300']],
-    ['at ₹0, nothing to pay back', { ...PACK, amount_suggested: 0 }, ['₹0', '₹0']],
-    ['at ₹0, the refund refused', { ...PACK, status: 'rejected' }, ['₹0', '₹0']],
-  ])('%s: the fee and the total', async (_l, refund, [fee, total]) => {
+    ['at ₹0, on its way', { ...PACK, session: { ...PACK.session, amount: null } }, 'Refund₹1,300'],
+    ['at ₹0, paid back', { ...PACK, status: 'refunded', amount_refunded: 1300, refunded_at: '2026-12-08T09:00:00.000Z' }, 'Refund₹1,300'],
+    ['with a price of its own', { ...PACK, session: { ...PACK.session, price: 1300, amount: 1300 } }, 'Session fee₹1,300Refund₹1,300'],
+    ['a part of the fee', { ...PACK, session: { ...PACK.session, price: 2600, amount: 2600 } }, 'Refund₹1,300'],
+  ])('%s: the bill', async (_l, refund, bill) => {
     api.getRefunds.mockResolvedValue({ data: { refunds: [refund] } });
     await act(async () => { render(<RefundDetails refundId={OPEN_ID} />); });
-    const beside = (label) => screen.queryByText(label)?.closest('[data-bill] > * > *')?.textContent.replace(label, '');
-    expect([beside('Session fee'), beside('Total paid')]).toEqual([fee, total]);
-    // The rest of the screen stays.
-    expect(screen.getByText('Refund amount')).toBeInTheDocument();
-    expect(screen.getByText('Billing details')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'View invoice' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Bill' }).textContent).toBe(bill);
   });
 });

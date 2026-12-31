@@ -6,8 +6,7 @@
  * Times and days are India's (IST), as on the other account screens.
  */
 
-import { addWorkingDaysIST, dayOf, paidStampOf } from '@/lib/format';
-import { IST } from '@/lib/sessionClock';
+import { addWorkingDaysIST } from '@/lib/format';
 import { REFUND_ACCOUNT_FALLBACK, REFUND_USUAL_DAYS } from '@/lib/policy';
 import { isCancelled } from './shared';
 
@@ -46,13 +45,6 @@ export const refundedWithoutPrice = (session, refund) => !Number(session?.price)
 /** The estimate: 7 working days after the refund was raised, on India's calendar. */
 export const expectedBy = (r) => addWorkingDaysIST(r?.created_at, ESTIMATE_WORKING_DAYS);
 
-/** The line under a card's rule: "Credited on …", "Expected by …", or what happens next. */
-export function footOf(r) {
-  if (isDone(r)) return `Credited on ${dayOf(r.refunded_at || r.updated_at, IST)}`;
-  const due = isComing(r) ? expectedBy(r) : null;
-  return due ? `Expected by ${dayOf(due.toISOString(), IST)}` : NOT_COMING;
-}
-
 /**
  * The payment method in words (Decision Q16, 2026-12-13): a small label map of
  * Razorpay's words; anything else (emi, cash, null) has none and the screens say
@@ -73,20 +65,6 @@ export function accountOf(r) {
   return m ? `your ${m.inline} account` : REFUND_ACCOUNT_FALLBACK;
 }
 
-/** "To your UPI account", or "To the account you paid from" (today's words). */
-export function toAccountOf(r) {
-  const m = methodOf(r);
-  return m ? `To your ${m.inline} account` : `To ${REFUND_ACCOUNT_FALLBACK}`;
-}
-
-/** "18 Nov 2026, 9:15 AM · UPI"; the time alone with no known method; '' with no paid-at. */
-export function paidOnOf(r) {
-  const at = paidStampOf(r?.paid_at, IST);
-  if (!at) return '';
-  const m = methodOf(r);
-  return m ? `${at} · ${m.label}` : at;
-}
-
 /** The session was not cancelled: it is still booked, or it took place. Then no word says that it was. */
 export const stillStands = (session) => Boolean(session?.status) && !isCancelled(session);
 
@@ -100,6 +78,6 @@ export function stepsOf(r) {
   return [
     ...(stillStands(r?.session) ? [] : [{ title: 'Session cancelled', when: r?.created_at, done: true }]),
     { title: 'Koott started your refund', when: r?.decided_at || r?.updated_at, done: !!(r?.decided_at || done) },
-    { title: 'Money back in your account', when: r?.refunded_at, done, note: isComing(r) && !done ? REFUND_USUAL_DAYS : null },
+    { title: 'Money in your account', when: r?.refunded_at, done, note: isComing(r) && !done ? REFUND_USUAL_DAYS : null },
   ];
 }

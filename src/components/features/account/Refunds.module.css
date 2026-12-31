@@ -1,270 +1,47 @@
-/* Refunds and Refund details (story 3.9; Figma 8063:4520, 8063:4596), drawn at 402
-   (content 370). The page, the top bar, the title, the body, the list and its grid,
-   the hero's chassis and glass buttons come from account.module.css; these are the two
-   screens' own parts. On a phone Refund details is one column in the design's order;
-   from 768 the bill, View invoice and the IDs move to a side column, as before. Tokens
-   only. Rules that restyle a primitive or account.module.css carry two classes. */
-
-/* ── Refunds: the groups (8063:4553: 12 between a heading and its cards) ── */
-.listBody.listBody { gap: var(--spacing-k-12); }
-.group {
-  margin: 0;
-  font-family: inherit;
-  font-size: var(--text-k-body);
-  font-weight: 600;
-  line-height: var(--text-k-body--line-height);
-  color: var(--color-k-text-secondary);
-}
-.later { padding-top: var(--spacing-k-8); }
-
-/* ── Refund details: the flat peach hero and "Refund" between the glass Back and Help
-   (10098:11660: 18 semibold, white). Figma 10098:11656 fills it peach-500, as drawn
-   (17 Dec fidelity; white on it measures 2.78:1, a Figma-drawn contrast miss, H60). ── */
-.hero.hero { background: var(--k-peach-500); }
-.top.top { gap: var(--spacing-k-12); }
-.topTitle {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--text-k-title);
-  font-weight: var(--text-k-title--font-weight);
-  line-height: var(--text-k-title--line-height);
-  letter-spacing: -.09px;
-  color: var(--color-k-text-on-dark);
-}
-
-/* ── the columns ── */
-.main,
-.side { display: contents; }
-
-/* ── the status card (10098:11726: pad 20, gap 16, radius 24, shadow xs) ── */
-.panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-k-16);
-  width: 100%;
-  padding: var(--spacing-k-20);
-  border: var(--k-stroke-default) solid var(--color-k-border-default);
-  border-radius: var(--radius-k-card-lg);
-  corner-shape: var(--k-corner);
-  background: var(--color-k-surface-card);
-  box-shadow: var(--shadow-k-xs);
-}
-.kv {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-k-12);
-}
-.kvStrong {
-  font-size: var(--text-k-body);
-  font-weight: 600;
-  line-height: var(--text-k-body--line-height);
-  color: var(--color-k-text-primary);
-}
-.status {
-  flex: none;
+/* Refunds and Refund details (Figma 10947:10099, 10947:10161). */
+.head { display: flex; align-items: center; gap: 12px; padding: 16px 16px 14px 12px; }
+.headText { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.amount { font-size: 18px; font-weight: 600; line-height: 26px; }
+.when { color: var(--k-ses-soft); font-size: 14px; line-height: 20px; }
+.info { display: flex; }
+.info [data-session-chip] { background: var(--k-ses-info-soft); color: var(--k-ses-info); }
+.rule { height: 1px; margin: 0 16px; background: var(--k-ses-line); }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; padding: 0 16px; }
+.ref { color: var(--k-ses-faint); font-size: 14px; line-height: 20px; }
+.details {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: var(--text-k-body-medium);
-  font-weight: 500;
-  line-height: var(--text-k-body-medium--line-height);
-  color: var(--color-k-text-primary);
-}
-.status svg { flex: none; width: 18px; height: 18px; }
-.id {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-.idK {
-  font-size: var(--text-k-body);
-  font-weight: 700;
-  line-height: var(--text-k-body--line-height);
-  color: var(--color-k-text-secondary);
-}
-.idV {
-  font-size: var(--text-k-body);
-  font-weight: 400;
-  line-height: var(--text-k-body--line-height);
-  color: var(--color-k-text-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.rule { height: 1px; background: var(--color-k-border-default); }
-
-/* The amount (10098:11739): "Refund amount" 16 semibold primary, then where it goes
-   in 14 regular secondary, 4 apart. */
-.amount { display: flex; flex-direction: column; gap: var(--spacing-k-4); }
-.amountRow {
-  font-size: var(--text-k-body-lg);
-  font-weight: 600;
-  line-height: var(--text-k-body-lg--line-height);
-  color: var(--color-k-text-primary);
-}
-.amountSub {
-  font-size: var(--text-k-body);
-  font-weight: 400;
-  line-height: var(--text-k-body--line-height);
-  color: var(--color-k-text-secondary);
-}
-
-/* The timeline (10098:11747): 14 lime-500 dots (done filled, to come white with a lime
-   ring), a 2 rail lime between done steps and border-default after; titles 16 medium,
-   times 14 regular secondary. */
-.steps {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
+  gap: 3px;
   padding: 0;
-  list-style: none;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 500 14px/20px var(--font-k-sans);
+  cursor: pointer;
 }
-.step { display: flex; gap: 14px; }
-.rail {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 14px;
-  padding-top: var(--spacing-k-4);
-}
-.dot {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  border-radius: var(--radius-k-full);
-  background: var(--color-k-surface-card);
-  box-shadow: inset 0 0 0 2px var(--k-lime-500);
-}
-.done .dot { background: var(--k-lime-500); box-shadow: none; }
-.line { flex: 1; width: 2px; background: var(--color-k-border-default); }
-.lit { background: var(--k-lime-500); }
-.stepText {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-k-2);
-  padding-bottom: var(--spacing-k-24);
-}
-.step:last-child .stepText { padding-bottom: 0; }
-.stepTitle {
-  font-size: var(--text-k-body-lg-medium);
-  font-weight: var(--text-k-body-lg-medium--font-weight);
-  line-height: var(--text-k-body-lg-medium--line-height);
-  color: var(--color-k-text-primary);
-}
-.stepWhen {
-  font-size: var(--text-k-body);
-  font-weight: 400;
-  line-height: var(--text-k-body--line-height);
-  color: var(--color-k-text-secondary);
-}
+.details::after { content: ''; position: absolute; inset: -12px; }
+.details:focus-visible { outline: var(--k-stroke-focus) solid var(--color-k-focus-outline); outline-offset: 2px; }
 
-/* ── Session and Billing details (8063:4678, 8063:4688: the title 12 above its card) ── */
-.section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-k-12);
-}
-.sectionTitle {
-  margin: 0;
-  font-family: inherit;
-  font-size: var(--text-k-title);
-  font-weight: var(--text-k-title--font-weight);
-  line-height: var(--text-k-title--line-height);
-  letter-spacing: -.09px;
-  color: var(--color-k-text-primary);
-}
-.card {
-  width: 100%;
-  padding: var(--spacing-k-20);
-  border: var(--k-stroke-default) solid var(--color-k-border-default);
-  border-radius: var(--radius-k-card-lg);
-  corner-shape: var(--k-corner);
-  background: var(--color-k-surface-card);
-}
-.who {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-k-12);
-}
-.whoText {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-k-2);
-}
-.name {
-  font-size: var(--text-k-body-lg);
-  font-weight: 600;
-  line-height: var(--text-k-body-lg--line-height);
-  color: var(--color-k-text-primary);
-}
-.whoLine {
-  font-size: var(--text-k-body);
-  font-weight: 400;
-  line-height: var(--text-k-body--line-height);
-  color: var(--color-k-text-secondary);
-}
-.section .bill { box-shadow: none; }
-/* View invoice (8063:4706): a flat secondary button, a hairline and no shadow (17 Dec fidelity). */
-.invoice.invoice { box-shadow: none; }
+.grid,
+.column { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.steps { display: flex; flex-direction: column; margin: 0; padding: 18px 16px; list-style: none; }
+.step,
+.stepDone { display: flex; gap: 14px; }
+.rail { display: flex; flex: none; flex-direction: column; align-items: center; gap: 3px; width: 20px; }
+.dot { display: flex; flex: none; align-items: center; justify-content: center; width: 20px; height: 20px; border: 2px solid var(--k-ses-step-off); border-radius: 50%; color: var(--k-ses-white); }
+.stepDone .dot { border-color: var(--k-ses-step); background: var(--k-ses-step); }
+.railLine,
+.lineDone { flex: 1; width: 2px; min-height: 40px; margin-bottom: 3px; border-radius: 1px; background: var(--k-ses-step-off); }
+.lineDone { background: var(--k-ses-step); }
+.stepText { display: flex; flex-direction: column; min-width: 0; }
+.stepTitle { color: var(--k-ses-soft); font-size: 15.5px; font-weight: 500; line-height: 22px; }
+.stepDone .stepTitle { color: var(--k-ses-ink); }
+.stepWhen { color: var(--k-ses-faint); font-size: 13.5px; line-height: 19px; }
+.who { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+.who .photo { background: var(--k-ses-photo); box-shadow: none; }
+.name { font-size: 16px; font-weight: 600; line-height: 23px; }
 
-/* ── the IDs block (8063:4714: surface-warm, radius 20, pad 16, 14 between) ── */
-.ids {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  width: 100%;
-  padding: var(--spacing-k-16);
-  border-radius: var(--radius-k-20);
-  corner-shape: var(--k-corner);
-  background: var(--color-k-surface-warm);
-}
-.idBlock { display: flex; flex-direction: column; gap: var(--spacing-k-2); }
-.idsK {
-  font-size: var(--text-k-caption);
-  font-weight: 400;
-  line-height: var(--text-k-caption--line-height);
-  color: var(--color-k-text-secondary);
-}
-.idsV {
-  font-size: var(--text-k-body-lg-medium);
-  font-weight: var(--text-k-body-lg-medium--font-weight);
-  line-height: var(--text-k-body-lg-medium--line-height);
-  color: var(--color-k-text-body);
-}
-.idsRef {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--color-k-text-secondary);
-}
-
-/* ── tablet (768 to 899): a 300 side column ── */
-@media (min-width: 768px) and (max-width: 899px) {
-  .detail.detail {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 300px;
-    gap: var(--spacing-k-20);
-    align-items: start;
-  }
-  .main,
-  .side { display: flex; flex-direction: column; gap: var(--spacing-k-20); min-width: 0; }
-}
-
-/* ── laptop and desktop (from 900): the side column at the design's 370 ── */
 @media (min-width: 900px) {
-  .detail.detail {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 370px;
-    gap: var(--spacing-k-24);
-    align-items: start;
-  }
-  .main,
-  .side { display: flex; flex-direction: column; gap: var(--spacing-k-24); min-width: 0; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
 }
