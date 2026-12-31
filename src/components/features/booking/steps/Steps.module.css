@@ -1,9 +1,9 @@
-/* The booking steps (story 3.3; Figma 7858:85701 kind, 7858:85805 plan, 7858:85753
-   slot, 7858:85858 mode, 10283:32545 Booking for). A chosen card, row, day or time
+/* The booking steps from before the 31 Dec design (story 3.3; Figma 7858:85753
+   slot, still account's Change time; 7858:85858 mode, 10283:32545 Booking for). A chosen card, row, day or time
    takes Figma's selected look: the lime brand border on a white-to-lime-50 fill.
    Tokens only. */
 
-/* ── a card the client picks (kind, plan, mode) ── */
+/* ── a card the client picks (mode) ── */
 .card {
   box-sizing: border-box;
   display: flex;
@@ -35,85 +35,10 @@
 
 .list { display: flex; flex-direction: column; gap: var(--spacing-k-16); width: 100%; }
 
-/* ── 1 · kind of session ── */
-.kind { min-height: 76px; padding: 6px; }
-.kindArt { display: block; flex: none; }
-.kindLabel {
-  font-size: var(--text-k-body-lg-medium);
-  line-height: var(--text-k-body-lg-medium--line-height);
-  font-weight: 500;
-}
-
-/* ── 2 · plan ── */
-.planHead { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-k-12); }
-.badge {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: stretch;
-  overflow: hidden;
-  flex: none;
-  border: 1px solid var(--color-k-border-default);
-  border-radius: var(--radius-k-12);
-  corner-shape: var(--k-corner);
-  text-align: center;
-}
-.badgeTop {
-  padding: var(--spacing-k-4) var(--spacing-k-12);
-  background: var(--k-ref-warm-strong);
-  color: var(--k-ref-warm-neutral-500);
-  font-size: var(--text-k-label);
-  line-height: var(--text-k-label--line-height);
-  font-weight: 600;
-}
-.badgeBottom {
-  padding: var(--spacing-k-4) var(--spacing-k-12);
-  color: var(--color-k-text-secondary);
-  font-size: var(--text-k-caption);
-  line-height: var(--text-k-caption--line-height);
-  font-weight: 500;
-}
-
-/* The Packages / Single and Online / In-person tracks (Segmented, Figma's 32 tall). */
-/* Figma draws 24 between the track and the rows under it (7858:85805, 7858:85858). */
+/* ── session mode ── */
 .segments.segments { gap: var(--spacing-k-24); }
 .segments .segTrack { background: var(--color-k-surface-input); }
 .segments .seg { min-width: 100px; height: 32px; padding: 0 var(--spacing-k-12); font-weight: 600; }
-
-.plan { padding: var(--spacing-k-16); }
-.planMain { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
-.planTop { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-k-6); }
-.planName {
-  font-size: var(--text-k-title);
-  line-height: var(--text-k-title--line-height);
-  font-weight: 500;
-  letter-spacing: -0.09px;
-}
-.pill {
-  padding: 2px var(--spacing-k-6);
-  border-radius: var(--radius-k-full);
-  font-size: var(--text-k-caption);
-  line-height: var(--text-k-caption--line-height);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.save { background: var(--k-ref-blue-100); color: var(--k-ref-blue-600); }
-/* "Popular" (B7) as the hidden Figma layer 7858:85836 draws it: lime-50 and olive. */
-.popular { background: var(--color-k-surface-lime-soft); color: var(--k-lime-olive); }
-.planUnit,
-.planWas {
-  color: var(--color-k-text-disabled);
-  font-size: var(--text-k-body-medium);
-  line-height: var(--text-k-body-medium--line-height);
-  font-weight: 500;
-}
-.planPrices { display: flex; flex: none; flex-direction: column; align-items: flex-end; }
-.planPrice {
-  font-size: var(--text-k-body-lg);
-  line-height: var(--text-k-body-lg--line-height);
-  font-weight: 600;
-}
-
-/* ── session mode ── */
 /* Figma 7858:85858: 66 tall, 16 in, the icon centred in a 32 box, 12 to the words, 12 between rows. */
 .mode { min-height: 66px; padding: var(--spacing-k-16); gap: var(--spacing-k-12); }
 .mode .modeIcon { width: 32px; height: 32px; align-items: center; justify-content: center; }

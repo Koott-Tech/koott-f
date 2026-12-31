@@ -1,15 +1,16 @@
 /**
- * Booking's words and ids (story 3.3). Step numbers are ids, not the order:
- * Koott 2.0 ("Booking Flow", 7858:85648) runs type (0) → plan (2) → slot (1) →
- * session mode (modeOpen, over step 1) → Booking for (3) → review (4).
- * Package bookings: slot (1) → review (4).
+ * Booking's words and ids (story 3.3). Step numbers are ids, as they always were. Since
+ * the 31 Dec design (Figma 10901:6990) they are also the order: kind (0) → time (1) →
+ * plan (2) → the number, only for someone not signed in → review (4). Step 3 (Booking
+ * for) is no longer a step. Package bookings: time (1) → review (4).
  */
 
+import { sessionLength } from '@/lib/sessionLengths';
 import { packageKind } from '@/lib/sessionSlots';
 
 export const STEPS = ['type', 'when', 'plan', 'about', 'review'];
 // Analytics step ids (koott-backend/analytics/registry.js BOOKING_STEPS); 'phone' is the
-// number check before step 0. Booking for keeps the About step's 'about' (requirement 9).
+// number check after the plan. 'about' keeps its place, so every number means what it did.
 export const STEP_EVENT = ['type', 'time', 'plan', 'about', 'review'];
 
 /** package_type -> { kind, sessions } (lib/sessionSlots packageKind) */
@@ -28,15 +29,36 @@ export const itemKindOf = (p) => {
 // A stored number worth using (sign-up leaves a bare "+91" when none was given).
 export const usablePhone = (p) => (String(p || '').replace(/\D/g, '').length >= 8 ? String(p).trim() : '');
 
-/* The kinds of session, in Figma's sentence case (7858:85701). "Others" has no length
-   and no plans of its own, so it opens a conversation with the care team. */
-export const THERAPY_TYPES = [['individual', 'Individual therapy'], ['couple', 'Couple therapy'], ['others', 'Others']];
-export const PSYCHIATRY_TYPES = [['psychiatry_15', '15-min consultation'], ['psychiatry_30', '30-min consultation']];
-/** Each kind's 64 px tile (public/design/booking3, Figma 7858:85701). */
-export const KIND_ART = {
-  individual: 'kind-individual.svg', couple: 'kind-couple.svg', others: 'kind-others.svg',
-  psychiatry_15: 'kind-individual.svg', psychiatry_30: 'kind-individual.svg',
+/* The kinds of session (Figma 10901:6990): { id, title, text, art } with the picture in
+   public/design/objects. A psychiatrist has one, so its screen is skipped; the 15 and 30
+   minute consultations are plans, and times are first offered for the shorter one. */
+export const THERAPY_KINDS = [
+  { id: 'individual', title: 'Individual', text: 'Just you', art: 'individual' },
+  { id: 'couple', title: 'Couple', text: 'You and your partner', art: 'couple' },
+];
+export const PSYCHIATRY_KINDS = [
+  { id: 'psychiatry_15', title: 'Psychiatry', text: 'Medical care, with a psychiatrist', art: 'psychiatry' },
+];
+export const isPsychiatryKind = (kind) => String(kind || '').startsWith('psychiatry_');
+/** Whether a plan is offered under a kind (both consultation lengths under Psychiatry). */
+export const planFitsKind = (p, kind) => {
+  const own = readType(p).kind;
+  return own === kind || (isPsychiatryKind(kind) && isPsychiatryKind(own));
 };
+
+const childType = (p) => (/^cs_/.test(p?.package_type || '') ? p.package_type : null);
+/**
+ * What one session of a plan costs when bought on its own: the therapist's single session of
+ * the same kind (and, for a child specialist, the same length). 0 when none is sold.
+ */
+export function singlePriceFor(p, packages, therapist) {
+  const { kind } = readType(p);
+  const length = (x) => sessionLength({ package_type: childType(x) || kind }).type;
+  const single = (packages || []).find((x) => readType(x).sessions === 1 && readType(x).kind === kind
+    && Boolean(childType(x)) === Boolean(childType(p)) && length(x) === length(p));
+  if (single) return Number(single.price) || 0;
+  return kind === 'individual' && !childType(p) ? Number(therapist?.individual_session_price || therapist?.price) || 0 : 0;
+}
 /** The kind as Review's plan row and the draft name it (Figma 7858:85934: "Individual Therapy"). */
 export const TYPE_TITLE = {
   individual: 'Individual Therapy', couple: 'Couple Therapy',

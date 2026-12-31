@@ -31,6 +31,8 @@ jest.mock('../../../../lib/bookingData', () => ({
   loadBookingPackages: () => Promise.resolve(mockPlans),
 }));
 
+jest.mock('../../../primitives/Toast', () => ({ showToast: jest.fn(), ToastRegion: () => null }));
+const { showToast } = require('../../../primitives/Toast');
 const { clientApi, paymentApi, slotsApi } = require('../../../../lib/api/client');
 const BookingFlow = require('../BookingFlow').default;
 
@@ -91,9 +93,10 @@ describe('a first purchase', () => {
 
   /** Back on the slot step. Nobody took the time picked, so nothing says that somebody did. */
   const askedAgain = async () => {
-    expect(await screen.findByRole('heading', { name: 'Select slot' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Pick a time' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.queryByText(/just booked/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: /just booked/i })).toBeNull();
+    expect(showToast).not.toHaveBeenCalled();
   };
 
   test.each([['now', '10:40 AM'], ['before', '10:00 AM']])(
@@ -103,30 +106,30 @@ describe('a first purchase', () => {
       await open('type=individual&step=date');
       await press('10:00 AM'); // no plan yet: the 50-minute starts
       expect(new Set(asked())).toEqual(new Set(['individual']));
-      expect(screen.getByText('50 min')).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: /3,000/ }));
-      await act(async () => {});
+      expect(await screen.findByRole('button', { name: /50 min.*1,200/ })).toBeInTheDocument();
+      await press(/90 min.*3,000/);
       expect(asked().slice(-2)).toEqual(['cs_init_child', 'cs_init_child']);
       if (version === 'now') {
         // Nothing of 90 minutes starts at 10:00: the times again, hers.
         await askedAgain();
         expect(screen.queryByRole('button', { name: '10:00 AM' })).toBeNull();
-        expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
+        expect(screen.getByText('Individual Therapy · 90 min')).toBeInTheDocument();
+        // The plan still stands: with a new time, Review.
+        await press(label);
+        expect(await screen.findByText(/10:40 AM - 12:10 PM/)).toBeInTheDocument();
       } else {
         // These are the starts it books, so the time stays.
-        expect(await screen.findByRole('heading', { name: 'How would you like to talk?' })).toBeInTheDocument();
-        await press(/Video/);
-        expect(await screen.findByRole('heading', { name: 'Booking for' })).toBeInTheDocument();
+        expect(await screen.findByRole('heading', { name: 'Review and pay' })).toBeInTheDocument();
+        expect(screen.getByText(/10:00 AM - 11:30 AM/)).toBeInTheDocument();
       }
-      expect(screen.getByText('Individual Therapy · 90 min')).toBeInTheDocument();
     },
   );
 
   test('a time and a plan from a link: kept when her session starts then', async () => {
     await open(deepLink('09:00'));
-    expect(await screen.findByRole('heading', { name: 'Booking for' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Review and pay' })).toBeInTheDocument();
     expect(asked().at(-1)).toBe('cs_init_child');
-    expect(screen.queryByRole('heading', { name: 'Select slot' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Pick a time' })).toBeNull();
   });
 
   test('a time and a plan from a link: asked again when it does not', async () => {
@@ -142,16 +145,16 @@ describe('a first purchase', () => {
     await waitFor(() => expect(asked()).toContain('individual'));
     await act(async () => {});
     await act(async () => { come(); });
-    expect(await screen.findByRole('heading', { name: 'Booking for' })).toBeInTheDocument();
-    expect(screen.getByText('Individual Therapy · 90 min')).toBeInTheDocument();
+    expect(await screen.findByText(/10:40 AM - 12:10 PM/)).toBeInTheDocument();
   });
 
   test.each([['', true], [', with no plans to be had', false]])('a time from a link that somebody took: that is still said%s', async (_label, sold) => {
     if (!sold) mockPlans = [];
     taken = ['10:00:00'];
     await open(`type=individual&date=${DAY}&time=10:00&plan=${SINGLE.id}`);
-    expect(await screen.findByRole('dialog')).toHaveTextContent('10:00 AM');
-    expect(screen.getByRole('heading', { name: 'Select slot', hidden: true })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^10:00 AM ?, just booked$/ })).toBeDisabled();
+    expect(showToast).toHaveBeenCalledWith('10:00 AM was just booked. Pick another', { icon: 'info-circle' });
+    expect(screen.getByRole('heading', { name: 'Pick a time', hidden: true })).toBeInTheDocument();
   });
 
   /** The strip's fortnight is asked for from today, the month from its 1st; each a day before. */
@@ -172,15 +175,14 @@ describe('a first purchase', () => {
     });
     await act(async () => { window.dispatchEvent(new Event('focus')); });
     await waitFor(() => expect(late).toHaveLength(1));
-    fireEvent.click(screen.getByRole('button', { name: /3,000/ }));
-    await act(async () => {});
-    expect(await screen.findByRole('heading', { name: 'How would you like to talk?' })).toBeInTheDocument();
+    await press(/3,000/);
+    expect(await screen.findByRole('heading', { name: 'Review and pay' })).toBeInTheDocument();
     await act(async () => { await late[0](); });
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Back' }));
     expect(await screen.findByRole('button', { name: '10:40 AM' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '11:00 AM' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'THU 10 December' })).toBeEnabled(); // the day, not "Checking…" for good
+    expect(screen.getByRole('button', { name: 'Thu 10 December 3 slots' })).toBeEnabled(); // the day, not "Checking…" for good
   });
 
   /* The plan is chosen after the time, and the times of its length cannot be read just then. */
@@ -193,9 +195,6 @@ describe('a first purchase', () => {
       const usual = slotsApi.answer.getMockImplementation();
       slotsApi.answer.mockImplementation((id, q) => (fails(q) ? Promise.reject(new Error('down')) : usual(id, q)));
       await press(planPrice);
-      await press(/Video/);
-      await screen.findByRole('heading', { name: 'Booking for' });
-      await press('Continue');
       await screen.findByRole('heading', { name: 'Review and pay' });
       return () => slotsApi.answer.mockImplementation(usual);
     };
@@ -254,8 +253,7 @@ describe('a first purchase', () => {
 
   test('a single session of another plan stays at 50 minutes', async () => {
     await open(`type=individual&date=${DAY}&time=10:00&plan=${SINGLE.id}`);
-    expect(await screen.findByRole('heading', { name: 'Booking for' })).toBeInTheDocument();
+    expect(await screen.findByText(/10:00 AM - 10:50 AM/)).toBeInTheDocument();
     expect(new Set(asked())).toEqual(new Set(['individual']));
-    expect(screen.getByText('Individual Therapy · 50 min')).toBeInTheDocument();
   });
 });

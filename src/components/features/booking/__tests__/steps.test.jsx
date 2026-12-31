@@ -4,6 +4,7 @@ import { ModeStep, mapsUrl } from '../steps/ModeStep';
 import { SlotStep } from '../steps/SlotStep';
 import { ReviewStep, reviewDate, reviewTimes } from '../steps/ReviewStep';
 import { BookingForStep } from '../steps/BookingForStep';
+import { PlanStep } from '../steps/PlanStep';
 import { zoneById } from '@/lib/bookingZones';
 import { bookingBill } from '@/lib/bookingPrice';
 import { CANCEL_REFUND_LINE, PACK_CANCEL_LINE, PLAN_CANCEL_LINE, RESCHEDULE_LINE } from '@/lib/policy';
@@ -149,25 +150,41 @@ describe('BookingForStep', () => {
 });
 
 /* ── Story 8.2: a plan already bought, on the plan step ── */
-describe('PlanStep: plans already bought', () => {
-  const { PlanStep } = require('../steps/PlanStep');
-  const single = { id: 'p1', price: 1500, package_type: 'individual', session_count: 1 };
-  const pack = { id: 'p3', price: 4200, package_type: 'individual', session_count: 3 };
-  const offer = { id: 'cp1', plan_id: 'plan-1', plan_name: 'Care Pack', total_sessions: 3, remaining_sessions_for_booking: 2 };
+/* 31 Dec design: the packs, then "Or just one"; a pack already paid for above them. */
+describe('PlanStep', () => {
+  const single = { id: 'p1', price: '1299.00', package_type: 'individual', session_count: 1 };
+  const pack = { id: 'p3', price: '3499.00', package_type: 'package_3', session_count: 3, validity_days: 90 };
+  const offer = { id: 'cp1', plan_id: 'plan-1', plan_name: 'Care Pack', total_sessions: 3, remaining_sessions_for_booking: 2, expires_at: '2027-03-30T10:00:00Z' };
+  const props = { singles: [single], bundles: [pack], plan: null, singleOf: () => 1299, onPick: jest.fn() };
 
-  test('"<plan name> · <n> left" above the plans to buy, with no price; a tap picks it', () => {
-    const onPickOwned = jest.fn();
-    render(<PlanStep singles={[single]} bundles={[pack]} mode="packages" onMode={() => {}} shown={[pack]} plan={null} unit={1500} onPick={() => {}} offers={[offer]} onPickOwned={onPickOwned} />);
-    const btn = screen.getByRole('button', { name: 'Care Pack · 2 left' });
-    expect(btn.textContent).not.toContain('₹');
-    fireEvent.click(btn);
-    expect(onPickOwned).toHaveBeenCalledWith(offer);
-    // The plans to buy are still there.
-    expect(screen.getByRole('button', { name: /3 sessions/ })).toBeTruthy();
+  it('what a pack saves, what each session costs, and until when, from the real prices', () => {
+    render(<PlanStep {...props} />);
+    const card = screen.getByRole('button', { name: /^3 sessions/ });
+    expect(card.textContent).toBe('3 sessionsSave ₹398₹1,166 each · use in 3 months₹3,499instead of ₹3,897');
+    fireEvent.click(card);
+    expect(props.onPick).toHaveBeenCalledWith(pack);
+    expect(screen.getByText('Or just one')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Single session/ }).textContent).toBe('Single session50 min₹1,299');
   });
 
-  test('none offered: the step is as before', () => {
-    const { container } = render(<PlanStep singles={[single]} bundles={[]} mode="single" onMode={() => {}} shown={[single]} plan={null} unit={1500} onPick={() => {}} offers={[]} />);
-    expect(container.querySelector('[data-owned-plans]')).toBeNull();
+  it('no validity on the plan: that part is left out; no single to compare with: nothing is saved', () => {
+    render(<PlanStep {...props} singles={[]} bundles={[{ ...pack, validity_days: null }]} singleOf={() => 0} />);
+    expect(screen.getByRole('button').textContent).toBe('3 sessions₹1,166 each₹3,499');
+  });
+
+  it('both consultations of a psychiatrist, by their length', () => {
+    const rows = [15, 30].map((n) => ({ id: `m${n}`, price: n * 50, package_type: `psychiatry_${n}`, session_count: 1 }));
+    render(<PlanStep {...props} singles={rows} bundles={[]} />);
+    expect(screen.getAllByRole('button').map((x) => x.textContent)).toEqual(['15-min consultation₹750', '30-min consultation₹1,500']);
+  });
+
+  it('a pack already paid for: what is left, its end, one press, no price; the plans stay below', () => {
+    const onPickOwned = jest.fn();
+    render(<PlanStep {...props} offers={[offer]} onPickOwned={onPickOwned} />);
+    const mine = screen.getByRole('region', { name: 'Care Pack' });
+    expect(mine.textContent).toBe('2 of 3 sessions leftUse by 30 Mar 2027Use 1 session');
+    fireEvent.click(within(mine).getByRole('button', { name: 'Use 1 session' }));
+    expect(onPickOwned).toHaveBeenCalledWith(offer);
+    expect(screen.getByRole('button', { name: /^3 sessions/ })).toBeTruthy();
   });
 });

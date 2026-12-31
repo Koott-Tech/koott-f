@@ -1,0 +1,132 @@
+/* Booking's kind and plan steps (31 Dec design; Figma 10901:6990 to 10901:8704). The older
+   steps' look is in Steps.module.css. Figma's values with no token are --k-ref-bk-*. */
+
+.list { display: flex; flex-direction: column; gap: var(--spacing-k-10); width: 100%; }
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A card a tap answers with. Picked: the black outline, drawn in 160 ms, never a fill. */
+.card {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  border: 1px solid var(--k-ref-bk-line);
+  border-radius: 22px;
+  corner-shape: var(--k-corner);
+  background: var(--k-neutral-0);
+  color: var(--k-ref-bk-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color var(--km-dur-press) var(--km-ease-out), box-shadow var(--km-dur-press) var(--km-ease-out),
+    transform var(--km-dur-press) var(--km-ease-out);
+}
+.card:active { transform: scale(0.99); }
+.card[aria-pressed='true'] { border-color: var(--k-ref-bk-ink); box-shadow: inset 0 0 0 0.5px var(--k-ref-bk-ink); }
+.card:focus-visible { outline: var(--k-stroke-focus) solid var(--color-k-focus-outline); outline-offset: 2px; }
+@media (hover: hover) { .card:hover { border-color: var(--k-ref-bk-ink); } }
+@media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:active { transform: none; } }
+
+/* ── The kinds ── */
+.kind { gap: 14px; padding: 10px 14px 10px 10px; }
+.kindTile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  corner-shape: var(--k-corner);
+  background: var(--k-ref-bk-tile);
+}
+.kindName { display: block; font-size: 16px; line-height: 23px; font-weight: 600; letter-spacing: -0.004em; }
+.kindText { display: block; color: var(--k-ref-bk-body); font-size: 14px; line-height: 20px; }
+
+/* ── The plans ── */
+.planHead { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-k-12); }
+.howMany {
+  flex: none;
+  margin: 0;
+  padding: var(--spacing-k-4) 0;
+  border: 0;
+  background: none;
+  color: var(--k-ref-bk-ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.howMany:focus-visible { outline: var(--k-stroke-focus) solid var(--color-k-focus-outline); outline-offset: 2px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: var(--spacing-k-8); margin: 0; padding: 0; list-style: none; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-k-8);
+  height: 34px;
+  padding: 0 var(--spacing-k-12);
+  border-radius: var(--radius-k-full);
+  background: var(--k-ref-bk-quiet);
+  color: var(--k-ref-bk-ink);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.plans { display: flex; flex-direction: column; gap: 22px; }
+.plan { justify-content: space-between; gap: var(--spacing-k-12); padding: var(--spacing-k-16) 18px; }
+.planMain { min-width: 0; }
+.planTop { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-k-8); }
+.planName,
+.planPrice { font-size: 16px; line-height: 23px; font-weight: 600; }
+.save {
+  padding: 3px var(--spacing-k-8);
+  border-radius: var(--radius-k-8);
+  corner-shape: var(--k-corner);
+  background: var(--k-ref-bk-save);
+  color: var(--k-ref-bk-count);
+  font-size: 12px;
+  line-height: 17px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.planLine { display: block; color: var(--k-ref-bk-body); font-size: 14px; line-height: 20px; }
+.planPrices { display: flex; flex: none; flex-direction: column; align-items: flex-end; }
+.planWas { color: var(--k-ref-bk-mute); font-size: 13px; line-height: 18px; }
+.orOne { color: var(--k-ref-bk-body); font-size: 14px; line-height: 20px; font-weight: 500; }
+.note { margin: 0; color: var(--k-ref-bk-body); font-size: 14px; line-height: 20px; }
+
+/* ── A pack already paid for ── */
+.pack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-16);
+  padding: 18px;
+  border: 1.5px solid var(--k-ref-bk-ink);
+  border-radius: var(--radius-k-24);
+  corner-shape: var(--k-corner);
+}
+.packTop { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--spacing-k-12); }
+.packName { display: block; color: var(--k-ref-bk-ink); font-size: 16px; line-height: 23px; font-weight: 600; }
+.packLine { display: block; color: var(--k-ref-bk-body); font-size: 14px; line-height: 20px; }
+.pips { display: flex; flex-wrap: wrap; gap: 5px; padding-top: 6px; }
+.pips i { width: 10px; height: 10px; border-radius: var(--radius-k-full); background: var(--k-ref-bk-ink); }
+.pips i[data-used] { background: var(--k-ref-bk-pip); }
+.pack .packButton { height: 52px; }
+
+/* ── Loading (10901:7248): the same shapes in grey ── */
+.bones { display: flex; flex-direction: column; gap: var(--spacing-k-10); }
+.bones .bone { width: 100%; border-radius: 22px; background: var(--k-ref-bk-track); }
+.bones .boneTitle { width: 230px; border-radius: var(--radius-k-8); margin-bottom: 12px; }

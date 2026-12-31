@@ -131,8 +131,6 @@ test('a therapist switched off while the client was booking (create-order 404 TH
   await open('type=individual&step=date');
   await press('10:00 AM');
   await press(/1,200/);
-  await press(/Video/);
-  await press('Continue');
   await screen.findByRole('heading', { name: 'Review and pay' });
   await press(/^Pay/);
   expect(await screen.findByText(NOT_NOW)).toBeInTheDocument();
@@ -157,7 +155,7 @@ test('the package could not be read: Try again reads it again, and the booking g
   expect(screen.getByText(/We could not load your package just now/)).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: 'My Packages' })).toBeNull();
   await press('Try again');
-  expect(await screen.findByRole('heading', { name: 'Select slot' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Pick a time' })).toBeInTheDocument();
 });
 
 test.each([

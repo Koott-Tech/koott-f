@@ -16,16 +16,16 @@ export function BookingKit() {
   const back = () => setBacks((n) => n + 1);
   return (
     <div className={styles.kit} id="kit-booking" data-testid="booking-kit" data-k-skin="dec12">
-      <Section id="step-header" title="StepHeader" note="A stepped flow's top bar: the round back button, the therapist in a pill, and a spacer so the pill stays centred. It can say &ldquo;Step n of N&rdquo; at the end; Booking leaves that off, as Figma draws none.">
+      <Section id="step-header" title="StepHeader" note="A stepped flow's top bar: the round back button, the therapist&rsquo;s photo and name, and a ring that says how far along the flow is. Review leaves the ring off.">
         <div className={styles.availDemo} data-testid="step-header-demo">
-          <Labelled label="As Booking draws it">
+          <Labelled label="Without the ring">
             <div className={styles.bookingCol}>
               <StepHeader onBack={back} name="Meera Nair" photo="/avatars/maria-lubin.webp" />
             </div>
           </Labelled>
-          <Labelled label="With the step label">
+          <Labelled label="With the ring">
             <div className={styles.bookingCol}>
-              <StepHeader onBack={back} name="Meera Nair" step={2} steps={5} />
+              <StepHeader onBack={back} name="Meera Nair" step={2} steps={3} />
             </div>
           </Labelled>
           <p data-testid="step-header-backs">Back pressed {backs} times</p>

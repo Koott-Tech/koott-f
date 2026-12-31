@@ -20,7 +20,6 @@
     "src/components/features/booking/states/ConfirmingState.jsx",
     "src/components/features/booking/steps/ReviewStep.jsx",
     "src/components/features/booking/steps/SlotStep.jsx",
-    "src/components/features/booking/steps/TypeStep.jsx",
     "src/components/features/events/EventDetail.jsx",
     "src/components/features/events/EventRegistration.jsx",
     "src/components/features/home/FollowUpSheet.jsx",

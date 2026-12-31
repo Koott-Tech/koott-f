@@ -11,7 +11,7 @@ const NOT_YET = <i>Not chosen yet</i>;
 
 /**
  * What has been chosen so far, beside the step from 1024 (as before; Figma draws the
- * steps at 402 only). Hidden on a phone and a tablet, on Review and on the mode step.
+ * steps at 402 only). Hidden on a phone and a tablet, and on Review.
  *
  * `paid`: a session of a package already held (story 2.4), so no Total and nothing to pay.
  *

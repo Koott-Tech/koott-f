@@ -1,17 +1,14 @@
 'use client';
 
 /**
- * Booking (/book/<slug>) on the 12 Dec design (story 3.3; Figma "Booking Flow"
- * 7858:85648), on shared parts and CSS Modules. The steps:
+ * Booking (/book/<slug>) on the 31 Dec design (Figma 10901:6990 on; story 3.3 before it),
+ * on shared parts and CSS Modules. The steps:
  *
- *   phone        PhoneOtpFlow over the first step (an existing number signs in; a new
- *                one fills "A little about you" there and gets an account)
- *   0 type       What kind of session (individual / couple / Others → WhatsApp;
- *                psychiatrists: 15 / 30-min consultations)
- *   2 plan       Packages / Single
- *   1 slot       the day strip, "View more dates", the free starts in the chosen zone
- *                (IST by default); then the session mode over it (modeOpen)
- *   3 about      Booking for: Myself, or someone else
+ *   0 type       What kind of session (individual / couple; skipped for a psychiatrist)
+ *   1 slot       Pick a time: composites/TimePicker, online or in person
+ *   2 plan       Choose a plan, or use a pack already paid for
+ *   phone        PhoneOtpFlow over the plan step, only for someone not signed in: the number
+ *                and code, then a name and an email for a new one. Closing it keeps everything
  *   4 review     Review and pay; each row opens its step in a sheet
  *
  * A package already held (?package=) runs slot → review → Confirm booking. The state
@@ -19,32 +16,30 @@
  * carries data-k-skin="dec12", and every sheet portals inside it.
  */
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { UNSAFE_PortalProvider } from 'react-aria';
 import AuthModal from '@/components/features/login/AuthModal';
-import SlotUnavailablePopup from '@/components/features/booking/SlotUnavailablePopup';
 import PhoneOtpFlow from '@/components/features/login/PhoneOtpFlow';
+import { PromiseCards } from '@/components/composites/PromiseCards';
 import { StepHeader } from '@/components/composites/StepHeader';
+import { TimePicker, TimePickerSkeleton } from '@/components/composites/TimePicker';
 import { Button } from '@/components/primitives/Button';
-import { useFormErrors } from '@/components/primitives/Field';
-import { aboutFieldErrors } from '@/components/features/login/AboutYouForm';
-import { analyticsContext, track, trackPopup } from '@/analytics';
+import { ToastRegion } from '@/components/primitives/Toast';
+import { analyticsContext, track } from '@/analytics';
 import { bookingBill } from '@/lib/bookingPrice';
 import { whatsappUrl } from '@/lib/contact';
 import { chatToBookText } from '@/lib/orderRefusal';
 import { zoneById } from '@/lib/bookingZones';
 import { useKeyboardInset } from '@/lib/useKeyboardInset';
 import { inr } from '@/lib/format';
-import { lengthLabel } from '@/lib/sessionLengths';
 import { dateLabel, timeLabel, zoneLabel } from '@/lib/sessionSlots';
-import { readType, someoneFieldErrors } from './constants';
+import { isPsychiatryKind, readType } from './constants';
 import { useBookingFlow } from './useBookingFlow';
+import { KindSkeleton, PlanSkeleton } from './BookingSkeletons';
 import { BookingSummary } from './BookingSummary';
 import { TypeStep } from './steps/TypeStep';
-import { PlanBadge, PlanStep } from './steps/PlanStep';
-import { SlotStep } from './steps/SlotStep';
+import { PlanChips, PlanStep } from './steps/PlanStep';
 import { ModeStep } from './steps/ModeStep';
-import { BookingForStep } from './steps/BookingForStep';
 import { ReviewStep } from './steps/ReviewStep';
 import { ConfirmingState } from './states/ConfirmingState';
 import { BookedState } from './states/BookedState';
@@ -56,12 +51,17 @@ import { PackageBooked } from './states/PackageBooked';
 import { PayingVeil } from './states/PayingVeil';
 import { EditSheet } from './sheets/EditSheet';
 import { CouponSheet } from './sheets/CouponSheet';
+import { HowManySheet } from './sheets/HowManySheet';
 import { ZoneSheet } from './sheets/ZoneSheet';
 import { LeaveDialog } from './sheets/LeaveDialog';
 import { WelcomeDialog } from './sheets/WelcomeDialog';
 import b from './Booking.module.css';
+import s from './steps/FirstSteps.module.css';
 
 const shortWhen = (instant, tz) => `${dateLabel(instant, tz, { weekday: 'short', day: 'numeric', month: 'short' })} · ${timeLabel(instant, tz)}`;
+
+const shortWhenPlain = (instant, tz) => `${dateLabel(instant, tz, { weekday: 'short', day: 'numeric', month: 'short' })}, ${timeLabel(instant, tz)}`;
+const RING = { 0: 1, 1: 2, 2: 3 };
 
 /** `ownTherapist`, `ownPackage`: a client's own, hidden therapist (story 2.4, app/own-therapist). */
 export default function BookingFlow({ slug, ownTherapist = null, ownPackage = null }) {
@@ -76,8 +76,10 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
   // D4.1 (B1): Continue / Pay just above the on-screen keyboard (iOS), and the
   // focused field scrolled clear of the keyboard and the bar.
   useKeyboardInset({ revealFocused: true });
-  // D4.2 (B3): Booking for's errors, each under its field.
-  const aboutForm = useFormErrors();
+  const [howMany, setHowMany] = useState(false);
+  // Which way the steps slide: from the right going on, from the left going back.
+  const [shownStep, setShownStep] = useState({ step, dir: 'forward' });
+  if (shownStep.step !== step) setShownStep({ step, dir: step > shownStep.step ? 'forward' : 'back' });
 
   const root = (children, review = false) => (
     <div
@@ -90,12 +92,21 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
     </div>
   );
 
-  if (f.loadErr || !therapist) {
-    return root(<div className={b.column}><p className={`${b.note} ${b.loading}`}>{f.loadErr || 'Loading…'}</p></div>);
+  if (f.loadErr) return root(<div className={b.column}><p className={`${b.note} ${b.loading}`}>{f.loadErr}</p></div>);
+  if (!therapist) {
+    return root(
+      <div className={b.column}>
+        <StepHeader onBack={f.back} />
+        <div className={b.content}>
+          {step === 1 || f.packageParam ? <TimePickerSkeleton title="Pick a time" /> : step === 2 ? <PlanSkeleton title /> : <KindSkeleton />}
+        </div>
+      </div>,
+    );
   }
 
   const name = f.name;
   const photo = therapist.profile_picture_url || therapist.cover_image_url || '';
+  const firstName = therapist.first_name || name.split(' ')[0] || '';
   const role = therapist.designation || therapist.title || '';
   const initials = name.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   const planSessions = readType(plan || {}).sessions || 1;
@@ -107,23 +118,23 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
       : sessions === 1 ? (f.isPsychiatrist ? 'Single consultation' : 'Single session') : `${sessions} session pack`;
   const clinicAddress = therapist.office_address || '';
   const review = !f.closed && !f.payFailed && step === 4 && !f.paidDone && !f.booked && !f.authLoading;
-  const stepMode = !f.payFailed && f.modeOpen;
 
-  const slotStep = (inSheet) => (
-    <SlotStep
-      todayKey={f.todayKey} stripDays={f.stripDays} stripBusy={f.stripBusy} freeOn={f.freeOn}
-      day={f.day} onDay={(k) => f.showDay(k)} collapsed={f.collapsed} onClearPicked={f.clearPickedDay}
-      monthOpen={f.monthOpen} onToggleMonth={() => f.setMonthOpen((v) => !v)}
+  const timePicker = (inSheet) => (
+    <TimePicker
+      title={inSheet ? '' : 'Pick a time'} firstName={firstName} zone={zone} onZone={inSheet ? undefined : () => f.setZoneOpen(true)}
+      place={f.sessionPlace} onPlace={f.canMeetInPerson && !pkgMode ? f.choosePlace : undefined}
+      placeName={therapist.city ? `Koott, ${therapist.city}` : 'Koott'}
+      todayKey={f.todayKey} days={f.stripDays} freeOn={f.freeOn} day={f.day} onDay={f.showDay}
+      emptyWord={f.sessionPlace === 'in_person' ? 'None' : 'Full'}
+      busy={f.timesBusy} dayBusy={f.dayBusy} error={f.soonErr || f.daysErr} onRetry={f.retrySoon} fullyBooked={f.fullyBooked}
       month={f.month} onMonth={(d) => f.setMonth(new Date(f.month.getFullYear(), f.month.getMonth() + d, 1))}
-      openDays={f.openDays} daysBusy={f.daysBusy} daysErr={f.daysErr} onMonthDay={(k) => f.showDay(k, true)}
-      soonErr={f.soonErr} onRetry={f.retrySoon} slot={slot} onPick={f.chooseSlot}
-      zone={zone} onZone={inSheet ? null : () => f.setZoneOpen(true)}
+      monthFree={f.openDays} monthBusy={f.daysBusy} monthError={f.daysErr} monthIn={inSheet ? 'inline' : 'sheet'}
+      slot={slot} onPick={f.chooseSlot} taken={f.takenSlot}
     />
   );
   const planStep = (
     <PlanStep
-      singles={f.singles} bundles={f.bundles} mode={f.mode} onMode={f.setMode}
-      shown={f.shown} plan={plan} unit={f.unit} isPsychiatrist={f.isPsychiatrist} onPick={f.pickPlan}
+      singles={f.singles} bundles={f.bundles} plan={plan} singleOf={f.singleOf} onPick={f.pickPlan}
       offers={f.editing ? null : f.planOffers} onPickOwned={f.pickOwnedPlan}
     />
   );
@@ -133,30 +144,26 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
       onInPerson={f.confirmInPerson} address={clinicAddress} mapUrl={therapist.office_maps_url}
     />
   );
-  const typeStep = <TypeStep choices={f.typeChoices} kind={kind} onChoose={f.chooseKind} />;
+  const typeStep = <TypeStep choices={f.typeChoices} kind={isPsychiatryKind(kind) ? f.typeChoices[0].id : kind} onChoose={f.chooseKind} />;
 
-  /* D7a (MO2 gaps 9, 10), presentation only. A step's body is keyed by its step
-     and fades in with .km-swap (200 ms; a plain fade under reduced motion) instead
-     of popping. The sticky bar under Continue and Pay is one element after the
-     body, so it stays mounted from Booking for to Review: it slides up once, on the
-     drawer curve over 400 ms (.km-sheet), and only its label crosses over
-     (Continue → Pay), keyed by what the button does. */
-  const swap = `${b.content} km-swap`;
+  /* A step's body is keyed by its step and slides in with .km-step (280 ms; a plain fade
+     under reduced motion); the header stays, only its ring moves. The sticky bar under
+     Continue and Pay is one element after the body: it slides up once (.km-sheet), and
+     only its label crosses over (D7a, MO2 gap 10). */
+  const swap = `${b.content} km-step`;
   let body;
   let bar = null;
   if (f.closed) {
     body = <NotBookable name={name} text={f.closed.text} paid={f.closed.paid} />;
-  } else if (f.authLoading) {
-    body = <p className={`${b.note} ${b.loading}`}>Loading…</p>;
+  } else if (f.packageParam && !pkgMode && !f.pkgErr) {
+    body = <div className={b.content}><TimePickerSkeleton title="Pick a time" /></div>;
   } else if (f.packageParam && !pkgMode) {
     body = (
       <div className={b.content}>
-        <p className={f.pkgErr ? b.error : b.note}>{f.pkgErr || 'Loading your package…'}</p>
-        {f.pkgErr && (
-          !f.isAuthenticated() ? <Button onPress={() => f.setAuthOpen(true)}>Log in</Button>
-            : f.pkgUnread ? <Button onPress={f.readPackageAgain}>Try again</Button>
-              : <Button href="/profile/packages">My Packages</Button>
-        )}
+        <p className={b.error}>{f.pkgErr}</p>
+        {!f.isAuthenticated() ? <Button onPress={() => f.setAuthOpen(true)}>Log in</Button>
+          : f.pkgUnread ? <Button onPress={f.readPackageAgain}>Try again</Button>
+            : <Button href="/profile/packages">My Packages</Button>}
       </div>
     );
   } else if (f.booked) {
@@ -184,89 +191,62 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
         headingRef={failedHeading}
       />
     );
-  } else if (stepMode) {
-    body = (
-      <div key="mode" className={swap}>
-        <h1 className={b.title}>How would you like to talk?</h1>
-        {modeStep}
-      </div>
-    );
   } else if (step === 0) {
     body = (
       <div key="type" className={swap}>
-        <h1 className={b.title}>What kind of session are you looking for?</h1>
+        <h1 className={b.stepTitle}>What kind of session?</h1>
         {typeStep}
       </div>
     );
+  } else if (step === 1) {
+    // Back to a time already picked: it can simply be kept (10901:7505).
+    const cameBack = Boolean(slot) && !f.moving && !f.fullyBooked && !f.editing;
+    body = (
+      <div key="slot" className={`${swap} ${b.isTimes}`}>
+        {timePicker(false)}
+        {!cameBack && !f.fullyBooked && <PromiseCards firstName={firstName} className={b.promises} />}
+      </div>
+    );
+    if (f.fullyBooked) {
+      bar = (
+        <div className={b.barStack}>
+          <Button size="lg" fullWidth href={whatsappUrl(`Hi Koott, please tell me when ${name} is free.`)} target="_blank" rel="noopener noreferrer">
+            Tell me when {firstName} is free
+          </Button>
+          <Button size="lg" kind="ghost" fullWidth href="/book-malayali-psychologists">See similar therapists</Button>
+        </div>
+      );
+    } else if (cameBack) {
+      bar = (
+        <div className={b.barRow}>
+          <span className={b.barWhen}>
+            <strong>{shortWhenPlain(slot.startsAt, tz)}</strong>
+            <span>{f.minutes} min, {f.sessionPlace === 'in_person' ? 'in person' : 'online'}</span>
+          </span>
+          <Button size="lg" className={b.barButton} isDisabled={f.slotUnchecked} onPress={f.continueWithSlot}>Continue</Button>
+        </div>
+      );
+    }
   } else if (step === 2) {
+    const usesPack = f.planOffers.length > 0;
     body = (
       <div key="plan" className={swap}>
-        <div className={b.planHead}>
-          <h1 className={b.title}>Select session plan</h1>
-          <PlanBadge length={kind ? lengthLabel(f.minutes) : ''} plan={plan} isPsychiatrist={f.isPsychiatrist} />
+        <div className={b.planTop}>
+          <div className={s.planHead}>
+            <h1 className={b.stepTitle}>{usesPack ? 'Use your pack' : 'Choose a plan'}</h1>
+            <button type="button" className={s.howMany} aria-haspopup="dialog" onClick={() => setHowMany(true)}>How many?</button>
+          </div>
+          <PlanChips slot={slot} tz={tz} place={f.sessionPlace} kind={kind} />
         </div>
-        {planStep}
-      </div>
-    );
-  } else if (step === 1) {
-    body = (
-      <div key="slot" className={swap}>
-        <h1 className={b.title}>Select slot</h1>
-        {f.slotNotice && (
-          <SlotUnavailablePopup
-            reason={f.slotNotice}
-            lostLabel={f.lostSlot ? `${dateLabel(f.lostSlot.startsAt, tz, { weekday: 'short', day: 'numeric', month: 'short' })}, ${timeLabel(f.lostSlot.startsAt, tz)}` : ''}
-            suggestDate={f.slotSuggestion ? dateLabel(f.slotSuggestion.startsAt, tz, { weekday: 'short', day: 'numeric', month: 'short' }) : ''}
-            suggestTime={f.slotSuggestion ? timeLabel(f.slotSuggestion.startsAt, tz) : ''}
-            searching={!f.slotSuggestion && f.daysBusy}
-            onTake={() => { trackPopup('slot_unavailable', 'take_suggestion'); f.takeSuggestedSlot(); }}
-            onSeeOthers={() => { trackPopup('slot_unavailable', 'pick_another'); f.setSlotNotice(''); }}
-            onClose={() => { trackPopup('slot_unavailable', 'dismissed'); f.setSlotNotice(''); }}
-          />
-        )}
-        {slotStep(false)}
-      </div>
-    );
-  } else if (step === 3) {
-    body = (
-      <div key="about" className={swap}>
-        <h1 className={b.title}>Booking for</h1>
-        <BookingForStep
-          about={f.about} onAbout={(v) => { f.setAboutErr(''); f.setAbout((a) => ({ ...a, ...v })); }}
-          emailLocked={f.emailLocked} askEmail={f.askEmail}
-          who={f.who} onWho={(w) => { f.setAboutErr(''); f.setWho(w); }}
-          someone={f.someone} onSomeone={(v) => { f.setAboutErr(''); f.setSomeone(v); }}
-          form={aboutForm}
-        />
         {f.nonClientSignedIn && (
           <p className={b.error}>
             You&apos;re signed in with a Koott staff account. Sessions are booked from a client account.{' '}
             <Button kind="ghost" size="sm" onPress={() => f.logout()}>Log out</Button> to book as a client.
           </p>
         )}
-        {f.aboutErr && <p className={b.error} role="alert">{f.aboutErr}</p>}
+        {!f.packagesRead || f.resuming ? <PlanSkeleton /> : planStep}
+        <PromiseCards firstName={firstName} className={b.promises} />
       </div>
-    );
-    /* D4.2 (B3): looks disabled until the details are complete but stays pressable:
-       a press shows every error and focuses the first; continueAbout only runs
-       (and still checks everything itself) when none is left. */
-    bar = (
-      <Button
-        size="lg" fullWidth
-        isDisabled={f.aboutBusy || f.nonClientSignedIn}
-        softDisabled={!f.aboutReady}
-        loading={f.aboutBusy}
-        onPress={() => {
-          const errors = {
-            ...aboutFieldErrors(f.about, { showEmail: f.askEmail, emailLocked: f.emailLocked }),
-            ...(f.who === 'someone' ? someoneFieldErrors(f.someone) : {}),
-          };
-          if (!aboutForm.check(errors)) return;
-          f.continueAbout();
-        }}
-      >
-        <span key="continue" className="km-swap">{f.aboutBusy ? 'Saving…' : 'Continue'}</span>
-      </Button>
     );
   } else if (review) {
     const payReady = slot && !f.slotUnchecked && plan && kind && f.sessionPlace && (f.sessionPlace === 'in_person' || f.sessionMode) && f.aboutReady;
@@ -317,22 +297,24 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
     }
   }
 
-  const showHeader = !f.paidDone && !f.booked && !f.authLoading;
-  const showAside = !f.closed && !f.payFailed && step < 4 && !f.modeOpen && !f.paidDone && !f.booked;
+  const showHeader = !f.paidDone && !f.booked;
+  const showAside = !f.closed && !f.payFailed && step < 4 && !f.paidDone && !f.booked;
   const editTitle = { type: 'Session type', slot: 'Date and time', plan: 'Session plan', mode: 'How would you like to talk?' }[f.editShown] || '';
+
+  const ring = f.closed || f.payFailed || pkgMode || f.packageParam ? null : RING[step];
 
   return root(
     <>
-      <div className={`${b.layout}${showAside ? '' : ` ${b.isSingle}`}`}>
+      <div className={`${b.layout}${showAside ? '' : ` ${b.isSingle}`}`} data-step-dir={shownStep.dir}>
         <div className={b.column}>
           {showHeader && (
             review
               ? <StepHeader onBack={f.back} />
-              : <StepHeader onBack={f.back} name={name} photo={photo} />
+              : <StepHeader onBack={f.back} name={name} photo={photo} step={ring} steps={ring ? 3 : undefined} />
           )}
           {body}
           {bar && (
-            <div className={`${b.bar} km-sheet`} data-k-kb-bar="end">
+            <div className={`${b.bar}${review ? '' : ` ${b.isStep}`} km-sheet`} data-k-kb-bar="end">
               {bar}
             </div>
           )}
@@ -355,6 +337,8 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
       )}
       {f.payStage && f.payStage !== 'confirming' && <PayingVeil stage={f.payStage} />}
 
+      <ToastRegion className={b.toasts} />
+      <HowManySheet open={howMany} onClose={() => setHowMany(false)} firstName={firstName} />
       <ZoneSheet open={f.zoneOpen} onClose={() => f.setZoneOpen(false)} zoneId={f.zoneId} onPick={f.chooseZone} />
       <CouponSheet
         open={f.couponOpen} onClose={() => { f.setCouponOpen(false); f.setCouponErr(''); }}
@@ -370,10 +354,10 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
 
       <EditSheet open={Boolean(f.editing)} title={editTitle} onClose={() => f.setEditing(null)}>
         {f.editShown === 'type' && typeStep}
-        {f.editShown === 'slot' && slotStep(true)}
+        {f.editShown === 'slot' && timePicker(true)}
         {f.editShown === 'plan' && (
           <>
-            <Button kind="quiet" size="sm" onPress={() => f.setEditing('type')}>Change session type</Button>
+            {f.typeChoices.length > 1 && <Button kind="quiet" size="sm" onPress={() => f.setEditing('type')}>Change session type</Button>}
             {!plan && <p className={b.note}>Plans are priced per session type, so choose one for this session.</p>}
             {planStep}
           </>
@@ -381,12 +365,12 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
         {f.editShown === 'mode' && modeStep}
       </EditSheet>
 
-      {/* The number check, as a bottom sheet over the first step. Closing it leaves the
-          booking: back through in-app history, else the therapist's profile (3.12). */}
+      {/* The number check, as a bottom sheet over the plan step once a plan is picked.
+          Closing it stays there, with everything kept. */}
       <PhoneOtpFlow
-        open={Boolean(therapist) && !f.closed && f.needsPhone && !f.authLoading && !f.paidDone && !f.booked && !f.packageParam}
+        open={f.phoneOpen && !f.closed && !f.paidDone && !f.booked && !f.packageParam}
         title="Enter your WhatsApp number"
-        onClose={f.leave}
+        onClose={f.closePhone}
         verifyExtras={{ psychologistId: therapist?.id, analytics: analyticsContext() }}
         createExtras={{ psychologistId: therapist?.id }}
         onCodeVerified={() => track('phone_verified', {}, { psychologistId: therapist?.id })}

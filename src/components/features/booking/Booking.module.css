@@ -14,6 +14,8 @@
   /* Figma fidelity (17 Dec): the Bill's olive words in Figma's text/brand #5E8300 here
      (the Bill's other pages keep theirs until their own rework). */
   --bill-olive: var(--k-lime-olive);
+  /* Every sheet over booking rises in 260 ms (31 Dec design). */
+  --km-dur-sheet: var(--km-dur-sheet-quick);
 }
 .page.isReview { background: var(--k-ref-warm-light); }
 
@@ -28,6 +30,7 @@
   width: 100%;
   max-width: 402px;
   min-height: calc(100dvh - 63px); /* the bar sits at the foot of a short step */
+  overflow-x: clip; /* a step slides in from the edge (.km-step) */
   margin: 0 auto;
   padding: 0 var(--spacing-k-16);
 }
@@ -220,4 +223,48 @@
   line-height: var(--text-k-caption--line-height);
 }
 
-.planHead { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-k-12); }
+/* ── The first three steps (31 Dec design; Figma 10901:6990 to 10901:8704) ── */
+.barBones { display: flex; align-items: center; justify-content: space-between; height: 56px; }
+.layout .content,
+.column > .content { padding-top: var(--spacing-k-20); }
+.layout .content.isReview { padding-top: var(--spacing-k-48); }
+.layout .content.isTimes { padding-top: 14px; }
+.content:not(.isReview) { flex: 1; }
+.stepTitle {
+  margin: 0;
+  color: var(--k-ref-bk-ink);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+.planTop { display: flex; flex-direction: column; gap: var(--spacing-k-12); }
+/* At the foot of a short step, after the last row of a long one. */
+.promises { margin-top: auto; padding-top: var(--spacing-k-8); }
+
+.bar.isStep {
+  padding: var(--spacing-k-16) var(--spacing-k-16) max(34px, env(safe-area-inset-bottom));
+  border-top: 0;
+  background: var(--k-neutral-0);
+  box-shadow: var(--k-ref-bk-bar-shadow);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.barRow { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-k-12); }
+.barWhen { min-width: 0; color: var(--k-ref-bk-body); font-size: 13px; line-height: 18px; }
+.barWhen strong { display: block; color: var(--k-ref-bk-ink); font-size: 15px; line-height: 21px; font-weight: 600; }
+.barWhen span { display: block; }
+.barRow .barButton { width: 140px; height: 52px; }
+.barStack { display: flex; flex-direction: column; gap: var(--spacing-k-10); }
+.barStack > * { height: 52px; }
+
+/* "7:00 PM was just booked" (10901:8190): above the promise card. */
+.toasts.toasts { bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }
+.toasts [data-k-toast] {
+  gap: var(--spacing-k-10);
+  min-height: 0;
+  padding: 13px 18px;
+  border-radius: 18px;
+  corner-shape: var(--k-corner);
+  background: var(--k-ref-bk-ink);
+}

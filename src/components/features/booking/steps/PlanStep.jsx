@@ -1,103 +1,119 @@
 'use client';
 
-import { Segment, Segmented, SegmentedList } from '@/components/primitives/Segmented';
-import { TabPanel } from '@/components/primitives/Tabs';
-import { isPopularPlan, packageKind } from '@/lib/sessionSlots';
+import Image from 'next/image';
+import { packValidity } from '@/components/composites/PackCard';
+import { Button } from '@/components/primitives/Button';
+import { Icon } from '@/components/primitives/Icon';
 import { inr } from '@/lib/format';
-import { planOfferLabel } from '@/lib/planPurchases';
-import s from './Steps.module.css';
+import { planLeft, planSessionsLine, planTotal } from '@/lib/planPurchases';
+import { sessionLength } from '@/lib/sessionLengths';
+import { dateLabel, timeLabel } from '@/lib/sessionSlots';
+import { TYPE_TITLE, isPsychiatryKind, readType } from '../constants';
+import s from './FirstSteps.module.css';
 
-const countLabel = (n, psychiatrist) => (psychiatrist
-  ? (n === 1 ? '1 consultation' : `${n} consultations`)
-  : (n === 1 ? '1 session' : `${n} sessions`));
+const minutesOf = (p) => sessionLength({ package_type: /^cs_/.test(p.package_type || '') ? p.package_type : readType(p).kind }).minutes;
 
-function PlanList({ shown, plan, unit, isPsychiatrist, onPick }) {
+/** What is chosen so far, above the plans: when, where, and "Couple" for two (Figma 10901:8641). */
+export function PlanChips({ slot, tz, place, kind }) {
   return (
-    <div className={s.list}>
-      {shown.map((p) => {
-        const { sessions } = packageKind(p);
-        const full = unit * sessions;
-        const saved = Math.max(Math.round(full - Number(p.price || 0)), 0);
-        // Figma 7967:20009: a single is the name and the price.
-        const single = sessions === 1;
-        const on = Boolean(plan) && String(plan.id) === String(p.id);
-        return (
-          <button key={p.id} type="button" aria-pressed={on} className={`${s.card} ${s.plan}`} onClick={() => onPick(p)}>
-            <span className={s.planMain}>
-              <span className={s.planTop}>
-                <span className={s.planName}>{countLabel(sessions, isPsychiatrist)}</span>
-                {!single && isPopularPlan(p) && <span className={`${s.pill} ${s.popular}`}>Popular</span>}
-                {!single && saved > 0 && <span className={`${s.pill} ${s.save}`}>Save {inr(saved)}</span>}
-              </span>
-              {!single && <span className={s.planUnit}>{inr(Math.round(p.price / sessions))} /session</span>}
-            </span>
-            <span className={s.planPrices}>
-              <span className={s.planPrice}>{inr(p.price)}</span>
-              {!single && full > p.price && <s className={s.planWas}>{inr(full)}</s>}
-            </span>
-          </button>
-        );
-      })}
-      {shown.length === 0 && <p className={s.someoneText}>No plans published for this option yet.</p>}
-    </div>
+    <ul className={s.chips} aria-label="Chosen so far">
+      {slot ? (
+        <li className={s.chip}>
+          <Icon name="calendar" size={16} tone="current" />
+          {dateLabel(slot.startsAt, tz, { weekday: 'short', day: 'numeric', month: 'short' })}, {timeLabel(slot.startsAt, tz)}
+        </li>
+      ) : null}
+      <li className={s.chip}>
+        {place === 'in_person'
+          ? <><Icon name="marker-pin-01" size={16} tone="current" />In person</>
+          : <><Image src="/design/booking4/google-meet.svg" alt="" width={20} height={16} style={{ width: 20, height: 16 }} />Online</>}
+      </li>
+      {kind === 'couple' ? <li className={s.chip}>Couple</li> : null}
+    </ul>
   );
 }
 
-/**
- * Story 8.2: the client's plans bought on Pricing that this therapist can be booked
- * with ("Care Pack · 2 left"), on the same plan card, above the plans to buy. Nothing
- * to pay, so no price. A tap is the answer.
- */
-function OwnedPlans({ offers, onPick }) {
+/** One plan: how many, what is saved against singles, what each session costs, until when. */
+function PlanCard({ p, on, single, onPick }) {
+  const { kind, sessions } = readType(p);
+  const price = Number(p.price) || 0;
+  const full = Math.round(single * sessions);
+  const saved = sessions > 1 ? Math.max(Math.round(full - price), 0) : 0;
+  const psychiatry = isPsychiatryKind(kind);
+  const validity = sessions > 1 && Number(p.validity_days) > 0 ? packValidity(p) : '';
+  let name = `${sessions} ${psychiatry ? 'consultations' : 'sessions'}`;
+  let line = `${inr(Math.floor(price / sessions))} each${psychiatry ? ` · ${minutesOf(p)} min` : ''}${validity ? ` · use in ${validity.toLowerCase()}` : ''}`;
+  if (sessions === 1) {
+    name = psychiatry ? TYPE_TITLE[kind] : 'Single session';
+    line = psychiatry ? '' : `${minutesOf(p)} min`;
+  }
+  return (
+    <button type="button" aria-pressed={on} className={`${s.card} ${s.plan}`} onClick={() => onPick(p)}>
+      <span className={s.planMain}>
+        <span className={s.planTop}>
+          <span className={s.planName}>{name}</span>
+          {saved > 0 ? <span className={s.save}>Save {inr(saved)}</span> : null}
+        </span>
+        {line ? <span className={s.planLine}>{line}</span> : null}
+      </span>
+      <span className={s.planPrices}>
+        <span className={s.planPrice}>{inr(price)}</span>
+        {saved > 0 ? <s className={s.planWas}><span className={s.sr}>instead of </span>{inr(full)}</s> : null}
+      </span>
+    </button>
+  );
+}
+
+/** A pack or plan already paid for (Figma 10901:8704): nothing to pay, one press uses a session. */
+export function OwnedPacks({ offers, onPick }) {
   if (!offers?.length) return null;
   return (
     <div className={s.list} data-owned-plans="">
-      {offers.map((row) => (
-        <button key={row.id} type="button" className={`${s.card} ${s.plan}`} onClick={() => onPick(row)} data-owned-plan={row.id}>
-          <span className={s.planMain}>
-            <span className={s.planTop}>
-              <span className={s.planName}>{planOfferLabel(row)}</span>
-            </span>
-          </span>
-        </button>
-      ))}
+      {offers.map((row, i) => {
+        const total = planTotal(row);
+        const left = Math.min(planLeft(row), total);
+        const end = row.expires_at || row.valid_until;
+        return (
+          <section key={row.id} className={s.pack} data-owned-plan={row.id} aria-label={row.plan_name || planSessionsLine(row)}>
+            <div className={s.packTop}>
+              <span>
+                <span className={s.packName}>{planSessionsLine(row)}</span>
+                {end ? <span className={s.packLine}>Use by {dateLabel(end, 'Asia/Kolkata', { day: 'numeric', month: 'short', year: 'numeric' })}</span> : null}
+              </span>
+              {total <= 12 ? (
+                <span className={s.pips} aria-hidden="true">
+                  {Array.from({ length: total }, (_, n) => <i key={n} data-used={n >= left || undefined} />)}
+                </span>
+              ) : null}
+            </div>
+            <Button size="lg" fullWidth kind={i === 0 ? 'primary' : 'quiet'} className={s.packButton} onPress={() => onPick(row)}>Use 1 session</Button>
+          </section>
+        );
+      })}
     </div>
   );
 }
 
 /**
- * Step 2 · Select session plan (Figma 7858:85805 Packages, 7967:20009 Single): the
- * Packages / Single track when both exist, then a row per plan with the blue
- * "Save ₹" pill, the per-session and struck prices, and "Popular" on the tier
- * isPopularPlan marks (B7). A tap is the answer.
+ * Step 3 of 3 · Choose a plan (Figma 10901:8358): the packs, then "Or just one". A tap is the
+ * answer. `singleOf(plan)` is what one of its sessions costs on its own.
  */
-export function PlanStep({ singles, bundles, mode, onMode, shown, plan, unit, isPsychiatrist, onPick, offers, onPickOwned }) {
-  const list = <PlanList shown={shown} plan={plan} unit={unit} isPsychiatrist={isPsychiatrist} onPick={onPick} />;
-  const owned = <OwnedPlans offers={offers} onPick={onPickOwned} />;
-  if (!(singles.length > 0 && bundles.length > 0)) return offers?.length ? <div className={s.list}>{owned}{list}</div> : list;
-  const segmented = (
-    <Segmented className={s.segments} selectedKey={mode} onSelectionChange={(k) => onMode(String(k))}>
-      <SegmentedList aria-label="Plan kind" className={s.segTrack}>
-        <Segment id="packages" className={s.seg}>Packages</Segment>
-        <Segment id="single" className={s.seg}>Single</Segment>
-      </SegmentedList>
-      <TabPanel id="packages">{mode === 'packages' ? list : null}</TabPanel>
-      <TabPanel id="single">{mode === 'single' ? list : null}</TabPanel>
-    </Segmented>
-  );
-  return offers?.length ? <div className={s.list}>{owned}{segmented}</div> : segmented;
-}
-
-/** The badge beside the title (Figma 7858:85817): the length, and how many are in the chosen plan. */
-export function PlanBadge({ length, plan, isPsychiatrist }) {
-  const n = plan ? packageKind(plan).sessions : 0;
-  const unitWord = isPsychiatrist ? (n === 1 ? 'Consultation' : 'Consultations') : (n === 1 ? 'Session' : 'Sessions');
+export function PlanStep({ singles, bundles, plan, singleOf, onPick, offers, onPickOwned }) {
+  const cards = (rows) => rows.map((p) => (
+    <PlanCard key={p.id} p={p} on={Boolean(plan) && String(plan.id) === String(p.id)} single={singleOf(p)} onPick={onPick} />
+  ));
   return (
-    <span className={s.badge}>
-      <span className={s.badgeTop}>{length}</span>
-      {/* How many are in the plan — only once one is chosen, as today. */}
-      {n > 0 && <span className={s.badgeBottom}>{`${n} ${unitWord}`}</span>}
-    </span>
+    <div className={s.plans}>
+      <OwnedPacks offers={offers} onPick={onPickOwned} />
+      {bundles.length ? <div className={s.list} role="group" aria-label="Packs">{cards(bundles)}</div> : null}
+      {singles.length ? (
+        <div className={s.list} role="group" aria-label="One session">
+          {bundles.length ? <span className={s.orOne}>Or just one</span> : null}
+          {cards(singles)}
+        </div>
+      ) : null}
+      {!bundles.length && !singles.length ? <p className={s.note}>No plans published for this option yet.</p> : null}
+    </div>
   );
 }
 

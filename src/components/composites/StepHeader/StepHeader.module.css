@@ -1,81 +1,58 @@
-/* StepHeader (story 3.3; Figma 7858:85649 "Header"). 56 tall: 4 above, 12 below,
-   the back button at the start, the pill in the middle, a spacer or the step
-   label at the end. Tokens only. */
+/* StepHeader (31 Dec design; Figma 10901:6990 "Header"). 56 tall: the back button at the
+   start, the person in the middle, the step ring or a spacer at the end. */
 
 .header {
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: var(--spacing-k-control-md) 1fr var(--spacing-k-control-md);
+  grid-template-columns: var(--spacing-k-control-md) minmax(0, 1fr) var(--spacing-k-control-md);
   align-items: center;
   justify-items: center;
   gap: var(--spacing-k-12);
   height: 56px;
-  padding: var(--spacing-k-4) 0 var(--spacing-k-12);
   font-family: var(--font-k-sans);
 }
 
-/* The round white back button with its hairline and shadow (two classes: the
-   primitive's own background loads after this module). */
-.header .back {
-  background: var(--color-k-action-secondary);
-  box-shadow: inset 0 0 0 1px var(--color-k-border-default), var(--shadow-k-xs);
-  color: var(--color-k-icon-default);
-  justify-self: start;
-}
+/* Two classes: the primitive's own background loads after this module. */
+.header .back { background: var(--k-ref-bk-quiet); color: var(--k-ref-bk-ink); justify-self: start; }
 
-.pill {
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-k-8);
-  max-width: 100%;
-  height: 38px;
-  padding: 0 var(--spacing-k-12) 0 var(--spacing-k-8);
-  border-radius: var(--radius-k-full);
-  background: var(--color-k-action-secondary);
-  box-shadow: inset 0 0 0 1px var(--color-k-border-default), var(--shadow-k-xs);
-}
-
-.photo {
-  display: block;
-  flex: none;
-  border-radius: var(--radius-k-full);
-  object-fit: cover;
-}
-
+.who { display: inline-flex; align-items: center; gap: var(--spacing-k-8); max-width: 100%; min-width: 0; }
+.photo { display: block; flex: none; border-radius: var(--radius-k-full); object-fit: cover; }
 .initials {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   background: var(--color-k-surface-avatar);
   color: var(--k-ref-olive-700);
   font-size: var(--text-k-overline);
   font-weight: 600;
   line-height: 1;
 }
-
 .name {
   overflow: hidden;
-  color: var(--color-k-text-secondary);
-  font-size: var(--text-k-label-medium);
-  line-height: var(--text-k-label-medium--line-height);
-  font-weight: var(--text-k-label-medium--font-weight);
+  color: var(--k-ref-bk-ink);
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.spacer {
-  width: 34px;
-  height: 34px;
-  justify-self: end;
-}
-
-.step {
-  justify-self: end;
-  color: var(--color-k-text-tertiary);
-  font-size: var(--text-k-caption);
-  line-height: var(--text-k-caption--line-height);
+.spacer { width: 40px; height: 40px; justify-self: end; }
+.ring { position: relative; display: grid; place-items: center; width: 40px; height: 40px; justify-self: end; }
+.ring svg { transform: rotate(-90deg); }
+.track,
+.arc { fill: none; stroke-width: 2.72; }
+.track { stroke: var(--k-ref-bk-track); }
+.arc { stroke: var(--k-ref-bk-ink); stroke-linecap: round; transition: stroke-dashoffset var(--km-dur-step) var(--km-ease-out); }
+.count { position: absolute; color: var(--k-ref-bk-ink); font-size: 11px; line-height: 16px; font-weight: 600; }
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
 }
+@media (prefers-reduced-motion: reduce) { .arc { transition: none; } }
