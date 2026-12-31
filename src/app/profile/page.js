@@ -38,7 +38,7 @@ function ProfileHome() {
 // 2.1): its own hero below 768, the wide shell.
 export default function ProfilePage() {
   return (
-    <AccountFrame wide>
+    <AccountFrame wide whatsapp={false}>
       <Suspense fallback={null}>
         <ProfileHome />
       </Suspense>
