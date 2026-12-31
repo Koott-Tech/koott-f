@@ -22,14 +22,11 @@ const ink = (token) => ({ stroke: `var(${token})` });
 const paint = (token) => ({ fill: `var(${token})` });
 const MUTE = '--k-neutral-500';
 const GREEN = '--k-green-600';
-const DEEP = '--k-green-700';
 const WHITE = '--k-neutral-0';
 
-/* The copy button's two marks, and the booked and waiting clocks (story 3.5 dropped
+/* The booked and waiting clocks (story 3.5 dropped
    the rest of the old set: every account screen now draws the 12 Dec marks). */
 export const Icon = {
-  copy: <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.33" y="5.33" width="8.67" height="8.67" rx="2" {...S} {...ink(MUTE)} strokeWidth={1.33} /><path d="M10.67 5.33V4c0-1.1-.9-2-2-2H4a2 2 0 0 0-2 2v4.67c0 1.1.9 2 2 2h1.33" {...S} {...ink(MUTE)} strokeWidth={1.33} /></svg>,
-  tick: <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" {...S} {...ink(DEEP)} strokeWidth={1.6} /></svg>,
   // a refund on its way (Payments, Figma 8074:13442): an amber clock
   waiting: <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" {...paint('--k-peach-500')} /><path d="M9 5.2V9l2.4 1.6" fill="none" {...ink(WHITE)} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>,
   booked: <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" {...paint(GREEN)} /><path d="M9 5.2V9l2.4 1.6" fill="none" {...ink(WHITE)} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>,
@@ -124,31 +121,19 @@ export function statusOf(session) {
   return { label: 'Booked', icon: Icon12.booked, tone: 'booked' };
 }
 
-/* ── a copy button that shows a tick for a moment ─────────────────────────── */
-
-export function CopyButton({ value, label }) {
-  const [done, setDone] = useState(false);
-  const copy = useCallback(async (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    try {
-      await navigator.clipboard.writeText(value);
-      setDone(true);
-      setTimeout(() => setDone(false), 1600);
-    } catch { /* no clipboard permission — the value is still on screen */ }
-  }, [value]);
-  return (
-    <button type="button" onClick={copy} aria-label={done ? 'Copied' : label}>
-      {done ? Icon.tick : Icon.copy}
-    </button>
-  );
+/** The chip a past session's card carries (Figma 10947:9915): Done, Cancelled or Missed. */
+export function chipOf(session) {
+  const { tone, label } = statusOf(session);
+  if (tone === 'done') return { label: 'Done', tone: 'good' };
+  if (tone === 'missed') return { label: 'Missed' };
+  return { label };
 }
 
 /* ── add to calendar: the server's .ics, or the server's Google link ──────── */
 
 /**
- * The two calendar actions behind every "Add to calendar" (story 3.7; Session details'
- * and Account's ⋮ menu, SessionMenu, run them): `ics()` downloads the
+ * The two calendar actions behind every "Add to calendar" (story 3.7; SessionMenu
+ * runs them): `ics()` downloads the
  * server-built file, `google()` opens the server-built link. `busy` is '' | 'ics' |
  * 'google'; `error` says what failed. `onDone` runs after an action has done its job.
  */

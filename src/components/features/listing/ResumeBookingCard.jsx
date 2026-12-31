@@ -1,58 +1,35 @@
 'use client';
 
 /**
- * "Resume your booking" — shown first wherever therapist cards are listed (therapist
- * listing, home, condition pages, the older counselling / assessment pages) when this
- * browser has an unfinished booking (lib/bookingDraft, localStorage only). There is one
- * draft at a time — starting a booking with another therapist replaces it. Continue
- * opens the booking flow at the step the visitor left; × forgets the draft.
+ * The unfinished booking (Figma 10904:8769 left halfway, 10904:9583 its time gone; 31 Dec),
+ * shown first wherever therapist cards are listed (the listing through ResumeCard, Home,
+ * condition pages) when this browser has one (lib/bookingDraft, localStorage only). There
+ * is one draft at a time: starting a booking with another therapist replaces it.
  *
- * The saved time is checked on display:
- *   passed  → "Time passed" — Continue opens the date/time step to pick a new one
- *   taken   → "No longer available" (someone else booked it) — same, with a notice
- * BookingFlow re-checks the time itself on Continue.
+ *   it stands      "Finish your booking", the time and who with, "Continue to pay" once a
+ *                  plan is chosen, "Continue booking" before; it opens Booking where it was left
+ *   its time went  "Your time was taken" (someone else booked it) or "Your time has passed",
+ *                  and "Pick a new time", which opens Booking on its calendar
+ *   the cross      forgets the draft
  *
- * Sized and coloured like TherapistCard (.ktc). Text is set in divs/dl: globals.css
- * forces its own size on every h1–h6 and p.
+ * BookingFlow checks the time itself on Continue.
  */
 
+import { SizedIcon } from '@/components/composites/SessionCard';
 import { useEffect, useState } from 'react';
+import { firstNameOf } from '@/components/features/account/sessionData';
 import { clearDraft, loadDraft, nearestFreeSlot, saveDraft } from '@/lib/bookingDraft';
 import { hasSession } from '@/lib/api/session';
 import { loadBookingTherapist } from '@/lib/bookingData';
 import { isBookable } from '@/lib/notBookable';
 import { zoneById } from '@/lib/bookingZones';
 import { addDays, dayKey, fetchSlots } from '@/lib/sessionSlots';
-import SlotUnavailablePopup from '@/components/features/booking/SlotUnavailablePopup';
+import '@/styles/session-tokens.css';
+import styles from './ResumeCard.module.css';
 
-
-// Date and time shown as separate fields, in the zone Booking resumes in (the one saved with the draft, else IST).
+// The time is shown in the zone Booking resumes in (the one saved with the draft, else IST).
 const zoneOf = (draft) => zoneById(draft.zone).tz;
-const dateIn = (iso, tz) => new Date(iso).toLocaleDateString('en-GB', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short' });
-const timeIn = (iso, tz) => new Date(iso).toLocaleTimeString('en-IN', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true });
-const inr = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
 const sameInstant = (a, b) => new Date(a).getTime() === new Date(b).getTime();
-
-// Short session-type names for the card (no "therapy", no length).
-const KIND_LABEL = {
-  individual: 'Individual',
-  couple: 'Couple',
-  psychiatry_15: '15-min consultation',
-  psychiatry_30: '30-min consultation',
-};
-
-const ICON_PATHS = {
-  video: <><rect x="2" y="6" width="14" height="12" rx="2.5" /><path d="M16 10.5l6-3.5v10l-6-3.5z" /></>,
-  calendar: <><rect x="3" y="5" width="18" height="16" rx="2.5" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
-  price: <><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9z" /><circle cx="8" cy="8" r="1.4" /></>,
-  clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7.5V12l3 2" /></>,
-};
-const Icon = ({ name }) => (
-  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8"
-    strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
-    {ICON_PATHS[name]}
-  </svg>
-);
 
 /**
  * This browser's unfinished booking, whether its time still stands, and — when it
@@ -61,7 +38,7 @@ const Icon = ({ name }) => (
  * the card has no price (`draft.closed`), and a signed-out visitor is not shown it once
  * the therapist is gone (Continue would be a 404).
  * @returns {{ draft: object|null, slotState: 'ok'|'passed'|'taken', suggestion: object|null,
- *             dismiss: () => void, takeSuggestion: () => void }}
+ *             dismiss: () => void, seeOtherTimes: () => void }}
  */
 export function useBookingDraft() {
   const [draft, setDraft] = useState(null);
@@ -104,19 +81,6 @@ export function useBookingDraft() {
 
   const dismiss = () => { clearDraft(); setDraft(null); };
 
-  // Take the suggested time: it becomes the draft's time, and the booking resumes past
-  // the calendar (at "About yourself" when a plan was already chosen).
-  const takeSuggestion = () => {
-    if (!draft || !suggestion) return;
-    const { slotPassed, previousSlot, ...rest } = draft;
-    saveDraft({
-      ...rest,
-      slot: { date: suggestion.date, time: suggestion.time, startsAt: suggestion.startsAt },
-      step: Math.max(rest.step || 0, rest.planId ? 3 : 2),
-    });
-    window.location.href = `/book/${draft.slug}?resume=1`;
-  };
-
   // All free times: drop the lost time first, so the booking opens on the calendar
   // without warning about it a second time.
   const seeOtherTimes = () => {
@@ -126,132 +90,66 @@ export function useBookingDraft() {
     window.location.href = `/book/${draft.slug}?resume=1`;
   };
 
-  return { draft, slotState, suggestion, dismiss, takeSuggestion, seeOtherTimes };
+  return { draft, slotState, suggestion, dismiss, seeOtherTimes };
 }
 
-/**
- * What a resume card says for a draft (shared by this card and the listing's
- * token-styled one, features/listing ResumeCard; story 4.1): the therapist,
- * the four tiles' texts, whether the held time is gone (`warn`), the time to
- * offer instead (`next`) and the lost time's label for the popup.
- */
+/** "Fri, 1 Jan, 7:00 PM" in the draft's zone. */
+const whenIn = (iso, tz) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+    timeZone: tz, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true,
+  }).formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return `${p.weekday}, ${p.day} ${p.month}, ${p.hour}:${p.minute} ${p.dayPeriod}`;
+};
+
+/** Booking's step for paying: the draft is past choosing a plan. */
+const PAY_STEP = 3;
+
+/** What the card says for a draft: its title, its line, the button, and whether the time is gone (`warn`). */
 export function resumeLines({ draft, slotState = 'ok', suggestion = null }) {
-  const t = draft.therapist || {};
-  const tz = zoneOf(draft);
-  const dateOf = (iso) => dateIn(iso, tz);
-  const timeOf = (iso) => timeIn(iso, tz);
-  const initials = (t.name || '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-  const lost = slotState === 'passed' ? draft.previousSlot : draft.slot; // the time that no longer stands
-  let dateText = draft.slot ? dateOf(draft.slot.startsAt) : '—';
-  let timeText = draft.slot ? timeOf(draft.slot.startsAt) : '—';
+  const who = firstNameOf(draft.therapist) || 'your therapist';
+  const continueHref = `/book/${draft.slug}?resume=1`;
   // Nothing to choose with someone who takes no bookings: Continue says so.
   const warn = !draft.closed && (slotState === 'passed' || slotState === 'taken');
-  /* The held time is gone (it passed, or someone else took it). Rather than a red
-     "No longer available", the card offers the therapist's next free slot in green —
-     the popup behind "Choose a new time" confirms it. */
-  const next = warn ? suggestion : null;
-  if (next) {
-    dateText = dateOf(next.startsAt);
-    timeText = timeOf(next.startsAt);
-  } else if (slotState === 'passed') {
-    dateText = 'Time passed';
-    timeText = 'Pick a new time';
-  } else if (slotState === 'taken') {
-    timeText = 'No longer available';
+  if (warn) {
+    return {
+      warn,
+      title: slotState === 'taken' ? 'Your time was taken' : 'Your time has passed',
+      // Only when the coming week was read and has one.
+      line: suggestion ? `${capital(who)} has other times this week` : `See when ${who} is free`,
+      action: 'Pick a new time',
+      continueHref,
+    };
   }
   return {
-    therapist: t,
-    initials,
-    kindText: KIND_LABEL[draft.kind] || '—',
-    priceText: draft.closed ? '' : draft.price != null ? inr(draft.price) : '—',
-    planLabel: draft.planLabel || '',
-    dateText,
-    timeText,
     warn,
-    next,
-    dateMarked: Boolean(next || slotState === 'passed'),
-    lostLabel: lost ? `${dateOf(lost.startsAt)}, ${timeOf(lost.startsAt)}` : '',
-    suggestDate: suggestion ? dateOf(suggestion.startsAt) : '',
-    suggestTime: suggestion ? timeOf(suggestion.startsAt) : '',
-    continueHref: `/book/${draft.slug}?resume=1`,
+    title: 'Finish your booking',
+    line: draft.slot?.startsAt ? `${whenIn(draft.slot.startsAt, zoneOf(draft))} with ${who}` : `With ${who}`,
+    action: !draft.closed && draft.planId && Number(draft.step) >= PAY_STEP ? 'Continue to pay' : 'Continue booking',
+    continueHref,
   };
 }
+const capital = (words) => words.charAt(0).toUpperCase() + words.slice(1);
 
-export default function ResumeBookingCard({
-  draft, slotState = 'ok', suggestion = null, onDismiss, onTakeSuggestion, onSeeOtherTimes,
-}) {
-  const [popupOpen, setPopupOpen] = useState(false);
+export default function ResumeBookingCard({ draft, slotState = 'ok', suggestion = null, onDismiss, onSeeOtherTimes }) {
   const r = resumeLines({ draft, slotState, suggestion });
-  const t = r.therapist;
-  const { initials, dateText, timeText, warn, next } = r;
-  const tone = next ? 'is-next' : 'is-warn';
-
+  const t = draft.therapist || {};
   return (
-    <article className="krb" aria-label="Resume your booking">
-      <div className="krb-head">
+    <article className={styles.card} aria-label="Resume your booking" data-resume-card="">
+      <div className={styles.head}>
         {t.photo
-          ? <img className="krb-photo" src={t.photo} alt="" />
-          : <span className="krb-photo is-empty" aria-hidden>{initials}</span>}
-        <div className="krb-who">
-          <div className="krb-name">{t.name}</div>
-          {t.role && <div className="krb-role">{t.role}</div>}
-        </div>
-        <button type="button" className="krb-close" onClick={onDismiss} aria-label="Forget this booking">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"
-            strokeLinecap="round" aria-hidden focusable="false">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
+          ? <img className={styles.photo} src={t.photo} alt="" width={46} height={46} style={{ width: 46, height: 46 }} />
+          : <span className={`${styles.photo} ${styles.initials}`} aria-hidden="true">{firstNameOf(t).charAt(0).toUpperCase()}</span>}
+        <span className={styles.who}>
+          <span className={styles.title}>{r.title}</span>
+          <span className={styles.line}>{r.line}</span>
+        </span>
+        <button type="button" className={styles.close} onClick={onDismiss} aria-label="Forget this booking">
+          <SizedIcon name="x-close" size={18} />
         </button>
       </div>
-
-      <div className="krb-body">
-        <span className="krb-pill">Resume your booking</span>
-        <dl className="krb-grid">
-          <div>
-            <dt>Session type</dt>
-            <dd><Icon name="video" /><span>{KIND_LABEL[draft.kind] || '—'}</span></dd>
-          </div>
-          {r.priceText && (
-            <div>
-              <dt>Price</dt>
-              <dd>
-                <Icon name="price" />
-                <span>
-                  {r.priceText}
-                  {draft.planLabel && <span className="krb-sub">{draft.planLabel}</span>}
-                </span>
-              </dd>
-            </div>
-          )}
-          <div>
-            <dt>Date</dt>
-            <dd className={next || slotState === 'passed' ? tone : ''}>
-              <Icon name="calendar" />
-              <span>{dateText}{next && <span className="krb-sub">Next slot</span>}</span>
-            </dd>
-          </div>
-          <div>
-            <dt>Time</dt>
-            <dd className={warn ? tone : ''}><Icon name="clock" /><span>{timeText}</span></dd>
-          </div>
-        </dl>
-        {warn ? (
-          <button type="button" className="krb-cta" onClick={() => setPopupOpen(true)}>Choose a new time</button>
-        ) : (
-          <a className="krb-cta" href={`/book/${draft.slug}?resume=1`}>Continue booking</a>
-        )}
-        {popupOpen && (
-          <SlotUnavailablePopup
-            reason={slotState}
-            lostLabel={r.lostLabel}
-            suggestDate={r.suggestDate}
-            suggestTime={r.suggestTime}
-            onTake={onTakeSuggestion}
-            onSeeOthers={onSeeOtherTimes}
-            onClose={() => setPopupOpen(false)}
-          />
-        )}
-      </div>
+      {r.warn
+        ? <button type="button" className={styles.action} onClick={onSeeOtherTimes}>{r.action}</button>
+        : <a className={styles.action} href={r.continueHref}>{r.action}</a>}
     </article>
   );
 }
@@ -261,89 +159,8 @@ export default function ResumeBookingCard({
  * `className` wraps the card (e.g. spacing above a carousel) only when it shows.
  */
 export function ResumeBooking({ className = '' }) {
-  const { draft, slotState, suggestion, dismiss, takeSuggestion, seeOtherTimes } = useBookingDraft();
+  const { draft, slotState, suggestion, dismiss, seeOtherTimes } = useBookingDraft();
   if (!draft) return null;
-  const card = (
-    <>
-      <style dangerouslySetInnerHTML={{ __html: RESUME_CARD_CSS }} />
-      <ResumeBookingCard
-        draft={draft} slotState={slotState} suggestion={suggestion}
-        onDismiss={dismiss} onTakeSuggestion={takeSuggestion} onSeeOtherTimes={seeOtherTimes}
-      />
-    </>
-  );
+  const card = <ResumeBookingCard draft={draft} slotState={slotState} suggestion={suggestion} onDismiss={dismiss} onSeeOtherTimes={seeOtherTimes} />;
   return className ? <div className={className}>{card}</div> : card;
 }
-
-export const RESUME_CARD_CSS = `
-.krb{
-  --krb-ink:#262222;
-  --krb-green:#4FAB69;
-  --krb-green-hover:#025545;
-  --krb-band:linear-gradient(180deg,#F0FFEC 0%,#D4FFC2 100%);
-  --krb-sans:var(--font-k-sans);
-  --krb-body:var(--font-k-sans);
-  display:flex;flex-direction:column;background:#fff;text-align:left;
-  border:1px solid #BFE9AE;border-radius:8px;padding:10px;
-  box-shadow:0 10px 28px -18px rgba(41,101,61,.45);
-}
-.krb *{box-sizing:border-box;}
-.krb-head{
-  position:relative;display:flex;align-items:center;gap:14px;
-  padding:16px 44px 16px 16px;border-radius:10px;background:var(--krb-band);
-}
-.krb-photo{
-  flex:none;width:64px;height:64px;border-radius:50%;object-fit:cover;object-position:top;
-  background:#fff;box-shadow:0 0 0 3px #fff;
-}
-.krb-photo.is-empty{
-  display:flex;align-items:center;justify-content:center;
-  font-family:var(--krb-sans)!important;font-size:20px;font-weight:600;color:#29653D;
-}
-.krb-who{min-width:0;}
-.krb-name{
-  font-family:var(--krb-sans)!important;font-size:20px;font-weight:400;
-  line-height:1.2em;letter-spacing:0;color:var(--krb-ink);
-}
-.krb-role{
-  margin-top:5px;font-family:var(--krb-body)!important;font-size:15px;font-weight:700;
-  line-height:1.2em;letter-spacing:0;color:var(--krb-ink);
-}
-.krb-close{
-  position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:50%;
-  display:inline-flex;align-items:center;justify-content:center;
-  background:#fff;border:0;cursor:pointer;color:#5B5757;
-  transition:color .15s ease,background-color .15s ease;
-}
-.krb-close:hover{color:var(--krb-ink);background:#F3F5F3;}
-
-.krb-body{display:flex;flex-direction:column;flex:1;padding:16px 8px 6px;}
-.krb-pill{
-  align-self:flex-start;padding:4px 12px;border-radius:999px;background:#EAF7E4;
-  font-family:var(--krb-body)!important;font-size:12px;font-weight:600;letter-spacing:.01em;color:#29653D;
-}
-.krb-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 18px;}
-.krb-grid > div{padding:12px 14px;border-radius:10px;background:#F7FAF7;min-width:0;}
-.krb-grid dt{
-  font-family:var(--krb-body)!important;font-size:13px;font-weight:700;letter-spacing:0;color:var(--krb-ink);margin:0;
-}
-/* Icon on the left of the value, not the label */
-.krb-grid dd{
-  display:flex;align-items:flex-start;gap:7px;
-  margin:6px 0 0;font-family:var(--krb-body)!important;font-size:14px;font-weight:400;
-  letter-spacing:0;line-height:1.35em;color:#5B5757;overflow-wrap:anywhere;
-}
-.krb-grid dd svg{flex:none;margin-top:1px;color:#399F5F;}
-.krb-grid dd > span{min-width:0;}
-.krb-grid dd.is-warn{color:#B45309;font-weight:600;}
-.krb-grid dd.is-next{color:#1B6930;font-weight:600;}
-.krb-sub{display:block;margin-top:2px;font-size:12px;color:#8A8F8A;}
-.krb-cta{
-  margin-top:auto;display:flex;align-items:center;justify-content:center;height:44px;border-radius:10px;
-  background:var(--krb-green);color:#fff!important;text-decoration:none;
-  font-family:var(--krb-sans)!important;font-size:15px;font-weight:500;letter-spacing:.01em;
-  transition:background-color .2s ease;
-}
-.krb-cta:hover{background:var(--krb-green-hover);}
-button.krb-cta{width:100%;border:0;cursor:pointer;}
-`;

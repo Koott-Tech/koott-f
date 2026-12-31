@@ -16,28 +16,37 @@ const { resumeLines, useBookingDraft } = require('../ResumeBookingCard');
 
 const at = (ist) => ({ startsAt: new Date(`${ist}+05:30`).toISOString() });
 const draft = (ist, zone) => ({ slug: 'devika-raman', therapistId: 't7', therapist: { name: 'Devika Raman' }, kind: 'individual', slot: at(ist), zone });
-// Comma and am/PM differ between versions of the language data; the day and the time do not.
-const plain = (s) => s.replace(/^(\w{3}),/, '$1').replace(/\s/g, ' ').replace(/[ap]m$/i, (m) => m.toUpperCase());
-const shown = (...a) => { const r = resumeLines({ draft: draft(...a) }); return `${plain(r.dateText)}, ${plain(r.timeText)}`; };
+const shown = (...a) => resumeLines({ draft: draft(...a) }).line.replace(' with Devika', '');
 
 test.each([
-  ["a day's end in New York", '2026-12-08T09:00:00', 'Tue 8 Dec, 9:00 AM'],
-  ["a day's end in India, the next day in Auckland", '2026-12-08T19:00:00', 'Tue 8 Dec, 7:00 PM'],
-  ["a month's end in New York", '2026-12-01T09:00:00', 'Tue 1 Dec, 9:00 AM'],
-  ["a month's end in India, the next month in Auckland", '2026-11-30T19:00:00', 'Mon 30 Nov, 7:00 PM'],
+  ["a day's end in New York", '2026-12-08T09:00:00', 'Tue, 8 Dec, 9:00 AM'],
+  ["a day's end in India, the next day in Auckland", '2026-12-08T19:00:00', 'Tue, 8 Dec, 7:00 PM'],
+  ["a month's end in New York", '2026-12-01T09:00:00', 'Tue, 1 Dec, 9:00 AM'],
+  ["a month's end in India, the next month in Auckland", '2026-11-30T19:00:00', 'Mon, 30 Nov, 7:00 PM'],
 ])('%s: the day and time in India, as Booking opens', (_, ist, expected) => {
   expect(shown(ist)).toBe(expected);
   expect(shown(ist, 'IST')).toBe(expected);
 });
 
 test('the zone the client chose in Booking stays', () => {
-  expect(shown('2026-12-01T09:00:00', 'ET')).toBe('Mon 30 Nov, 10:30 PM');
+  expect(shown('2026-12-01T09:00:00', 'ET')).toBe('Mon, 30 Nov, 10:30 PM');
 });
 
-test('the time that is gone and the one offered instead are in the same zone', () => {
-  const r = resumeLines({ draft: draft('2026-12-01T09:00:00'), slotState: 'taken', suggestion: at('2026-12-01T11:00:00') });
-  expect(['lostLabel', 'suggestDate', 'suggestTime', 'dateText', 'timeText'].map((k) => plain(r[k])))
-    .toEqual(['Tue 1 Dec, 9:00 AM', 'Tue 1 Dec', '11:00 AM', 'Tue 1 Dec', '11:00 AM']);
+describe('the card\'s words (Figma 10904:8769, 10904:9583)', () => {
+  const D = draft('2026-12-01T09:00:00');
+  test('left halfway: "Continue to pay" only once a plan is chosen', () => {
+    expect(resumeLines({ draft: D })).toMatchObject({ warn: false, title: 'Finish your booking', line: 'Tue, 1 Dec, 9:00 AM with Devika', action: 'Continue booking', continueHref: '/book/devika-raman?resume=1' });
+    expect(resumeLines({ draft: { ...D, planId: 'p', step: 3 } }).action).toBe('Continue to pay');
+    expect(resumeLines({ draft: { ...D, planId: 'p', step: 2 } }).action).toBe('Continue booking');
+  });
+  test('its time gone: other times this week only when there is one', () => {
+    const other = at('2026-12-01T11:00:00');
+    expect(resumeLines({ draft: D, slotState: 'taken', suggestion: other })).toMatchObject({ warn: true, title: 'Your time was taken', line: 'Devika has other times this week', action: 'Pick a new time' });
+    expect(resumeLines({ draft: D, slotState: 'passed' })).toMatchObject({ title: 'Your time has passed', line: 'See when Devika is free' });
+  });
+  test('a therapist who takes no bookings now: nothing about other times', () => {
+    expect(resumeLines({ draft: { ...D, closed: true, planId: 'p', step: 3 }, slotState: 'taken' })).toMatchObject({ warn: false, title: 'Finish your booking', action: 'Continue booking' });
+  });
 });
 
 describe('the time check looks at the days of that zone', () => {

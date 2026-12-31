@@ -30,7 +30,8 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import Link from 'next/link';
 import { sizedImg } from '@/lib/imageSize';
 import { track } from '@/analytics';
-import ResumeBookingCard, { RESUME_CARD_CSS, useBookingDraft } from '@/components/features/listing/ResumeBookingCard';
+import { NextSessionFloat } from '@/components/features/account/NextSession';
+import ResumeBookingCard, { useBookingDraft } from '@/components/features/listing/ResumeBookingCard';
 import TherapistCard, { THERAPIST_CARD_CSS, cardFields, designCardCss } from '@/components/TherapistCard';
 import { profileSlug, therapistSlug } from '@/lib/therapistSlug';
 import { whenLabel } from '@/lib/nextAvailable';
@@ -503,7 +504,7 @@ export default function KoottHome({ content } = {}) {
   }), [therapists, query, language, attend, quickOn]);
   const {
     draft: bookingDraft, slotState: bookingSlotState, suggestion: bookingSuggestion,
-    dismiss: dismissBookingDraft, takeSuggestion: takeBookingSuggestion, seeOtherTimes: seeOtherBookingTimes,
+    dismiss: dismissBookingDraft, seeOtherTimes: seeOtherBookingTimes,
   } = useBookingDraft();
   // An unfinished booking takes the first card's place, so the row stays at three.
   const cards = matches.slice(0, bookingDraft ? 2 : 3);
@@ -625,7 +626,7 @@ export default function KoottHome({ content } = {}) {
 
   return (
     <main className="kh2">
-      <style dangerouslySetInnerHTML={{ __html: THERAPIST_CARD_CSS + RESUME_CARD_CSS + designCardCss('.kh2') + CSS }} />
+      <style dangerouslySetInnerHTML={{ __html: THERAPIST_CARD_CSS + designCardCss('.kh2') + CSS }} />
 
       {/* ══ hero ══════════════════════════════════════════════════════════ */}
       <section className="kh2-hero">
@@ -742,8 +743,7 @@ export default function KoottHome({ content } = {}) {
             {bookingDraft && (
               <ResumeBookingCard
                 draft={bookingDraft} slotState={bookingSlotState} suggestion={bookingSuggestion}
-                onDismiss={dismissBookingDraft} onTakeSuggestion={takeBookingSuggestion}
-                onSeeOtherTimes={seeOtherBookingTimes}
+                onDismiss={dismissBookingDraft} onSeeOtherTimes={seeOtherBookingTimes}
               />
             )}
             {cards.map((t, i) => (
@@ -1137,6 +1137,8 @@ export default function KoottHome({ content } = {}) {
           <Link href={BOOK} className="kh2-btn2 kh2-btn2--pri kh2-btn2--m kh2-final-b">{FINAL_CTA.primary}</Link>
         </div>
       </section>
+
+      <NextSessionFloat />
     </main>
   );
 }
