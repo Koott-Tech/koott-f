@@ -6,7 +6,7 @@
 // (200, the CMS title as the h1) and an unknown slug (404); a CMS page's HTML is
 // the same with a session cookie as without (AD-5).
 // Then, at 390 and 1280: the hub (search "sleep", tap the row → the condition
-// page) and the assessment page (a card's Book → the login sheet; the profile
+// page) and the assessment page (a card's Book → booking; the profile
 // link), each scanned with axe.
 
 import { expect, test } from '@playwright/test';
@@ -112,7 +112,7 @@ for (const width of [390, 1280]) {
       expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
     });
 
-    test(`an assessment page: Book → the login sheet, the profile link at ${width}`, async ({ page, baseURL }) => {
+    test(`an assessment page: Book → booking, the profile link at ${width}`, async ({ page, baseURL }) => {
       const { api } = await startJourney(page, { baseURL });
 
       await test.step('the page: the CMS h1, the card with its form link, the therapists', async () => {
@@ -130,13 +130,14 @@ for (const width of [390, 1280]) {
         await expect(profile).toHaveAttribute('href', /^\/service-page\//);
       });
 
-      await test.step('a card\'s Book now, signed out, opens the login sheet in place', async () => {
+      await test.step('a card\'s Book now, signed out, opens booking with nothing asked first', async () => {
         const book = page.locator('[data-therapist-card]').first().getByRole('link', { name: 'Book now' });
+        const href = await book.getAttribute('href');
         await book.scrollIntoViewIfNeeded();
         await book.click();
-        await expect(page.getByRole('dialog', { name: /WhatsApp number/ })).toBeVisible();
-        await page.keyboard.press('Escape');
-        await expect(page.getByRole('dialog', { name: /WhatsApp number/ })).toBeHidden();
+        await expect(page).toHaveURL((u) => u.pathname === new URL(href, u).pathname && u.pathname.startsWith('/book/'));
+        await expect(page.getByRole('heading', { name: 'What kind of session?' })).toBeVisible();
+        await expect(page.getByRole('dialog')).toHaveCount(0); // the number comes after the plan (31 Dec)
       });
 
       await test.step('the better-parenting page draws too', async () => {

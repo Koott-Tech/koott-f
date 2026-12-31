@@ -58,7 +58,8 @@ async function pickDate(page, form, name) {
   // Once it has opened: a day pressed while it still grows scrolls the page, which closes it.
   await calendar.evaluate((el) => Promise.all(document.getAnimations()
     .filter((a) => a.effect.target.contains(el)).map((a) => a.finished)));
-  for (let i = monthsOf(NOW); i < monthsOf(THEN); i += 1) await calendar.getByRole('button', { name: 'Next' }).click();
+  // Only at a month's end; the first Next is the arrow (react-aria keeps a hidden one for screen readers).
+  for (let i = monthsOf(NOW); i < monthsOf(THEN); i += 1) await calendar.getByRole('button', { name: 'Next' }).first().click();
   // "Friday, 25 December 2026", in the journeys' own language (en-IN).
   const day = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'long', year: 'numeric' }).format(THEN);
   await calendar.getByRole('button', { name: new RegExp(`, ${day}`) }).click();

@@ -22,6 +22,9 @@ import { scanScreen } from './support/axe.mjs';
 import { PLANS, expectReview, expectTicket, freeTimes, pickKind, pickPlan, pickTime, reviewPart } from './support/book.mjs';
 import { startJourney, unexpectedMisses } from './support/journey.mjs';
 
+/** react-aria's announcer keeps an unnamed node for 7 s after a button was busy; axe reads it as an image. */
+const quiet = (page) => expect(page.locator('[data-live-announcer] [role="img"]')).toHaveCount(0, { timeout: 12_000 });
+
 const holds = (api) => api.requests.filter((r) => r.path === '/payment/hold-slot');
 
 /**
@@ -118,6 +121,7 @@ test('book and pay from a profile to the ticket "You’re booked"', async ({ pag
     await expect(ticket).toContainText('Tue, 8 Dec');
     await expect(ticket).toContainText('3:00 PM IST');
     await expect(ticket).toContainText('₹1,500');
+    await quiet(page);
     await scanScreen(page, 'Booking · session booked');
     // It no longer moves on by itself (31 Dec): five of the page's seconds later it is still here.
     await page.clock.runFor(5000);
@@ -196,6 +200,7 @@ test('a declined card, then Back to Review: a new time, the 6-session pack and a
     await page.getByRole('button', { name: 'Pay ₹7,900' }).click();
     await expectFailed(page, { when: 'Today, 3:00 PM', plan: 'Meera Nair · 6 sessions', paid: '₹7,900' });
     await expect.poll(() => api.requests.filter((r) => r.path === '/payment/failure').length).toBe(1);
+    await quiet(page);
     await scanScreen(page, 'Booking · payment failed · pack and coupon');
   });
 
@@ -323,6 +328,7 @@ test('a failed payment offers Try again, then books', async ({ page, baseURL }) 
     await expectFailed(page, { when: 'Today, 3:00 PM', plan: 'Meera Nair · Single session', paid: '₹1,500' });
     await expect.poll(() => api.requests.filter((r) => r.path === '/payment/failure').length).toBe(1);
     expect(api.requests.find((r) => r.path === '/payment/failure')?.body).toMatchObject({ razorpay_order_id: ORDER_ID });
+    await quiet(page);
     await scanScreen(page, 'Booking · payment failed');
   });
 
@@ -359,6 +365,9 @@ test('no server price: koott-b\'s message and Chat with us, no Pay to retry (12.
     await expect(page.getByRole('button', { name: /^Pay / })).toHaveCount(0);
     expect(api.requests.filter((r) => r.path === '/payment/create-order')).toHaveLength(1);
     expect(await checkout.opened()).toHaveLength(0);
+    // This refusal is quick and react-aria adds the node 100 ms late: see it come before it goes.
+    await expect(page.locator('[data-live-announcer] [role="img"]')).toHaveCount(1);
+    await quiet(page);
     await scanScreen(page, 'Booking · no server price');
   });
 
