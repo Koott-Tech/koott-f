@@ -1,0 +1,206 @@
+/* Booked and its ticket (31 Dec design; Figma 10903:8038, 8065, 8124, at 402 × 874; the 54
+   of the phone's own status bar are left out). The badge is story 4.4's, drawn at 184 and
+   scaled: 300 to 184 as it lands, 128 on the ticket. Transform and opacity only. */
+
+.screen {
+  --booked-mid: calc(50dvh - 88px); /* the badge's centre in the moment */
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden auto;
+  background: var(--k-ref-pay-sky-booked);
+  color: var(--k-ref-pay-ink);
+  font-family: var(--font-k-sans);
+}
+/* The sky stays behind while a short phone scrolls the ticket. */
+.screen > [data-sky] { position: fixed; }
+.stage {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 402px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 132px 16px max(34px, env(safe-area-inset-bottom));
+}
+
+/* ── The badge ── */
+/* Its box is 184 with its centre at 122, where the ticket wants it. */
+.badgeSpot {
+  position: absolute;
+  z-index: 1;
+  top: 30px;
+  left: calc(50% - 92px);
+  width: 184px;
+  height: 184px;
+  pointer-events: none;
+  transform: translateY(calc(var(--booked-mid) - 122px));
+}
+.lifted .badgeSpot {
+  transform: scale(0.696);
+  transition: transform var(--km-dur-ticket) var(--km-ease-in-out);
+}
+.badge {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-k-full);
+  background: linear-gradient(180deg, var(--k-lime-400) 0%, var(--k-lime-500) 100%);
+  box-shadow: var(--shadow-k-md);
+  color: var(--k-neutral-0);
+  animation: bookedLand var(--km-dur-booked-land) var(--km-ease-out) both;
+}
+@keyframes bookedLand { from { opacity: 0; transform: scale(1.63); } }
+
+/* The sparkle turns in, then turns on into the tick (story 4.4, X6). The turn-in is a
+   keyframe on the inner span; the settle is a transition on the outer one, so the two add
+   up and the turn carries on without a jump. */
+.glyph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.sparkTurn { display: flex; animation: bookedSpark var(--km-dur-booked-turn) var(--km-ease-in-out) both; }
+.spark { opacity: 1; transform: none; }
+.tick { opacity: 0; transform: rotate(-90deg) scale(0.4); }
+.settled .spark {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.4);
+  transition: opacity var(--km-dur-enter) var(--km-ease-out), transform var(--km-dur-booked-morph) var(--km-ease-out);
+}
+.settled .tick {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--km-dur-enter) var(--km-ease-out), transform var(--km-dur-booked-morph) var(--km-ease-out);
+}
+@keyframes bookedSpark {
+  from { opacity: 0; transform: rotate(-90deg) scale(0.6); }
+  to { opacity: 1; transform: rotate(90deg) scale(1); }
+}
+
+.word {
+  position: absolute;
+  top: calc(var(--booked-mid) + 116px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-align: center;
+  animation: bookedWord var(--km-dur-enter) var(--km-ease-out) var(--km-dur-booked-land) both;
+}
+@keyframes bookedWord { from { opacity: 0; } }
+
+/* ── The ticket ── */
+.close.close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  background: var(--k-neutral-0);
+  color: var(--k-ref-pay-ink);
+}
+.close.close svg { width: 18px; height: 18px; }
+.ticket {
+  width: 330px;
+  max-width: 100%;
+  filter: var(--k-ref-pay-ticket-shadow);
+}
+.ticketIn { animation: ticketIn var(--km-dur-ticket) var(--km-ease-drawer) both; }
+@keyframes ticketIn { from { transform: translateY(100dvh); } }
+.head,
+.mid,
+.end { background: var(--k-neutral-0); }
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 74px 20px 23px;
+  border-radius: 30px 30px 0 0;
+  text-align: center;
+}
+.h { margin: 0; font-size: 26px; line-height: 31px; font-weight: 600; letter-spacing: -0.015em; }
+.h:focus { outline: none; }
+.p { margin: 0; color: var(--k-ref-pay-ink-2); font-size: 14.5px; line-height: 21px; }
+/* A tear line: 24 tall, a half circle out of each edge, dots between. */
+.tear {
+  position: relative;
+  display: block;
+  height: 24px;
+  background:
+    radial-gradient(circle at 0 50%, transparent 12px, var(--k-neutral-0) 12.5px) left / 50.5% 100% no-repeat,
+    radial-gradient(circle at 100% 50%, transparent 12px, var(--k-neutral-0) 12.5px) right / 50.5% 100% no-repeat;
+}
+.tear::after {
+  content: '';
+  position: absolute;
+  top: 11px;
+  left: 26px;
+  right: 26px;
+  height: 1.5px;
+  background: repeating-linear-gradient(90deg, var(--k-ref-pay-tear) 0 3px, transparent 3px 9px);
+}
+.mid { padding: 12px 28px 10px; }
+.who { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.photo {
+  flex: none;
+  border-radius: 15px;
+  corner-shape: var(--k-corner);
+  background: var(--k-ref-pay-photo);
+  object-fit: cover;
+}
+.initials {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  color: var(--k-ref-pay-ink-2);
+  font-size: 16px;
+  font-weight: 600;
+}
+.whoText { display: flex; flex-direction: column; min-width: 0; }
+.name { font-size: 16px; line-height: 23px; font-weight: 600; letter-spacing: -0.004em; }
+.role { color: var(--k-ref-pay-ink-2); font-size: 13.5px; line-height: 19px; }
+.cells { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 0; margin: 0; }
+.cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cell dd { margin: 0; }
+.label { color: var(--k-ref-pay-ink-3); font-size: 13px; line-height: 18px; }
+.value { font-size: 15.5px; line-height: 22px; font-weight: 600; letter-spacing: -0.004em; }
+.sub { color: var(--k-ref-pay-ink-2); font-size: 13px; line-height: 18px; }
+.end {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  padding: 5px 28px 18px;
+  border-radius: 0 0 30px 30px;
+}
+.isRight { text-align: right; }
+.endLabel { color: var(--k-ref-pay-ink-3); font-size: 12.5px; line-height: 18px; }
+.endValue { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14.5px; line-height: 21px; font-weight: 600; }
+.isRight .endValue { justify-content: flex-end; }
+.copy button {
+  position: relative;
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--k-ref-pay-ink-2);
+  cursor: pointer;
+}
+.copy button::after { content: ''; position: absolute; inset: -14px; }
+.copy svg { width: 15px; height: 15px; }
+
+.foot { display: flex; flex-direction: column; gap: 6px; width: 100%; margin-top: auto; padding-top: 24px; }
+
+/* Reduced motion: everything fades where it stands. */
+@media (prefers-reduced-motion: reduce) {
+  .badge { animation-name: bookedWord; }
+  .spark, .settled .spark { display: none; }
+  .sparkTurn { animation: none; }
+  .tick, .settled .tick { opacity: 1; transform: none; transition: none; }
+  .lifted .badgeSpot { transition: none; }
+  .ticketIn { animation: bookedWord var(--km-dur-page) var(--km-ease-out) both; }
+}

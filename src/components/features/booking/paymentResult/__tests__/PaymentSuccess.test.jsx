@@ -2,11 +2,11 @@
 /**
  * Story 4.2, requirements 5–7: /payment/success on Booking's states. The polling is
  * the old page's (moved unchanged); these check what it draws: Confirming while it
- * checks, Booked only for a confirmed session (then on to its page by itself), and
+ * checks, Booked and its ticket only for a confirmed session, and
  * the old outcomes in today's words. Never a success without a confirmed order.
  */
 import '@testing-library/jest-dom';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
 const replace = jest.fn();
 const push = jest.fn();
@@ -26,7 +26,7 @@ jest.mock('../../../../../lib/api/client', () => ({
 }));
 
 const { reportPayment } = require('../../../../../analytics');
-const { paymentApi } = require('../../../../../lib/api/client');
+const { clientApi, paymentApi } = require('../../../../../lib/api/client');
 const { PaymentSuccess: Success } = require('../PaymentSuccess');
 
 function PaymentSuccess() {
@@ -49,43 +49,46 @@ beforeEach(() => {
   push.mockReset();
   paymentApi.getBookingStatusByOrderId.mockReset();
   reportPayment.mockReset();
+  clientApi.getSession.mockReset();
+  clientApi.getSession.mockRejectedValue(new Error('not read'));
   query = `razorpay_order_id=${ORDER}&razorpay_payment_id=pay_1&razorpay_signature=sig`;
 });
 afterEach(() => {
-  document.querySelectorAll('[data-booked-curtain]').forEach((n) => n.remove()); // 4.4's carried panel
   jest.useRealTimers();
   jest.restoreAllMocks();
 });
 
-test('a confirmed session: Confirming, then "Session booked", then on to the session by itself', async () => {
+test('a confirmed session: Confirming, then Booked, then its ticket, which stays', async () => {
+  clientApi.getSession.mockResolvedValue({ data: { session: { id: 's-9', scheduled_date: '2027-01-01', scheduled_time: '19:00:00', psychologist: { first_name: 'Meera', last_name: 'Nair' } } } });
   let resolve;
-  paymentApi.getBookingStatusByOrderId.mockImplementation(() => new Promise((r) => { resolve = r; }));
+  paymentApi.getBookingStatusByOrderId.mockImplementationOnce(() => new Promise((r) => { resolve = r; }));
+  paymentApi.getBookingStatusByOrderId.mockResolvedValue(answer({ status: 'COMPLETED', session: { id: 's-9' }, payment: { status: 'success', amount: 3499 } }));
   const { container } = (open(), render(<PaymentSuccess />));
   await flush();
   expect(container.querySelector('[data-booking-state="confirming"]')).not.toBeNull();
-  expect(screen.queryByText('Session booked')).toBeNull();
+  expect(screen.queryByText('Booked')).toBeNull();
   expect(paymentApi.getBookingStatusByOrderId).toHaveBeenCalledWith(ORDER);
   // Story 6.1: the payment is counted once the page's own check has settled, not beside it.
   expect(reportPayment).not.toHaveBeenCalled();
 
-  await act(async () => { resolve(answer({ status: 'COMPLETED', session: { id: 's-9' }, payment: { status: 'success' } })); });
-  expect(screen.getByText('Session booked')).toBeInTheDocument();
+  await act(async () => { resolve(answer({ status: 'COMPLETED', session: { id: 's-9' }, payment: { status: 'success', amount: 3499 } })); });
+  expect(screen.getByText('Booked')).toBeInTheDocument();
   expect(reportPayment.mock.calls).toEqual([[ORDER]]);
   expect(screen.queryByText(/Payment Successful/i)).toBeNull();
-  expect(screen.queryByRole('button', { name: /View my booking/ })).toBeNull();
   expect(container.querySelector('[data-k-skin="dec12"]')).not.toBeNull();
 
   await flush(700);
-  await flush(1399);
-  expect(replace).not.toHaveBeenCalled();
-  await flush(1);
+  await flush(1400);
+  // The ticket: what koott-b says of the session, and what was charged for the order.
+  await flush();
+  expect(screen.getByRole('heading', { name: 'You’re booked' })).toBeInTheDocument();
+  expect(container.querySelector('[data-ticket]')).toHaveTextContent('Fri, 1 Jan');
+  expect(container.querySelector('[data-ticket]')).toHaveTextContent('7:00 PM IST');
+  expect(container.querySelector('[data-ticket]')).toHaveTextContent('Paid₹3,499');
+  await flush(60_000);
+  expect(replace).not.toHaveBeenCalled(); // it stays until the client acts
+  fireEvent.click(screen.getByRole('button', { name: 'View my session' }));
   expect(replace).toHaveBeenCalledWith('/profile/sessions/s-9');
-  // Story 4.4: the panel is carried over the window, then lifts and goes by itself
-  // (here no session page comes, so at the cap).
-  expect(document.querySelectorAll('[data-booked-curtain]')).toHaveLength(1);
-  await flush(1500);
-  await flush(180 + 1100);
-  expect(document.querySelectorAll('[data-booked-curtain]')).toHaveLength(0);
 });
 
 test('koott-b leaves out the time and the Meet link for everybody but the owner: Booked and counted all the same (6.1)', async () => {
@@ -94,7 +97,7 @@ test('koott-b leaves out the time and the Meet link for everybody but the owner:
   }));
   const { container } = (open(), render(<PaymentSuccess />));
   await flush();
-  expect(screen.getByText('Session booked')).toBeInTheDocument();
+  expect(screen.getByText('Booked')).toBeInTheDocument();
   expect(container.textContent).not.toMatch(/undefined|null|Invalid/);
   expect(reportPayment.mock.calls).toEqual([[ORDER]]);
 });
@@ -109,7 +112,7 @@ test('still processing: it keeps polling every 600 ms and shows Confirming, neve
   await flush(1);
   expect(paymentApi.getBookingStatusByOrderId).toHaveBeenCalledTimes(2);
   expect(container.querySelector('[data-booking-state="confirming"]')).not.toBeNull();
-  expect(screen.queryByText('Session booked')).toBeNull();
+  expect(screen.queryByText('Booked')).toBeNull();
 });
 
 test('the time was taken: today\'s words and exits, no success', async () => {
@@ -117,7 +120,7 @@ test('the time was taken: today\'s words and exits, no success', async () => {
   (open(), render(<PaymentSuccess />));
   await flush();
   expect(screen.getByRole('heading', { name: 'That time was just taken' })).toBeInTheDocument();
-  expect(screen.queryByText('Session booked')).toBeNull();
+  expect(screen.queryByText('Booked')).toBeNull();
   expect(screen.getByText(ORDER)).toBeInTheDocument();
   screen.getByRole('button', { name: 'View my sessions' }).click();
   expect(push).toHaveBeenCalledWith('/profile/sessions');
@@ -130,7 +133,7 @@ test('the bank stopped the payment (risk check): says so and that no money was t
   await flush();
   expect(screen.getByText(RISK)).toBeInTheDocument();
   expect(screen.queryByText('The payment failed.')).toBeNull();
-  expect(screen.queryByText('Session booked')).toBeNull();
+  expect(screen.queryByText('Booked')).toBeNull();
   await flush(5000);
   expect(paymentApi.getBookingStatusByOrderId).toHaveBeenCalledTimes(1); // it has ended: no more reads
   first.unmount();
@@ -151,7 +154,7 @@ test('an unknown order (the read fails): retries every 2 s, then "Could not veri
   expect(paymentApi.getBookingStatusByOrderId).toHaveBeenCalledTimes(11);
   expect(screen.getByRole('heading', { name: 'Something went wrong' })).toBeInTheDocument();
   expect(screen.getByText(/Could not verify booking status/)).toBeInTheDocument();
-  expect(screen.queryByText('Session booked')).toBeNull();
+  expect(screen.queryByText('Booked')).toBeNull();
   expect(replace).not.toHaveBeenCalled();
 });
 
@@ -171,7 +174,7 @@ describe('koott-b does not answer while a release pauses bookings (9.2)', () => 
     for (let i = 0; i < 15; i += 1) { await flush(600); expect(state(container)).not.toBeNull(); }
     paymentApi.getBookingStatusByOrderId.mockResolvedValue(answer({ status: 'COMPLETED', session: { id: 's-9' }, payment: { status: 'success' } }));
     await flush(600);
-    expect(screen.getByText('Session booked')).toBeInTheDocument();
+    expect(screen.getByText('Booked')).toBeInTheDocument();
   });
 
   test('longer than three minutes: the words for a slow booking, and no more calls', async () => {
@@ -179,8 +182,8 @@ describe('koott-b does not answer while a release pauses bookings (9.2)', () => 
     (open(), render(<PaymentSuccess />));
     await flush();
     for (let i = 0; i < 61; i += 1) await flush(3000);
-    expect(screen.getByText(/taking longer than expected/)).toBeInTheDocument();
-    expect(screen.queryByText('Session booked')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Your bank is taking a while' })).toBeInTheDocument();
+    expect(screen.queryByText('Booked')).toBeNull();
     const calls = paymentApi.getBookingStatusByOrderId.mock.calls.length;
     await flush(60000);
     expect(paymentApi.getBookingStatusByOrderId).toHaveBeenCalledTimes(calls);
@@ -196,15 +199,15 @@ describe('koott-b does not answer while a release pauses bookings (9.2)', () => 
   });
 });
 
-test('a payment that is still confirming after the polls: "We\'re still confirming your booking"', async () => {
+test('a payment that is still confirming after the polls: "Your bank is taking a while"', async () => {
   paymentApi.getBookingStatusByOrderId.mockResolvedValue(answer({ status: 'PAYMENT_PENDING', session: null, payment: { status: 'success' } }));
   (open(), render(<PaymentSuccess />));
   await flush();
   for (let i = 0; i < 20; i += 1) await flush(600);
   expect(paymentApi.getBookingStatusByOrderId).toHaveBeenCalledTimes(21);
-  expect(screen.getByRole('heading', { name: "We're still confirming your booking" })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Your bank is taking a while' })).toBeInTheDocument();
   expect(reportPayment.mock.calls).toEqual([[ORDER]]); // an assessment ends here, paid (story 6.1)
-  expect(screen.queryByText('Session booked')).toBeNull();
+  expect(screen.queryByText('Booked')).toBeNull();
 });
 
 test('no order id anywhere: no read, no success', async () => {
@@ -214,7 +217,7 @@ test('no order id anywhere: no read, no success', async () => {
   expect(paymentApi.getBookingStatusByOrderId).not.toHaveBeenCalled();
   expect(reportPayment).not.toHaveBeenCalled();
   expect(container.querySelector('[data-booking-state="confirming"]')).not.toBeNull();
-  expect(screen.queryByText('Session booked')).toBeNull();
+  expect(screen.queryByText('Booked')).toBeNull();
 });
 
 test('the iPhone backup: the order id from sessionStorage', async () => {
@@ -224,7 +227,7 @@ test('the iPhone backup: the order id from sessionStorage', async () => {
   (open(), render(<PaymentSuccess />));
   await flush();
   expect(paymentApi.getBookingStatusByOrderId).toHaveBeenCalledWith(ORDER);
-  expect(screen.getByText('Session booked')).toBeInTheDocument();
+  expect(screen.getByText('Booked')).toBeInTheDocument();
   expect(reportPayment.mock.calls).toEqual([[ORDER]]);
 });
 

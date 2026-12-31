@@ -40,9 +40,10 @@ test('an order whose therapist is known: one "Try again" to /book/<slug>, Figma\
   render(<PaymentFailure />);
   await settle();
   expect(paymentApi.getBookingStatusByOrderId).toHaveBeenCalledWith('order_1');
-  expect(screen.getByRole('heading', { name: 'Payment didn’t go through' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Let’s try that once more' })).toBeInTheDocument();
   const links = screen.getAllByRole('link');
-  expect(links).toHaveLength(1);
+  expect(links).toHaveLength(2);
+  expect(links[1]).toHaveTextContent('Chat with our care team');
   expect(links[0]).toHaveTextContent('Try again');
   expect(links[0]).toHaveAttribute('href', '/book/meera-nair');
   expect(screen.queryByRole('button')).toBeNull();

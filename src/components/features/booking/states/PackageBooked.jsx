@@ -1,25 +1,21 @@
 'use client';
 
 import { Button } from '@/components/primitives/Button';
-import s from './States.module.css';
+import look from '../look/Look.module.css';
+import { BookedState } from './BookedState';
 
-/** A session booked from a package already held (today's words, on the tokens). */
-export function PackageBooked({ name, whenText, timeText, zoneText, left, onSessions, onAnother }) {
+/**
+ * A session booked from a package already held: the same Booked moment and ticket as a paid
+ * one. While sessions are left, "Book another session" stays under the main button.
+ */
+export function PackageBooked({ booked, ticket, onSession, onClose, onAnother }) {
   return (
-    <div className={s.done} data-booking-state="package-booked">
-      <span className={`${s.failIcon} ${s.doneIcon}`} aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="24" height="24"><path d="M6 12.5l4 4 8-9" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-      </span>
-      <h1 className={s.failH}>Session booked</h1>
-      <p className={s.failP}>
-        Your session with {name} on <strong>{whenText}</strong> at <strong>{timeText}</strong> ({zoneText}) is booked from your package.
-        We&apos;ll email and WhatsApp you the Google Meet link shortly.
-      </p>
-      <div className={s.actions}>
-        <Button size="lg" onPress={onSessions}>View my sessions</Button>
-        {left > 0 && <Button kind="quiet" size="lg" onPress={onAnother}>Book another session ({left} left)</Button>}
-      </div>
-    </div>
+    <BookedState
+      booked={booked} ticket={ticket} onSession={onSession} onClose={onClose}
+      more={booked?.left > 0 ? (
+        <Button kind="ghost" size="lg" fullWidth className={look.text} onPress={onAnother}>{`Book another session (${booked.left} left)`}</Button>
+      ) : null}
+    />
   );
 }
 

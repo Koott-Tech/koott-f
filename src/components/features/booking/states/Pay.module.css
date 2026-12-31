@@ -1,0 +1,108 @@
+/* The states around a payment (31 Dec design; Figma 10903:8013, 8183, 8229, at 402):
+   confirming, failed and pending. Colours: --k-ref-pay-*. */
+
+/* ── Confirming ── */
+.confirming {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(50dvh - 147px) 24px 24px;
+  background: var(--k-neutral-0);
+  color: var(--k-ref-pay-ink);
+  font-family: var(--font-k-sans);
+  text-align: center;
+}
+.confirming > * { position: relative; }
+.confirming > [data-sky] { position: absolute; }
+.face { display: flex; align-items: center; justify-content: center; width: 132px; height: 132px; }
+.arc { position: absolute; inset: 0; }
+.arc svg { display: block; }
+.facePhoto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 104px;
+  height: 104px;
+  border-radius: var(--radius-k-full);
+  background: var(--k-ref-pay-photo);
+  color: var(--k-ref-pay-ink-2);
+  font-size: 28px;
+  font-weight: 600;
+  object-fit: cover;
+}
+.confirmingH { margin: 30px 0 0; font-size: 18px; line-height: 26px; font-weight: 600; letter-spacing: -0.004em; }
+.confirmingP { margin: 2px 0 0; color: var(--k-ref-pay-ink-2); font-size: 14px; line-height: 20px; }
+
+/* ── Failed and pending ── */
+.outcome { display: flex; flex: 1; flex-direction: column; align-items: center; color: var(--k-ref-pay-ink); }
+.art { margin-top: 22px; mix-blend-mode: multiply; }
+.outcomeH {
+  margin: 20px 0 0;
+  font-size: 25px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.013em;
+  text-align: center;
+}
+.outcomeH:focus { outline: none; } /* focus comes from code only (3.11) */
+.outcomeP {
+  max-width: 318px;
+  margin: 8px 0 0;
+  color: var(--k-ref-pay-ink-2);
+  font-size: 15.5px;
+  line-height: 23px;
+  letter-spacing: -0.004em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 24px 0;
+  padding: 14px 18px 14px 14px;
+  border: 1px solid var(--k-ref-pay-line-card);
+  border-radius: 22px;
+  corner-shape: var(--k-corner);
+  background: var(--k-neutral-0);
+  box-shadow: var(--k-ref-pay-card-shadow);
+}
+.cardPhoto {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  corner-shape: var(--k-corner);
+  background: var(--k-ref-pay-photo);
+  color: var(--k-ref-pay-ink-2);
+  font-size: 15px;
+  font-weight: 600;
+  object-fit: cover;
+}
+.cardText { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.cardWhen,
+.cardPrice { font-size: 15px; line-height: 21px; font-weight: 600; letter-spacing: -0.004em; }
+.cardLine { color: var(--k-ref-pay-ink-2); font-size: 13px; line-height: 18px; }
+.outcomeBar.outcomeBar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  align-self: stretch;
+  width: auto;
+  margin: auto calc(var(--spacing-k-16) * -1) 0;
+  padding: 16px 16px max(34px, env(safe-area-inset-bottom));
+  background: var(--k-neutral-0);
+  box-shadow: var(--k-ref-pay-bar-shadow);
+}
+/* Room above the bar for the cookie banner, as Booking's own bar has. */
+:global(:root[data-k-cookies-room]) .outcome::after { content: ''; flex: none; order: 1; height: var(--k-cookies-room); }
+:global(:root[data-k-cookies-room]) .outcomeBar { order: 2; }

@@ -6,7 +6,7 @@
  * and old links. It does not know the hold, so it shows no slot and no countdown,
  * and no longer says the slot was released (koott-b keeps the hold, slot_locks).
  *
- * One action, "Try again": to /book/<slug> when the booking-status read for the
+ * "Try again" to /book/<slug> when the booking-status read for the
  * order names a listed therapist (the browser's draft restores the choices), else to
  * the listing. The postMessage to a parent window (a modal checkout) and to an
  * opener (reload, then close) is today's, unchanged.
