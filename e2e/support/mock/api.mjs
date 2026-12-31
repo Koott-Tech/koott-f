@@ -40,8 +40,8 @@ import {
   storedPsychologists, therapistGroups, therapistsSummary, updatePsychologist, uploadAudio,
 } from './fixtures/staffTherapists.mjs';
 import { decideSuggestion, priceSuggestions } from './fixtures/priceSuggestions.mjs';
-import { bookingStatus, createOrder, paymentFailure, paymentSuccess, taxSetting } from './fixtures/payments.mjs';
-import { validateCoupon } from './fixtures/coupons.mjs';
+import { bookingStatus, createOrder, holdSlot, paymentFailure, paymentSuccess, taxSetting } from './fixtures/payments.mjs';
+import { clientCoupons, validateCoupon } from './fixtures/coupons.mjs';
 import { adminPlans, adminTags, createPlan, publicPlans, retirePlan, updatePlan } from './fixtures/plans.mjs';
 import { submitAssessment } from './fixtures/assessmentReports.mjs';
 import { inboundLead, newsletterSubscribe, workshopRegister } from './fixtures/publicForms.mjs';
@@ -236,11 +236,13 @@ export const ROUTES = [
 
   // Paying for a booking (Razorpay checkout itself is stubbed in the browser).
   ['POST', '/payment/create-order', (ctx) => createOrder(ctx)],
+  ['POST', '/payment/hold-slot', (ctx) => holdSlot(ctx)],
   ['POST', '/payment/success', (ctx) => paymentSuccess(ctx)],
   ['POST', '/payment/failure', (ctx) => paymentFailure(ctx)],
   ['GET', '/payment/booking-status/:orderId', (ctx) => bookingStatus(ctx)],
   ['GET', '/public/tax', (ctx) => taxSetting(ctx)],
   ['POST', '/coupons/validate', (ctx) => validateCoupon(ctx)],
+  ['GET', '/clients/coupons', () => clientCoupons()],
 
   // The public forms koott-f's own routes relay (story 12.2): the Next server calls these.
   ['POST', '/leads/inbound', (ctx) => inboundLead(ctx)],

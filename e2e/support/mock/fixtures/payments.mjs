@@ -2,6 +2,7 @@
 //   POST /payment/create-order               → order for Razorpay checkout (test-mode key), priced
 //                                              from the server's price, never the body's (12.1):
 //                                              400 PRICE_NOT_SET / PRICE_MISMATCH as koott-b answers
+//   POST /payment/hold-slot                  → { slotHeldUntil }: Review keeps the time while it is read
 //   POST /payment/success                    → { sessionId, transactionId, razorpayPaymentId, amount }
 //                                              and the new session is in the client's list
 //   GET  /payment/booking-status/:orderId    → what the success page polls
@@ -175,6 +176,27 @@ function grantPlan(ctx, o) {
   };
   ctx.state.planPurchases = [row, ...(ctx.state.planPurchases || [])];
   return row;
+}
+
+/** How long koott-b keeps a time for a client reading Review (holdSlotController.js). */
+export const REVIEW_HOLD_MINUTES = 15;
+const isUuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || ''));
+
+/** POST /payment/hold-slot → data. A signed-in client only; no order and no money. */
+export function holdSlot(ctx) {
+  const b = ctx.body || {};
+  const { user } = sessionUserOf(ctx);
+  if (!user) return ctx.raw(401, { success: false, message: 'Please log in to continue.' });
+  if (!isUuid(b.psychologistId) || !/^\d{4}-\d{2}-\d{2}$/.test(String(b.scheduledDate || '')) || !/^\d{1,2}:\d{2}$/.test(String(b.scheduledTime || ''))) {
+    return ctx.raw(400, { success: false, message: 'Please pick a valid date and time.' });
+  }
+  const t = byId(b.psychologistId);
+  if (!t || hiddenById(t.id) || isOff(t, ctx.state)) return ctx.raw(404, NOT_BOOKABLE);
+  if (b.sessionMinutes != null && ![15, 30, 50, 80].includes(Number(b.sessionMinutes))) {
+    return ctx.raw(400, { success: false, message: 'This session length is not offered.' });
+  }
+  if (b.packageId && serverPrice(t, b.packageId).invalid) return ctx.raw(400, { success: false, message: 'Invalid package selected' });
+  return { slotHeldUntil: new Date(FIXED_NOW_MS + REVIEW_HOLD_MINUTES * 60_000).toISOString() };
 }
 
 /** POST /payment/create-order → data */

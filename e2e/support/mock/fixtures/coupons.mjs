@@ -56,3 +56,18 @@ export function validateCoupon(ctx) {
   const r = checkCoupon(code, n);
   return r.valid ? couponFor(code, n) : ctx.raw(200, { success: false, message: r.reason });
 }
+
+/**
+ * GET /clients/coupons → data: the client's own offers ("For you" in booking's coupon sheet),
+ * shaped as koott-b's clientExtras.getCoupons. None, unless a journey answers with some:
+ * `clientCoupons([PACK_COUPON])`.
+ */
+export const clientCoupons = (codes = []) => ({
+  coupons: codes.map((code) => COUPONS[code]).map((c) => ({
+    code: c.code,
+    label: c.discount_type === 'fixed' ? `₹${c.discount_value} off` : `${c.discount_value}% off`,
+    description: c.description,
+    min_order_amount: c.min_order_amount,
+    expires_at: null,
+  })),
+});
