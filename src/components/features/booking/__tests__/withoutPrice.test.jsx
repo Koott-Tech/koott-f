@@ -98,8 +98,8 @@ test('a session of a package that is paid stands at 0 and is booked as before', 
   mockPlans = [{ ...SINGLE, price: 0 }];
   await open('package=cp-1');
   await press('10:00 AM');
-  await press('Confirm booking');
+  await press('Book session');
   expect(clientApi.bookRemainingSession).toHaveBeenCalledWith(expect.objectContaining({ package_id: 'cp-1', scheduled_time: '10:00:00' }));
-  expect(await screen.findByRole('heading', { name: 'Session booked' })).toBeInTheDocument();
+  expect(await screen.findByText('Booked')).toBeInTheDocument();
   expect(paymentApi.createPaymentOrder).not.toHaveBeenCalled();
 });

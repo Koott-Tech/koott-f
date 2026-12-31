@@ -129,3 +129,6 @@
   backdrop-filter: none;
   box-shadow: var(--k-ref-pay-bar-shadow);
 }
+
+/* sheets/ContactSheet: the fields over the button. */
+.contact { display: flex; flex-direction: column; gap: 18px; }

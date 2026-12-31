@@ -82,9 +82,9 @@ test('the next session of a held package: picked, reviewed and booked at 90 minu
   expect(new Set(asked())).toEqual(new Set(['cs_init_child']));
   expect(screen.getByRole('button', { name: '10:40 AM' })).toBeInTheDocument();
   await press('10:40 AM');
-  expect(await screen.findByRole('heading', { name: 'Review' })).toBeInTheDocument(); // nothing to pay (story 2.4)
-  expect(screen.getByText(/10:40 AM - 12:10 PM/)).toBeInTheDocument();
-  await press('Confirm booking');
+  expect(await screen.findByRole('heading', { name: 'Review and book' })).toBeInTheDocument(); // nothing to pay (story 2.4)
+  expect(screen.getByRole('button', { name: /^When: .*10:40 AM, IST, 90 minutes/ })).toBeInTheDocument();
+  await press('Book session');
   expect(clientApi.bookRemainingSession).toHaveBeenCalledWith(expect.objectContaining({ scheduled_date: DAY, scheduled_time: '10:40:00' }));
 });
 
@@ -210,7 +210,7 @@ describe('a first purchase', () => {
       await press('Try again');
       await waitFor(() => expect(pay()).toBeEnabled());
       expect(screen.queryByText(NOT_READ)).toBeNull();
-      expect(screen.getByText(/9:00 AM - 10:30 AM/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^When: .*9:00 AM, IST, 90 minutes/ })).toBeInTheDocument();
       await press(/^Pay /);
       expect(paymentApi.createPaymentOrder).toHaveBeenCalledWith(expect.objectContaining({ scheduledTime: '09:00:00' }));
     });
@@ -238,10 +238,10 @@ describe('a first purchase', () => {
     test('a time picked from the days that could be read needs no other check', async () => {
       await reviewWith('10:00 AM', /3,000/, isMonth);
       expect(pay()).toBeDisabled();
-      fireEvent.click(screen.getByRole('button', { name: /10:00 AM/ }));
+      fireEvent.click(screen.getByRole('button', { name: /^When: / }));
       await press('10:40 AM');
       await waitFor(() => expect(pay()).toBeEnabled());
-      expect(screen.getByText(/10:40 AM - 12:10 PM/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^When: .*10:40 AM, IST, 90 minutes/ })).toBeInTheDocument();
     });
 
     test('a time of the same length is kept, and can be paid', async () => {

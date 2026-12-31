@@ -68,7 +68,8 @@ const open = async (search) => {
   return view;
 };
 const press = async (name) => { fireEvent.click(await screen.findByRole('button', { name })); await act(async () => {}); };
-const noPrice = () => expect(document.body.textContent).not.toMatch(/₹|Total/);
+// ₹0 is what a session of a pack costs (31 Dec design), not a price.
+const noPrice = () => expect(document.body.textContent).not.toMatch(/₹(?!0(?![\d,]))|Total/);
 
 test.each([['an old link', 'type=individual&date=2026-12-10&time=09:00:00&plan=k-one'], ['the address alone', ''], ['a kept draft', 'resume=1']])(
   'a new booking by %s: the sentence and two ways on; no price, times or plans read',
@@ -90,18 +91,19 @@ test('sessions already paid for: a time, Review, booked, and no price anywhere',
   await open('package=cp-1');
   noPrice();
   await press('10:00 AM');
-  expect(await screen.findByRole('heading', { name: 'Review' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Review and book' })).toBeInTheDocument();
   noPrice();
-  await press('Confirm booking');
+  await press('Book session');
   expect(clientApi.bookRemainingSession).toHaveBeenCalledWith(expect.objectContaining({ package_id: 'cp-1', scheduled_time: '10:00:00' }));
-  expect(await screen.findByRole('heading', { name: 'Session booked' })).toBeInTheDocument();
+  expect(await screen.findByText('Booked')).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'You’re booked' }, { timeout: 4000 })).toBeInTheDocument();
   noPrice();
   expect(paymentApi.createPaymentOrder).not.toHaveBeenCalled();
 });
 
 test('from Quick rebook, with a time: straight to Review', async () => {
   await open(`package=cp-1&date=${DAY}&time=10:00:00`);
-  expect(await screen.findByRole('heading', { name: 'Review' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Review and book' })).toBeInTheDocument();
   expect(screen.getByText(/10:00 AM/)).toBeInTheDocument();
   noPrice();
 });
@@ -119,10 +121,10 @@ test('koott-b refuses at the confirm (409 THERAPIST_NO_LONGER_AVAILABLE): its ow
   const words = 'Your therapist is no longer taking sessions. Please contact our team.';
   clientApi.bookRemainingSession.mockRejectedValueOnce(new ApiError(words, { status: 409, code: 'THERAPIST_NO_LONGER_AVAILABLE' }));
   await open(`package=cp-1&date=${DAY}&time=10:00:00`);
-  await press('Confirm booking');
+  await press('Book session');
   expect(await screen.findByText(words)).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Talk to our team' })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Confirm booking' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Book session' })).toBeNull();
 });
 
 test('a therapist switched off while the client was booking (create-order 404 THERAPIST_NOT_BOOKABLE): the same notice', async () => {

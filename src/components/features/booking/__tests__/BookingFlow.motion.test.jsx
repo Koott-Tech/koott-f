@@ -40,13 +40,14 @@ const base = {
   sessionPlace: 'online',
   sessionMode: 'video',
   aboutReady: true,
-  about: {},
+  about: { name: 'Asha', email: 'asha@example.com' },
   minutes: 50,
   planOffers: [],
   isAuthenticated: () => true,
   back: jest.fn(),
   pay: jest.fn(),
   continueWithSlot: jest.fn(),
+  hold: { left: '', over: false, minutes: 0 },
 };
 
 const bar = () => document.querySelector('[data-k-kb-bar]');
