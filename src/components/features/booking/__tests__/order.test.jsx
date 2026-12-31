@@ -22,6 +22,7 @@ jest.mock('../../login/PhoneOtpFlow', () => function PhoneOtpFlow({ open, onClos
     <div role="dialog" aria-label="number">
       <button type="button" onClick={onClose}>close number</button>
       <button type="button" onClick={() => onDone({ phone: '+919999999999', token: 't', created: true, about: { name: 'New Person', email: 'new@example.test' }, auth: { user: { role: 'client' } } })}>code is right</button>
+      <button type="button" onClick={() => onDone({ phone: '+919999999999', token: 't', found: true, name: 'Test Client', auth: { user: { role: 'client' } } })}>number is known</button>
     </div>
   ) : null;
 });
@@ -171,6 +172,31 @@ test('a therapist who meets in person: the switch, the place, and no call mode i
   await press(/^Single session/);
   await press(/^Pay /);
   expect(paymentApi.createPaymentOrder).toHaveBeenCalledWith(expect.objectContaining({ sessionPlace: 'in_person', sessionMode: null }));
+});
+
+test('a number that has an account: the welcome, then Review, with no name asked for in between', async () => {
+  mockAuth.login.mockImplementationOnce(() => { mockUser = CLIENT; });
+  await open();
+  await press(/^Individual/);
+  await press('10:00 AM');
+  await press(/^Single session/);
+  fireEvent.click(await screen.findByText('number is known'));
+  await act(async () => {});
+  expect(await screen.findByRole('dialog', { name: 'We found your account' })).toBeInTheDocument();
+  await press('Continue booking');
+  // The name sheet, open for one frame, was closed by the welcome, which took her back to the plans.
+  expect(await heading('Review and pay')).toBeInTheDocument();
+});
+
+test('the clinic is called the same on the time step and on Review', async () => {
+  mockUser = CLIENT;
+  mockTherapist = { ...THERAPIST, session_modes: ['online', 'in_person'], office_address: '12 MG Road, Kochi, Kerala 682016' };
+  await open('type=individual&step=date');
+  fireEvent.click(await screen.findByText('In person'));
+  expect(await screen.findByText('Koott, Kochi')).toBeInTheDocument();
+  await press('10:00 AM');
+  await press(/^Single session/);
+  expect(await screen.findByRole('button', { name: /^Where: Koott, Kochi/ })).toBeInTheDocument();
 });
 
 const slot = { date: DAY, time: '10:00:00', startsAt: '2026-12-10T04:30:00.000Z' };

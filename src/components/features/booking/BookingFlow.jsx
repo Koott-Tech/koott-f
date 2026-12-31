@@ -61,7 +61,7 @@ import { ZoneSheet } from './sheets/ZoneSheet';
 import { LeaveDialog } from './sheets/LeaveDialog';
 import { WelcomeDialog } from './sheets/WelcomeDialog';
 import { bookedSessionPath } from './states/useBookedMoveOn';
-import { planText, whenText } from './sessionWords';
+import { clinicName, planText, whenText } from './sessionWords';
 import { Sky } from './look/Sky';
 import look from './look/Look.module.css';
 import b from './Booking.module.css';
@@ -135,7 +135,7 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
     <TimePicker
       title={inSheet ? '' : 'Pick a time'} firstName={firstName} zone={zone} onZone={inSheet ? undefined : () => f.setZoneOpen(true)}
       place={f.sessionPlace} onPlace={f.canMeetInPerson && !pkgMode ? f.choosePlace : undefined}
-      placeName={therapist.city ? `Koott, ${therapist.city}` : 'Koott'}
+      placeName={therapist.city ? `Koott, ${therapist.city}` : clinicName(clinicAddress)}
       todayKey={f.todayKey} days={f.stripDays} freeOn={f.freeOn} day={f.day} onDay={f.showDay}
       emptyWord={f.sessionPlace === 'in_person' ? 'None' : 'Full'}
       busy={f.timesBusy} dayBusy={f.dayBusy} error={f.soonErr || f.daysErr} onRetry={f.retrySoon} fullyBooked={f.fullyBooked}
@@ -376,7 +376,7 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
       />
       <MeetOnSheet open={f.editing === 'mode'} onClose={() => f.setEditing(null)} mode={f.sessionMode} onPick={f.chooseCallMode} />
       <ContactSheet
-        open={review && !pkgMode && !f.nonClientSignedIn && !f.phoneOpen && !contactValid(f.about)} firstName={firstName}
+        open={review && !pkgMode && !f.nonClientSignedIn && !f.phoneOpen && !f.welcome && !contactValid(f.about)} firstName={firstName}
         about={f.about} onClose={f.back} onDone={(v) => f.setAbout((a) => ({ ...a, ...v }))}
       />
       <HoldSheet
