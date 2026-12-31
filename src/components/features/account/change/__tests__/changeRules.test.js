@@ -107,11 +107,10 @@ describe.each(ZONES)('with the machine in %s', (zone) => {
     expect(sessionLine(session({ scheduled_date: '2026-09-03', scheduled_time: '09:05:00' }))).toBe('Meera Nair · Thu, 3 Sept 2026 · 9:05 am');
   });
 
-  test('"Moved to <day>, <time>" is in the zone the slots were shown in', () => {
-    const slot = { date: '2026-12-11', time: '19:30:00', startsAt: '2026-12-11T14:00:00.000Z' };
-    expect(movedToast(slot, 'Asia/Kolkata')).toBe('Moved to Fri 11 Dec, 7:30 PM');
-    expect(movedToast(slot, 'Europe/London')).toBe('Moved to Fri 11 Dec, 2:00 PM');
-    expect(movedToast(slot, 'America/Los_Angeles')).toBe('Moved to Fri 11 Dec, 6:00 AM');
+  test('the toast after a move names the therapist, never by a pronoun', () => {
+    expect(movedToast({ psychologist: { first_name: 'Irene', last_name: 'Cherian' } })).toBe('Moved. Irene knows too');
+    expect(movedToast({ psychologist: { name: 'Dr. Meera Nair' } })).toBe('Moved. Meera knows too');
+    expect(movedToast({})).toBe('Moved. Your therapist knows too');
   });
 });
 

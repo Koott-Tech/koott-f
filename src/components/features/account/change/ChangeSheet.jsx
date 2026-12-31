@@ -19,8 +19,9 @@
  * (inside 24 hours, a request already with the team, or a change only the team can
  * make). koott-b decides every cancel, refund, move and switch; the sheet shows its
  * words. After a change `onChanged` runs (the page reads the session again) and the
- * account's cached reads are forgotten (clearClientReads). A move ends with the toast
- * "Moved to <day>, <time>" in the client's zone, a switch with today's toast.
+ * account's cached reads are forgotten (clearClientReads). A move is checked once more
+ * ("Move your session?", Figma 10904:10779) and ends with the toast "Moved. Irene knows
+ * too"; a switch with today's toast.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -32,9 +33,12 @@ import { clientTimeZone } from '@/lib/sessionSlots';
 import {
   approvalReason, firstStep, kindOfMenuKey, lateCopy, movedToast, rescheduleBody, sessionLine, slotKindOf, switchKindOf, switchBody,
 } from './changeRules';
-import { CancelStep, ChoicesStep, LateStep, NoteStep, SwitchList } from './ChangeSteps';
+import { CancelStep, ChoicesStep, LateStep, MoveCheck, NoteStep, SwitchList } from './ChangeSteps';
 import { TimeStep } from './TimeStep';
+import styles from './ChangeSheet.module.css';
 
+/** The first cancel screen's heading (Figma 10946:11075). */
+const CANCEL_ASK = 'Would another time help?';
 const REQUEST_SENT = /request sent/i;
 
 function startView(session, kind) {
@@ -77,17 +81,26 @@ export function ChangeSheet({ session, kind, isOpen, onClose, onChanged, timeZon
 
   let title = 'Manage your session';
   let body = null;
+  // The check and the first cancel screen say it themselves; the cancel one draws its own title.
+  let line = sessionLine(session);
+  let ownTitle = false;
   switch (view.step) {
     case 'late':
       title = lateCopy(view.kind).title;
       body = <LateStep session={session} kind={view.kind} reason={view.reason} onSent={changed} onClose={onClose} />;
       break;
     case 'cancel':
-      title = 'Update your session';
-      body = <CancelStep session={session} onDone={changed} onLate={(reason) => toLate('cancel', reason)} onClose={onClose} />;
+      ownTitle = phase === 'pick';
+      title = ownTitle ? CANCEL_ASK : phase === 'done' ? 'Update your session' : 'Cancel this session?';
+      if (ownTitle) line = null;
+      body = (
+        <CancelStep session={session} onDone={changed} onLate={(reason) => toLate('cancel', reason)} onClose={onClose}
+          onMove={() => go('reschedule')} onPhase={setPhase} />
+      );
       break;
     case 'time':
-      title = phase === 'approve' ? 'Reschedule Request Approval Required' : 'Reschedule Session';
+      title = phase === 'approve' ? 'Reschedule Request Approval Required' : phase === 'check' ? 'Move your session?' : 'Reschedule Session';
+      if (phase === 'check') line = null;
       body = (
         <TimeStep
           psychologistId={session.psychologist_id}
@@ -95,13 +108,14 @@ export function ChangeSheet({ session, kind, isOpen, onClose, onChanged, timeZon
           tz={tz}
           submitLabel="Reschedule Session"
           approval={approval}
+          check={(props) => <MoveCheck session={session} timeZone={tz} {...props} />}
           fallbackError="Failed to reschedule session"
           submit={(slot, reason) => clientApi.rescheduleSession(session.id, rescheduleBody(session, slot, reason))}
-          onSuccess={(res, slot) => {
+          onSuccess={(res) => {
             changed();
             if (REQUEST_SENT.test(res?.message || '')) { setView({ step: 'note', text: res.message }); return; }
             onClose();
-            showToast(movedToast(slot, tz));
+            showToast(movedToast(session), { icon: 'check' });
           }}
           onTeam={(e) => toLate('reschedule', e.message)}
           onPhase={setPhase}
@@ -151,7 +165,9 @@ export function ChangeSheet({ session, kind, isOpen, onClose, onChanged, timeZon
       isOpen={isOpen}
       onOpenChange={(open) => { if (!open) onClose(); }}
       title={title}
-      description={sessionLine(session)}
+      description={line}
+      hideTitle={ownTitle}
+      className={styles.sheet}
     >
       <div ref={bodyRef} data-change-sheet="" data-step={view.step}>{body}</div>
     </Sheet>

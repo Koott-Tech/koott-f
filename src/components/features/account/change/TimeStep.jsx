@@ -13,7 +13,9 @@
  *                                                      time, the free times read again
  *   anything else (a 500, no connection, a timeout)  → the message here, the slot kept
  * A reschedule that needs the admin's approval (`approval` is its reason) asks first
- * (ApprovalStep); `onPhase` tells the sheet, which changes its title.
+ * (ApprovalStep). Any other reschedule is shown once more before it is sent: `check` draws
+ * that step ({ slot, busy, error, onConfirm }). `onPhase` tells the sheet, which changes its
+ * title ('pick' | 'approve' | 'check').
  */
 
 import { useState } from 'react';
@@ -28,12 +30,13 @@ import styles from './ChangeSheet.module.css';
 
 const shortDay = (instant, tz) => dateLabel(instant, tz, { weekday: 'short', day: 'numeric', month: 'short' });
 
-export function TimeStep({ psychologistId, kind, tz, submitLabel, approval = '', submit, onSuccess, onTeam, onPhase, fallbackError }) {
+export function TimeStep({ psychologistId, kind, tz, submitLabel, approval = '', check, submit, onSuccess, onTeam, onPhase, fallbackError }) {
   const slots = useSessionSlots({ psychologistId, kind, tz });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [taken, setTaken] = useState(null); // the slot someone else got
   const [approving, setApproving] = useState(false);
+  const [checking, setChecking] = useState(null); // the slot being checked once more
   const [note, setNote] = useState('');
   const zone = (() => { const short = zoneLabel(tz); return { id: short === 'IST' ? 'IST' : tz, short }; })();
 
@@ -51,6 +54,7 @@ export function TimeStep({ psychologistId, kind, tz, submitLabel, approval = '',
         setTaken(slot);
         slots.forget(slot);
         setApproving(false);
+        setChecking(null);
         onPhase?.('pick');
         return;
       }
@@ -64,6 +68,7 @@ export function TimeStep({ psychologistId, kind, tz, submitLabel, approval = '',
     if (!slot) return;
     setTaken(null);
     if (approval) { setApproving(true); onPhase?.('approve'); return; }
+    if (check) { setError(''); setChecking(slot); onPhase?.('check'); return; }
     send(slot);
   };
 
@@ -80,6 +85,8 @@ export function TimeStep({ psychologistId, kind, tz, submitLabel, approval = '',
       />
     );
   }
+
+  if (checking) return check({ slot: checking, busy, error, onConfirm: () => send(checking) });
 
   const suggestion = taken ? slots.nearest(taken) : null;
   return (

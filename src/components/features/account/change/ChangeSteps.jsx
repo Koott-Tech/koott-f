@@ -5,7 +5,9 @@
  *
  *   ChoicesStep    ClientDashboard's "Manage your session" (ManageMenu)
  *   LateStep       LateSheet: inside 24 hours, or a change only the team can make
- *   CancelStep     UpdateSheet: the rule, "Yes, cancel", koott-b's answer
+ *   CancelStep     "Would another time help?" (Figma 10946:11075), the rule, "Yes, cancel",
+ *                  koott-b's answer
+ *   MoveCheck      "Move your session?" (10904:10779): from, to, ₹0
  *   ApprovalStep   RescheduleModal's approval popup (from the second move on)
  *   SwitchList     SwitchSheet: the other therapists, every one "Choose" (koott-b alone
  *                  decides a switch is the team's: 409 NEEDS_TEAM → the late step; H100)
@@ -24,11 +26,14 @@ import { Icon } from '@/components/primitives/Icon';
 import { StatusPill } from '@/components/primitives/StatusPill';
 import { TextArea } from '@/components/primitives/TextArea';
 import { operationsWhatsappUrl, whatsappUrl } from '@/lib/contact';
+import { inr } from '@/lib/format';
 import { NOT_TAKING, isBookable } from '@/lib/notBookable';
 import {
   BY_HAND_CANCEL_LINE, BY_HAND_REFUND_RULE, CANCELLATION_RULE, CANCEL_WINDOW_HOURS, PACKAGE_SESSION_RULE, PACK_CANCEL_LINE, PACK_REFUND_RULE, PLAN_SESSION_RULE, REFUND_RULE,
 } from '@/lib/policy';
-import { nameOf } from '../shared';
+import { sessionWhen } from '@/components/composites/SessionCard';
+import { Art, MainButton } from '../Screen';
+import { nameOf, startOf } from '../shared';
 import {
   attendText, cancelLabel, hoursToStart, isAssessment, lateCopy, opsText, requestLabel, whenLine, withinChangeWindow,
 } from './changeRules';
@@ -145,10 +150,10 @@ export function LateStep({ session, kind, reason, onSent, onClose }) {
 const AT_ONCE = `${CANCELLATION_RULE} It is cancelled at once`;
 const CANCELLING = {
   after_check: { rule: PACK_CANCEL_LINE, question: `It is cancelled now. ${PACK_REFUND_RULE}` },
-  automatic: { rule: `${AT_ONCE} and refunded automatically.`, question: `It is cancelled now. ${REFUND_RULE}` },
+  automatic: { back: true, rule: `${AT_ONCE} and refunded automatically.`, question: `It is cancelled now. ${REFUND_RULE}` },
   by_hand: { rule: BY_HAND_CANCEL_LINE, question: `It is cancelled now. ${BY_HAND_REFUND_RULE}` },
-  plan: { rule: `${AT_ONCE}, and ${PLAN_SESSION_RULE}`, question: `It is cancelled now, and ${PLAN_SESSION_RULE}` },
-  package: { rule: `${AT_ONCE}, and ${PACKAGE_SESSION_RULE}`, question: `It is cancelled now, and ${PACKAGE_SESSION_RULE}` },
+  plan: { kept: 'plan', rule: `${AT_ONCE}, and ${PLAN_SESSION_RULE}`, question: `It is cancelled now, and ${PLAN_SESSION_RULE}` },
+  package: { kept: 'package', rule: `${AT_ONCE}, and ${PACKAGE_SESSION_RULE}`, question: `It is cancelled now, and ${PACKAGE_SESSION_RULE}` },
 };
 const NO_REFUND_SAID = { rule: `${AT_ONCE}.`, question: 'It is cancelled now.' };
 
@@ -168,14 +173,20 @@ function useCancelling(sessionId) {
  * so are the words after it. Crossing into the window while the sheet is open, koott-b answers
  * WITHIN_24H and the late step takes over (onLate).
  */
-export function CancelStep({ session, onDone, onLate, onClose }) {
-  const [step, setStep] = useState('view'); // view | confirm | busy | done
+export function CancelStep({ session, onDone, onLate, onClose, onMove, onPhase }) {
+  const [step, setStepState] = useState('ask'); // ask | confirm | busy | done
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const h = hoursToStart(session);
   const early = h !== null && h >= CANCEL_WINDOW_HOURS;
   const requested = Boolean(session.cancel_request);
   const cancelling = useCancelling(session.id);
+  // Asked once already: there is no first question to draw, so the sheet shows its own title.
+  useEffect(() => { if (requested) onPhase?.('confirm'); }, [requested, onPhase]);
+  const setStep = (next) => {
+    setStepState(next);
+    onPhase?.(next === 'ask' ? 'pick' : next === 'done' ? 'done' : 'confirm');
+  };
 
   const cancel = async () => {
     if (step === 'busy') return;
@@ -189,7 +200,7 @@ export function CancelStep({ session, onDone, onLate, onClose }) {
     } catch (e) {
       if (e?.code === 'WITHIN_24H') { onLate(e.message); return; }
       setErr(errorText(e, 'Could not cancel. Please try again or message us.'));
-      setStep('view');
+      setStep('confirm');
     }
   };
 
@@ -209,32 +220,57 @@ export function CancelStep({ session, onDone, onLate, onClose }) {
       </div>
     );
   }
+  if (step === 'ask') {
+    return (
+      <div className={styles.ask} data-change-step="cancel">
+        <Art name="move" size={112} />
+        {/* The sheet's own title says the same to screen readers. */}
+        <p className={styles.askTitle} aria-hidden="true">Would another time help?</p>
+        <p className={styles.askText}>{cancelling.kept ? `Rescheduling is free, and your ${cancelling.kept} stays as it is.` : 'Rescheduling is free.'}</p>
+        <MainButton onClick={onMove}>Pick another time</MainButton>
+        <button type="button" className={styles.askCancel} onClick={() => setStep('confirm')}>
+          {!early ? 'Ask to cancel this session'
+            : cancelling.back && Number(session.amount ?? session.price) > 0 ? 'Cancel and get a refund' : 'Cancel this session'}
+        </button>
+      </div>
+    );
+  }
   return (
     <div className={styles.stack} data-change-step="cancel">
-      <p className={styles.note}>To move it to another time instead, use Change date &amp; time.</p>
       <p className={styles.box}>
         <strong>Cancelling</strong>
         <span>{cancelling.rule}</span>
         <span>Less than {CANCEL_WINDOW_HOURS} hours before: not refunded. You can send a request to our team or talk to us on WhatsApp.</span>
       </p>
       {err ? <p className={styles.error} role="alert">{err}</p> : null}
-      {step === 'view' ? (
-        <Button kind="danger" size="lg" fullWidth onPress={() => setStep('confirm')}>
-          {early ? 'Cancel this session' : 'Ask to cancel this session'}
+      <p className={styles.note}>{early
+        ? cancelling.question
+        : `Your session is in less than ${CANCEL_WINDOW_HOURS} hours. Send a cancellation request to our team?`}</p>
+      <div className={styles.pair}>
+        <Button kind="secondary" size="lg" fullWidth isDisabled={step === 'busy'} onPress={() => { setErr(''); setStep('ask'); }}>Back</Button>
+        <Button kind="danger" size="lg" fullWidth loading={step === 'busy'} onPress={cancel}>
+          {early ? 'Yes, cancel' : 'Yes, send request'}
         </Button>
-      ) : (
-        <>
-          <p className={styles.note}>{early
-            ? `Cancel this session? ${cancelling.question}`
-            : `Your session is in less than ${CANCEL_WINDOW_HOURS} hours. Send a cancellation request to our team?`}</p>
-          <div className={styles.pair}>
-            <Button kind="secondary" size="lg" fullWidth isDisabled={step === 'busy'} onPress={() => setStep('view')}>Back</Button>
-            <Button kind="danger" size="lg" fullWidth loading={step === 'busy'} onPress={cancel}>
-              {early ? 'Yes, cancel' : 'Yes, send request'}
-            </Button>
-          </div>
-        </>
-      )}
+      </div>
+    </div>
+  );
+}
+
+/* ── move your session: once more before it is sent ──────────────────────── */
+
+/** From, to, and what it costs: koott-b charges nothing for a move. */
+export function MoveCheck({ session, slot, timeZone, busy, error, onConfirm }) {
+  // Both in India's time, said so to a client whose own clock reads another.
+  const when = (at) => sessionWhen(at, { relative: false, clientTimeZone: timeZone });
+  return (
+    <div className={styles.check} data-change-step="check">
+      <dl className={styles.checkBox}>
+        <div><dt>From</dt><dd className={styles.checkOld}><s>{when(startOf(session))}</s></dd></div>
+        <div><dt>To</dt><dd>{when(new Date(slot.startsAt))}</dd></div>
+        <div className={styles.checkPay}><dt>To pay</dt><dd>{inr(0)}</dd></div>
+      </dl>
+      {error ? <p className={styles.error} role="alert">{error}</p> : null}
+      <MainButton onClick={onConfirm} disabled={busy} aria-busy={busy}>Move session</MainButton>
     </div>
   );
 }

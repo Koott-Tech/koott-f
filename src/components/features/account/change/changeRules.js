@@ -21,7 +21,7 @@
 
 import { CANCEL_WINDOW_HOURS } from '@/lib/policy';
 import { sessionLength } from '@/lib/sessionLengths';
-import { dateLabel, timeLabel } from '@/lib/sessionSlots';
+import { firstNameOf } from '../sessionData';
 import { nameOf, startOf } from '../shared';
 
 const IST = 'Asia/Kolkata';
@@ -206,5 +206,5 @@ export const requestLabel = (s) => (s?.change_request ? REQUEST_LABEL[s.change_r
 /** The cancel row: "View cancellation request" once one exists. */
 export const cancelLabel = (s) => (s?.cancel_request || s?.change_request?.kind === 'cancel' ? 'View cancellation request' : 'Cancel this session');
 
-/** "Moved to Fri 11 Dec, 7:30 PM", in the zone the times were shown in (Flow 2; H29 keeps "PM"). */
-export const movedToast = (slot, tz) => `Moved to ${dateLabel(slot.startsAt, tz, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')}, ${timeLabel(slot.startsAt, tz)}`;
+/** "Moved. Irene knows too" (Figma 10946:10974): koott-b tells the therapist of every move. */
+export const movedToast = (session) => `Moved. ${firstNameOf(session?.psychologist) || 'Your therapist'} knows too`;
