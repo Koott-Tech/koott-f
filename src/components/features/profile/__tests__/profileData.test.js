@@ -1,5 +1,5 @@
 import {
-  bookUrl, clock, concernLines, councilOf, durationOf, faqs, firstNameOf, helpSegments, kindSegments, meetModes, qualifications, segmentOf, startsFrom,
+  clock, concernLines, councilOf, durationOf, faqs, firstNameOf, helpSegments, kindSegments, meetModes, metaLine, qualifications, segmentOf, startsFrom,
 } from '../profileData';
 import { CANCELLATION_RULE } from '@/lib/policy';
 
@@ -84,22 +84,18 @@ describe('faqs', () => {
 describe('the rest', () => {
   it('meetModes: Figma order, In person with the city', () => {
     expect(meetModes({ session_modes: ['in_person', 'online', 'chat'], city: 'Kochi' }).map((m) => m.label))
-      .toEqual(['Video call', 'Chat', 'In person · Kochi']);
+      .toEqual(['Video call', 'Chat', 'In person, Kochi']);
     expect(meetModes({ session_modes: ['in_person'] }).map((m) => m.label)).toEqual(['In person']);
   });
-  it('qualifications, durations, clock and booking links', () => {
+  it('qualifications, durations, clock and the second line of an article', () => {
     expect(qualifications({ pg_college: 'MSc, Kerala', phd_college: ' ' })).toEqual([{ title: 'Post-graduation', sub: 'MSc, Kerala' }]);
     expect(durationOf({ meta: '2 min · Video' })).toBe('2 min');
     expect(durationOf({ meta: 'Video' })).toBe('');
     expect(durationOf({ duration: '1:12' })).toBe('1:12');
     expect(clock(42.3)).toBe('0:42');
     expect(clock(0)).toBe('');
-    expect(bookUrl('/book/x', { kind: 'couple', slot: { date: '2026-12-08', time: '15:00' } })).toBe('/book/x?type=couple&date=2026-12-08&time=15%3A00');
-    expect(bookUrl('/book/x', { kind: 'individual' })).toBe('/book/x');
-    // The Book bar (P3): the date step, with the type always named.
-    expect(bookUrl('/book/x', { kind: 'individual', step: 'date' })).toBe('/book/x?type=individual&step=date');
-    expect(bookUrl('/book/x', { kind: 'psychiatry_30', step: 'date' })).toBe('/book/x?type=psychiatry_30&step=date');
-    expect(bookUrl('/book/x', { step: 'date' })).toBe('/book/x?type=individual&step=date');
+    expect(metaLine('6 min read · Dec 2026')).toBe('6 min read, Dec 2026');
+    expect(metaLine(null)).toBe('');
   });
 });
 

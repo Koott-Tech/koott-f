@@ -4,7 +4,8 @@
  * The profile's audio intro (story 3.2, requirement 7; Figma 7858:80652 "Meet
  * wrap"): a white pill with the glass play button (D11.3: the listing card's icon
  * swap and turned-over gradient while it plays), 45 waveform bars that fill as
- * the clip plays, and its length read from the file; under it the "Hear {first}"
+ * the clip plays, and its length read from the file (while it plays, how far in it
+ * is; 31 Dec, Figma 10905:8629); under it the "Hear {first}"
  * tab. It plays through the shared useIntroAudio, so starting it stops any other
  * intro on the page (and the other way round).
  */
@@ -18,6 +19,7 @@ import styles from './TherapistProfile.module.css';
 export function IntroPlayer({ src, first }) {
   const [playing, setPlaying] = useState(false);
   const [seconds, setSeconds] = useState(0);
+  const [at, setAt] = useState(0); // whole seconds in, while it plays
   const bars = useRef(null);
   const { play, pause, getProgress } = useIntroAudio(src, () => setPlaying(false), { onDuration: setSeconds });
 
@@ -31,10 +33,15 @@ export function IntroPlayer({ src, first }) {
     };
     if (!playing) { paint(0); return undefined; }
     let raf = 0;
-    const frame = () => { paint(getProgress()); raf = requestAnimationFrame(frame); };
+    const frame = () => {
+      const p = getProgress();
+      paint(p);
+      setAt(Math.floor(p * seconds)); // the same second again renders nothing
+      raf = requestAnimationFrame(frame);
+    };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [playing, getProgress]);
+  }, [playing, getProgress, seconds]);
 
   const toggle = () => {
     if (playing) { pause(); setPlaying(false); return; }
@@ -59,10 +66,10 @@ export function IntroPlayer({ src, first }) {
             <i key={i} data-on={i === 0 ? 'true' : 'false'} style={{ height: h }} />
           ))}
         </div>
-        <span className={styles.meetTime}>{clock(seconds)}</span>
+        <span className={styles.meetTime}>{playing && seconds ? clock(at) || '0:00' : clock(seconds)}</span>
       </div>
       <span className={styles.hear}>
-        <img className={styles.hearTab} src="/design/profile3/hear-tab.svg" alt="" style={{ width: 269.355, height: 28 }} />
+        <img className={styles.hearTab} src="/design/profile4/hear-tab.svg" alt="" style={{ width: 269.355, height: 28 }} />
         <span className={styles.hearLabel}>Hear {first}</span>
       </span>
     </div>

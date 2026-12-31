@@ -16,7 +16,7 @@ const RECORD = {
   id: 't1', name: 'Meera Nair', first_name: 'Meera', last_name: 'Nair',
   designation: 'Psychologist', price: 1500, session_modes: ['online'], languages: ['English'],
 };
-const DETAILS = { ...RECORD, description: 'Calm, practical sessions from the details record.', approaches: [{ title: 'CBT' }] };
+const DETAILS = { ...RECORD, description: 'Calm, practical sessions from the details record.', pg_college: 'MSc Psychology – Kerala University' };
 
 beforeAll(() => {
   window.scrollTo = jest.fn();
@@ -30,7 +30,7 @@ beforeEach(() => {
 it('draws the server-read details at once and does not fetch them again', async () => {
   render(<TherapistProfile therapist={RECORD} bookHref="/book/meera-nair" initialDetails={DETAILS} initialDemoIndex={1} />);
   expect(screen.getByText('Calm, practical sessions from the details record.')).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'Approaches I use' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Training' })).toBeInTheDocument();
   await waitFor(() => expect(global.fetch).toHaveBeenCalled());
   const urls = global.fetch.mock.calls.map(([u]) => String(u));
   expect(urls.some((u) => /\/details/.test(u))).toBe(false);
@@ -47,7 +47,7 @@ it('keeps the Book bar still, with the card\'s next time, when it opens under th
   act(() => startOpening({ href: '/service-page/meera-nair', preview: { id: 't1', nextAt }, content: null }));
   const { container } = render(<TherapistProfile therapist={RECORD} bookHref="/book/meera-nair" initialDetails={DETAILS} />);
   expect(container.querySelector('#availability > div')).toHaveAttribute('data-settled');
-  expect(screen.getByText('Next available in')).toBeInTheDocument();
+  expect(screen.getByText('Next free')).toBeInTheDocument();
   await act(async () => { endOpening(); });
 });
 
@@ -59,8 +59,8 @@ it('shows the server-read prices in the first paint', async () => {
 });
 
 it('draws what the card knew, and placeholders only for the rest', () => {
-  const preview = { id: 't1', name: 'Meera Nair', first: 'Meera', role: 'Psychologist', years: 9, price: 1500, languages: ['English'], reg: null, bookable: true, nextAt: null };
+  const preview = { id: 't1', name: 'Meera Nair', first: 'Meera', role: 'Psychologist', years: 9, price: 1500, languages: ['English'], bookable: true, nextAt: null };
   const { container } = render(<ProfileSkeleton preview={preview} />);
-  ['Meera Nair', 'Psychologist', '9+ yrs', '₹1,500', 'English', 'Hear Meera', 'Book a session'].forEach((t) => expect(screen.getByText(t)).toBeInTheDocument());
-  expect(container.querySelector('p .km-skeleton')).toBeInTheDocument(); // the registration is not known yet
+  ['Meera Nair', 'Psychologist', '9+ yrs', '₹1,500', 'English', 'Hear Meera', 'Book now'].forEach((t) => expect(screen.getByText(t)).toBeInTheDocument());
+  expect(container.querySelector('section .km-skeleton')).toBeInTheDocument(); // the first block is not known yet
 });

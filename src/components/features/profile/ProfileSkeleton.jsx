@@ -5,14 +5,14 @@
  * (ProfileOpening) until the page is there.
  *
  * Built from the profile's own module (TherapistProfile.module.css), so every
- * part sits where the real one will: the top bar with back and share, the
- * watermark, the 150 px photo on its turning ring, name and role, the REG. NO
- * band, the three tabs, the voice intro, the stats and languages, the first
- * block, and the Book bar (a card beside the page from 1024). When the profile
- * arrives, the skeleton dissolves into it with nothing moving.
+ * part sits where the real one will: the top bar with back and share, the 150 px
+ * photo on its ring, name and role, the three tabs, the voice intro, the stats and
+ * languages, the first block, and the Book bar (a card beside the page from 1024).
+ * When the profile arrives, the skeleton dissolves into it with nothing moving.
+ * Its blocks are Figma's loading frame (31 Dec, 10905:9791).
  *
  * `preview`: what the card already knew ({ name, role, photo, thumb, years, price,
- * languages, reg, bookable, nextAt }). It is drawn as the profile draws it, so only
+ * languages, bookable, nextAt }). It is drawn as the profile draws it, so only
  * what is really unknown is a placeholder. Those pulse on the shared .km-skeleton
  * (still under reduced motion). Back works while it waits; nothing else is
  * interactive, and the sheet answers it (data-opening-back).
@@ -21,7 +21,7 @@
 import { Fragment } from 'react';
 import clsx from 'clsx';
 import Image from 'next/image';
-import { availabilityText } from '@/components/composites/AvailabilityLine';
+import { whenLabel } from '@/lib/nextAvailable';
 import { RevealImg } from '@/components/primitives/RevealImg';
 import { DEMO_MEDIA_ON } from '@/data/demoProfileMedia';
 import { NOT_TAKING } from '@/lib/notBookable';
@@ -30,12 +30,12 @@ import styles from './TherapistProfile.module.css';
 
 const Bone = ({ w = '100%', h = 14, r = 8, style, className }) => (
   <span className={clsx('km-skeleton', className)} aria-hidden="true"
-    style={{ display: 'block', width: w, height: h, borderRadius: r, flex: 'none', ...style }} />
+    style={{ display: 'block', width: w, height: h, borderRadius: r, flex: 'none', background: 'var(--k-ref-profile-switch)', ...style }} />
 );
 
-const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.67, strokeLinecap: 'round', strokeLinejoin: 'round' };
-const BACK = <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 15 7.5 10l5-5" {...S} /></svg>;
-const SHARE = <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17.5 10v3.5c0 1.4 0 2.1-.27 2.64a2.5 2.5 0 0 1-1.1 1.09c-.53.27-1.23.27-2.63.27h-7c-1.4 0-2.1 0-2.64-.27a2.5 2.5 0 0 1-1.09-1.1C2.5 15.6 2.5 14.9 2.5 13.5V10M13.33 5.83 10 2.5m0 0L6.67 5.83M10 2.5v10" {...S} /></svg>;
+const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' };
+const BACK = <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M11.25 13.5 6.75 9l4.5-4.5" {...S} /></svg>;
+const SHARE = <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M15.75 9v3.15c0 1.26 0 1.89-.245 2.371a2.25 2.25 0 0 1-.984.984c-.48.245-1.11.245-2.371.245h-6.3c-1.26 0-1.89 0-2.371-.245a2.25 2.25 0 0 1-.984-.984C2.25 14.041 2.25 13.41 2.25 12.15V9M6 5.25l3-3 3 3M9 2.25v9" {...S} /></svg>;
 
 /** One of the profile's own pictures, as is, so the file is the one the profile draws. */
 const Pic = ({ width, height, ...rest }) => (
@@ -47,41 +47,34 @@ const TABS = ['Overview', 'About', ...(DEMO_MEDIA_ON ? ['Media'] : [])];
 
 /** The Book bar's words, as TherapistProfile writes them. */
 function BookBar({ preview }) {
-  if (!preview) {
-    return (
-      <>
-        <div className={styles.next} style={{ gap: 6, padding: '3px 0 4px' }}>
-          <Bone w={104} h={14} /><Bone w={136} h={18} />
-        </div>
-        <Bone w={152} h={40} r={9999} />
-      </>
-    );
-  }
-  if (!preview.bookable) return <div className={styles.next}><span className={styles.nextSlot}>{NOT_TAKING}</span></div>;
-  const avail = availabilityText({ nextAt: preview.nextAt });
+  if (preview && !preview.bookable) return <div className={styles.next}><span className={styles.nextSlot}>{NOT_TAKING}</span></div>;
   return (
     <>
       <div className={styles.next}>
-        <span className={styles.nextCap}>{avail.label}</span>
-        {preview.nextAt
-          ? (
-            <span className={styles.nextSlot}>
-              {avail.value}
-              {avail.bolt && <Pic src="/design/profile3/flash.svg" width={14} height={14} />}
-            </span>
-          )
-          : <span className={styles.nextSlot} style={{ height: 24 }}><Bone w={112} h={16} /></span>}
+        <span className={styles.nextCap}>Next free</span>
+        <span className={styles.nextSlot}>
+          {preview?.nextAt ? whenLabel(preview.nextAt) : <Bone w={117} h={16} r={6} style={{ margin: '4px 0 3px' }} />}
+        </span>
       </div>
-      <span className={styles.book} style={{ display: 'flex', alignItems: 'center' }}>
-        <span className={styles.bookLabel}>Book a session</span>
-      </span>
+      {preview ? <span className={styles.book}>Book now</span> : <Bone w={140} h={52} r={26} />}
     </>
   );
 }
 
+/** With nothing known yet: Figma's grey blocks (10905:9791), tabs to the first list. */
+const Blocks = () => (
+  <div className={styles.sheet} aria-hidden="true" style={{ padding: '0 var(--pad)' }}>
+    <Bone h={46} r={14} />
+    <Bone h={60} r={22} style={{ marginTop: 22 }} />
+    <Bone h={46} r={14} style={{ marginTop: 20 }} />
+    <Bone w={180} h={20} r={7} style={{ marginTop: 40 }} />
+    <Bone h={190} r={24} style={{ marginTop: 14 }} />
+    <div className={styles.spacer} />
+  </div>
+);
+
 /** The pictures the sheet draws, which the card fetches ahead so none pops in as it slides. */
-export const SHEET_PICTURES = ['old-logo-watermark.webp', 'play-audio.svg', 'hear-tab.svg', 'translate.svg', 'reg-verified.svg', 'flash.svg']
-  .map((f) => `/design/profile3/${f}`);
+export const SHEET_PICTURES = ['/design/profile3/play-audio.svg', '/design/profile4/hear-tab.svg', '/design/profile3/translate.svg'];
 
 export default function ProfileSkeleton({ preview = null }) {
   const p = preview;
@@ -99,39 +92,31 @@ export default function ProfileSkeleton({ preview = null }) {
 
         <header className={styles.hero} aria-hidden="true">
           <div className={styles.portrait}>
-            <span className={styles.watermark}>
-              {/* The same file the profile draws, as is (unoptimized), so it is already loaded. */}
-              <Image src="/design/profile3/old-logo-watermark.webp" alt="" width={402} height={358} unoptimized loading="eager" />
-            </span>
-            <span className={styles.avatar}>
-              <span className={styles.ring}>
-                <span className={clsx(styles.ringTurn, 'km-loop-ring')} />
+            {p ? (
+              <span className={styles.avatar}>
+                <span className={styles.ring}>
+                  <span className={clsx(styles.ringTurn, 'km-loop-ring')} />
+                </span>
+                {/* The card's own picture is already here; the profile's, framed the same, fades in over it. */}
+                <span className={styles.photo}>
+                  {p.thumb && p.thumb !== p.photo && <RevealImg src={p.thumb} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />}
+                  {p.photo && <RevealImg src={p.photo} style={{ position: 'relative', width: '100%', height: '100%' }} />}
+                  {!p.photo && <span className={styles.initials}>{initials(p.name)}</span>}
+                </span>
               </span>
-              {/* The card's own picture is already here; the profile's, framed the same, fades in over it. */}
-              <span className={clsx(styles.photo, !p && 'km-pulse')}>
-                {p?.thumb && p.thumb !== p.photo && <RevealImg src={p.thumb} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />}
-                {p?.photo && <RevealImg src={p.photo} style={{ position: 'relative', width: '100%', height: '100%' }} />}
-                {p && !p.photo && <span className={styles.initials}>{initials(p.name)}</span>}
-              </span>
-            </span>
+            ) : <Bone w={124} h={124} r={9999} style={{ margin: '18px 0 8px' }} />}
           </div>
           <div className={styles.intro}>
             {p?.name
               ? <span className={styles.name}>{p.name}</span>
-              : <span className={styles.name} style={{ display: 'flex', alignItems: 'center', height: 26 }}><Bone w={196} h={20} /></span>}
-            {!p && <span className={styles.role} style={{ display: 'flex', alignItems: 'center', height: 20 }}><Bone w={168} h={13} /></span>}
+              : <span className={styles.name} style={{ display: 'flex', alignItems: 'center', height: 28 }}><Bone w={160} h={22} /></span>}
+            {!p && <span className={styles.role} style={{ display: 'flex', alignItems: 'center', height: 21 }}><Bone w={180} h={16} r={6} /></span>}
             {p?.role && <span className={styles.role}>{p.role}</span>}
           </div>
-          {p?.reg == null && <p className={styles.reg}><Bone w={132} h={12} r={6} style={{ margin: '2px 0' }} /></p>}
-          {p?.reg && (
-            <p className={styles.reg}>
-              <Pic src="/design/profile3/reg-verified.svg" width={16} height={16} />
-              <span>Reg. No: {p.reg}</span>
-            </p>
-          )}
         </header>
 
-        <div className={styles.sheet} aria-hidden="true">
+        {!p && <Blocks />}
+        {p && <div className={styles.sheet} aria-hidden="true">
           <div className={styles.tabs}>
             {TABS.map((label, i) => (
               <span className={clsx(styles.tab, i === 0 && styles.isOn)} key={label}><span>{label}</span></span>
@@ -151,19 +136,10 @@ export default function ProfileSkeleton({ preview = null }) {
                   <span className={styles.meetTime}><Bone w={24} h={10} /></span>
                 </div>
                 <span className={styles.hear}>
-                  <Pic className={styles.hearTab} src="/design/profile3/hear-tab.svg" width={269.355} height={28} />
+                  <Pic className={styles.hearTab} src="/design/profile4/hear-tab.svg" width={269.355} height={28} />
                   {p?.name && <span className={styles.hearLabel}>Hear {p.first}</span>}
                 </span>
               </div>
-              {!p && (
-                <div className={styles.stats}>
-                  {[0, 1].map((i) => (
-                    <div className={styles.stat} key={i} style={{ gap: 6, padding: '4px 0 2px' }}>
-                      <Bone w={84} h={26} /><Bone w={64} h={12} />
-                    </div>
-                  ))}
-                </div>
-              )}
               {stats.length > 0 && (
                 <div className={styles.stats}>
                   {stats.map(([value, label], i) => (
@@ -172,11 +148,6 @@ export default function ProfileSkeleton({ preview = null }) {
                       <div className={styles.stat}><b>{value}</b><span>{label}</span></div>
                     </Fragment>
                   ))}
-                </div>
-              )}
-              {!p && (
-                <div className={styles.langs}>
-                  {[92, 104, 80].map((w) => <Bone key={w} w={w} h={38} r={9999} />)}
                 </div>
               )}
               {p?.languages?.length > 0 && (
@@ -190,13 +161,11 @@ export default function ProfileSkeleton({ preview = null }) {
             </div>
           </div>
           <section className={styles.block}>
-            <div className={styles.secHead}><Bone w={220} h={18} /></div>
-            <div className={styles.concernCard} style={{ paddingTop: 20, paddingBottom: 20, display: 'flex', flexDirection: 'column', gap: 34 }}>
-              {['88%', '72%', '80%'].map((w) => <Bone key={w} w={w} h={14} />)}
-            </div>
+            <div className={styles.h2}><Bone w={180} h={20} r={7} style={{ margin: '2px 0' }} /></div>
+            <Bone w="auto" h={190} r={24} style={{ margin: '0 var(--pad)' }} />
           </section>
           <div className={styles.spacer} />
-        </div>
+        </div>}
 
         <div className={styles.bookbar} data-k-kb-bar="" aria-hidden="true">
           <div className={styles.bookbarIn}><BookBar preview={p} /></div>

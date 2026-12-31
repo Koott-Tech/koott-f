@@ -42,27 +42,27 @@ export const concernLabel = (s) => {
 
 /* ── how you can meet ── */
 
-/** The four ways to meet, in Figma's order (Audio, Video, Chat, In person). */
+/** The four ways to meet, in Figma's order (31 Dec: Video, Audio, Chat, In person). */
 export const MODES = [
-  { key: 'audio', label: 'Audio call', icon: '/design/profile3/mode-phone.svg' },
-  { key: 'video', label: 'Video call', icon: '/design/profile3/mode-video.svg' },
-  { key: 'chat', label: 'Chat', icon: '/design/profile3/mode-chat.svg' },
-  { key: 'in_person', label: 'In person', icon: '/design/profile3/mode-pin.svg' },
+  { key: 'video', label: 'Video call', icon: '/design/profile4/mode-video.svg' },
+  { key: 'audio', label: 'Audio call', icon: '/design/profile4/mode-phone.svg' },
+  { key: 'chat', label: 'Chat', icon: '/design/profile4/mode-chat.svg' },
+  { key: 'in_person', label: 'In person', icon: '/design/profile4/mode-pin.svg' },
 ];
 const MODE_KEY = { online: 'video', video: 'video', audio: 'audio', phone: 'audio', chat: 'chat', in_person: 'in_person', offline: 'in_person', 'in-person': 'in_person' };
 
 /**
  * The record's session_modes as Figma's chips. "In person" carries the city when
- * the record names one ("In person · Kochi").
+ * the record names one ("In person, Kochi").
  */
 export function meetModes(d) {
   const keys = new Set(asList(d?.session_modes).map((m) => MODE_KEY[String(m).toLowerCase()]).filter(Boolean));
   const city = String(d?.city || d?.location || '').trim();
   return MODES.filter((m) => keys.has(m.key))
-    .map((m) => (m.key === 'in_person' && city ? { ...m, label: `${m.label} · ${city}` } : m));
+    .map((m) => (m.key === 'in_person' && city ? { ...m, label: `${m.label}, ${city}` } : m));
 }
 
-/* ── "Can help you with": Individual / Couple / Sexual / Child ── */
+/* ── "Areas of work": Individual / Couple / Sexual / Child ── */
 
 /**
  * Which segment a condition value falls in. koott-b has no session type per
@@ -128,7 +128,7 @@ export function concernsOf(d) {
   return own.length ? own : asList(d?.area_of_expertise);
 }
 
-/* ── "Concerns I can help you with" ── */
+/* ── "What I can help with" ── */
 
 /**
  * The therapist's own short lines (koott-b `concern_lines`, story 3.13), led by
@@ -188,8 +188,8 @@ export function qualifications(d) {
 }
 
 /**
- * The council a registration number belongs to, for the Qualifications row
- * (Figma: "Kerala Medical Council" / "Reg. no KMC90539 · verified"): RCI numbers
+ * The council a registration number belongs to, for the Training row
+ * (Figma: "Rehabilitation Council of India" / "Reg. no A22132, verified"): RCI numbers
  * are A + digits (or carry "RCI"), TCMC and KMC are the Kerala medical councils.
  */
 export function councilOf(reg) {
@@ -228,24 +228,8 @@ export function clock(seconds) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-/* ── booking links ── */
-
-/**
- * /book/<slug>?type=&date=&time=&plan=&step= — the params BookingFlow reads on
- * arrival. `step: 'date'` opens booking on the date step (the Book bar, P3); that
- * step needs the session type, so it is always named then, Individual included.
- */
-export function bookUrl(base, { kind, slot, plan, step } = {}) {
-  const q = new URLSearchParams();
-  const toDate = step === 'date';
-  if (kind && (kind !== 'individual' || toDate)) q.set('type', kind);
-  else if (toDate) q.set('type', 'individual');
-  if (slot?.date && slot?.time) { q.set('date', slot.date); q.set('time', slot.time); }
-  if (plan?.id != null) q.set('plan', String(plan.id));
-  if (toDate) q.set('step', 'date');
-  const qs = q.toString();
-  return qs ? `${base}?${qs}` : base;
-}
+/** An article's second line as Figma writes it: "6 min read, Dec 2026". */
+export const metaLine = (meta) => String(meta || '').replace(/\s*·\s*/g, ', ').trim();
 
 /* ── the intro waveform (Figma 7858:80652, 45 bars) ── */
 
@@ -255,7 +239,8 @@ export const WAVE = [
   4.797, 4.797, 4.797, 4.797, 4.797, 12.797, 16, 12.797, 9.594, 6.398, 6.398, 9.594, 9.594, 9.594, 8,
 ];
 
-/* ── "What clients say" (D11.9; Figma 10707:25690, card 10707:25698) ── */
+/* ── "What clients say": not drawn since the 31 Dec profile, whose full page has no reviews; the
+   rules stay for when the designer places them (D11.9; Figma 10707:25690, card 10707:25698). ── */
 
 /**
  * The details answer's `reviews` (koott-b: real ones from completed sessions first,

@@ -51,25 +51,25 @@ describe('TherapistProfile and bookable', () => {
   it('offers booking when `bookable` is missing', async () => {
     global.fetch = fakeFetch();
     const { container } = render(<TherapistProfile therapist={RECORD} bookHref="/book/neeraja-s-mahesh" />);
-    expect(screen.getByRole('button', { name: 'Book a session' })).toBeInTheDocument();
-    // The Book bar carries the next free time (the order's, two hours away), as the card's line writes it.
+    expect(screen.getByRole('button', { name: 'Book now' })).toBeInTheDocument();
+    // The Book bar carries the next free time (the order's, two hours away), as whenLabel writes it.
     const next = container.querySelector('[data-next-free]');
-    await waitFor(() => expect(next).toHaveTextContent(/^Next availableToday, 12 PM$/));
+    await waitFor(() => expect(next).toHaveTextContent(/^Next freeToday, 12:00 PM$/));
     // No Availability tab or section any more (P3).
     expect(screen.queryByRole('button', { name: 'Availability' })).toBeNull();
     expect(container.querySelector('[data-sec="availability"]')).toBeNull();
     expect(screen.queryByText('Not taking new bookings')).toBeNull();
   });
 
-  it('opens booking on the date step from Book and from the time', async () => {
+  it('opens booking on its first step from Book now and from the time', async () => {
     global.fetch = fakeFetch();
     push.mockClear();
     const { container } = render(<TherapistProfile therapist={RECORD} bookHref="/book/neeraja-s-mahesh" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Book a session' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Book now' }));
     fireEvent.click(container.querySelector('[data-next-free]'));
     expect(push.mock.calls.map(([h]) => h)).toEqual([
-      '/book/neeraja-s-mahesh?type=individual&step=date',
-      '/book/neeraja-s-mahesh?type=individual&step=date',
+      '/book/neeraja-s-mahesh',
+      '/book/neeraja-s-mahesh',
     ]);
   });
 
@@ -79,7 +79,7 @@ describe('TherapistProfile and bookable', () => {
     await waitFor(() => expect(global.fetch).toHaveBeenCalled());
     await new Promise((r) => { setTimeout(r, 20); });
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Neeraja S Mahesh');
-    expect(screen.queryByRole('button', { name: 'Book a session' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Book now' })).toBeNull();
     expect(container.querySelector('a[href^="/book"]')).toBeNull();
     expect(screen.queryByText(/₹/)).toBeNull();
     expect(screen.getByText('Not taking new bookings')).toBeInTheDocument();

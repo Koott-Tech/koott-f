@@ -1,33 +1,29 @@
 'use client';
 
 /**
- * Therapist profile — the 12 Dec full page (story 3.2, P6), Figma 7858:80652
- * (drawn at 402), hero 10280:28236 (18 Dec), and the viewers from
- * 7981:20859 / 8012:21196. It was profile2/TherapistProfile2 with its injected
- * PROFILE2_CSS; it now reads TherapistProfile.module.css and the tokens.
+ * Therapist profile: the 31 Dec full page, Figma 10905:9821 (drawn at 402) and its states
+ * (10905:8348 to 10905:9791), with the viewer from 10945:12194 / 8012:21196.
  *
- *   hero          back and share, the old koott logo in glass behind the photo (Figma 10707:21606,
- *                 which is also the "koott" watermark), the 150 px photo on its story
- *                 ring (always turning, D11.3), name and role; the REG. NO band (not
- *                 drawn without a number)
- *   tabs          Overview / About / Media: a tap scrolls to the section, and
- *                 the tab follows the section being read (Availability went in
- *                 the 18 Dec update, P3; the Book bar carries the next time)
- *   Overview      audio intro, Experience and Starts from, Speaks, the concern
- *                 lines, Can help you with (the record's therapy_kinds of Individual /
- *                 Couple / Sexual / Child, its concerns as chips), Approaches I use,
- *                 Qualifications (the college fields and the registration), How you can meet
- *   About         About {first}, See how {first} works, What clients say (Figma
- *                 10707:25690: the tags and a swipe row of review cards; real reviews
- *                 first, then koott-b's demo ones; hidden with none, D11.9),
- *                 You might be wondering
- *   Media         Articles / Videos / Podcasts (hidden with none)
- *   book bar      the next free time as the card's AvailabilityLine writes it, and
- *                 Book a session; either opens booking on the date step (P3)
+ *   hero          plain white: back and share, the 150 px photo on its story ring (one
+ *                 slow turn in 8 s while a story is unseen, then grey), name and role
+ *   tabs          Overview / About / Media: a tap scrolls to the section, and the tab
+ *                 follows the section being read; they stay in reach under the top bar,
+ *                 which takes the photo and name once the name has scrolled away
+ *   Overview      the client's own pack ("2 sessions left with Irene"), or "Fully booked
+ *                 right now"; the voice intro, Experience and Starts from, Speaks; What I
+ *                 can help with (the concern lines), Areas of work (the record's
+ *                 therapy_kinds, its concerns as chips), How you can meet, Training (the
+ *                 college fields and the registration)
+ *   About         About {first}, See how {first} works, You might be wondering
+ *   Media         From {first}: Articles / Videos / Podcasts (hidden with none)
+ *   book bar      always in view: the next free time and "Book now", which opens booking
+ *                 on its first step; "Book session 2" with a pack; "Tell me when … is
+ *                 free" (WhatsApp to the care team) when fully booked
  *
  * A block is drawn only when there is something to put in it. Until therapists
  * publish their own, stories and media come from data/demoProfileMedia
- * (NEXT_PUBLIC_DEMO_MEDIA). Every time and day is Asia/Kolkata.
+ * (NEXT_PUBLIC_DEMO_MEDIA). Every time and day is Asia/Kolkata. The server HTML is the
+ * same for everyone: the pack is asked for in the signed-in client's browser only.
  */
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -45,16 +41,21 @@ import { therapistSlug } from '@/lib/therapistSlug';
 import { goBack } from '@/lib/clientJourney';
 import { scrollToY } from '@/lib/smoothScroll';
 import { IST, addDays, dayKey, fetchSlots, isPsychiatristRecord } from '@/lib/sessionSlots';
-import { availabilityText } from '@/components/composites/AvailabilityLine';
+import { whenLabel } from '@/lib/nextAvailable';
+import { whatsappUrl } from '@/lib/contact';
+import { useApi } from '@/lib/api/useApi';
+import { clientReads } from '@/lib/api/client';
+import { useOptionalAuth } from '@/contexts/AuthContext';
 import { DEMO_MEDIA_ON, demoMediaFor, orderedForDemo } from '@/data/demoProfileMedia';
 import { publicApi } from '@/lib/api/public';
 import { track } from '@/analytics';
 import ConcernSheet from './ConcernSheet';
 import IntroPlayer from './IntroPlayer';
 import {
-  agoText, asList, bookUrl, concernLabel, concernLines, councilOf, durationOf, faqs as faqsOf, firstNameOf, initials,
-  kindSegments, meetModes, nameOf, packagesOf, photoOf, profileReviews, qualifications, reviewTags, startsFrom,
+  asList, concernLabel, concernLines, councilOf, durationOf, faqs as faqsOf, firstNameOf, initials,
+  kindSegments, meetModes, metaLine, nameOf, packagesOf, photoOf, qualifications, startsFrom,
 } from './profileData';
+import { isFullyBooked, packWith, tellMeText } from './clientPack';
 import { markSeen, storyId, useStoriesSeen } from './storiesSeen';
 import { isStuckEntry, useStuck } from '@/lib/useStuck';
 import { applyPinned } from './pinBar';
@@ -78,58 +79,23 @@ function readClock() {
 const serverClock = () => null;
 const noSubscribe = () => () => {};
 
-const CONCERNS_SHOWN = 6;
+const CONCERNS_SHOWN = 5;
 const CHIPS_SHOWN = 5;
-const APPROACHES_SHOWN = 3;
+const DOTS_MOST = 8; // a longer pack says its count in words only
 const MEDIA_KINDS = [['article', 'Articles'], ['video', 'Videos'], ['podcast', 'Podcasts']];
 
-const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.67, strokeLinecap: 'round', strokeLinejoin: 'round' };
+const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' };
 const I = {
-  back: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 15 7.5 10l5-5" {...S} /></svg>,
-  share: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17.5 10v3.5c0 1.4 0 2.1-.27 2.64a2.5 2.5 0 0 1-1.1 1.09c-.53.27-1.23.27-2.63.27h-7c-1.4 0-2.1 0-2.64-.27a2.5 2.5 0 0 1-1.09-1.1C2.5 15.6 2.5 14.9 2.5 13.5V10M13.33 5.83 10 2.5m0 0L6.67 5.83M10 2.5v10" {...S} /></svg>,
-  chevDown: <svg viewBox="0 0 20 20" aria-hidden="true" className="km-turn"><path d="m5 7.5 5 5 5-5" {...S} /></svg>,
-  arrowRight: <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.33 8h9.34m0 0L8 3.33M12.67 8 8 12.67" {...S} strokeWidth={1.33} /></svg>,
+  back: <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M11.25 13.5 6.75 9l4.5-4.5" {...S} /></svg>,
+  share: <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M15.75 9v3.15c0 1.26 0 1.89-.245 2.371a2.25 2.25 0 0 1-.984.984c-.48.245-1.11.245-2.371.245h-6.3c-1.26 0-1.89 0-2.371-.245a2.25 2.25 0 0 1-.984-.984C2.25 14.041 2.25 13.41 2.25 12.15V9M6 5.25l3-3 3 3M9 2.25v9" {...S} /></svg>,
+  plus: <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3.75 9h10.5" {...S} /><path d="M9 3.75v10.5" {...S} /></svg>,
   play: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.3v11.4l9.2-5.7-9.2-5.7Z" fill="currentColor" /></svg>,
   pause: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.5h2.6v11H6.5zM10.9 4.5h2.6v11h-2.6z" fill="currentColor" /></svg>,
-  headphones: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3v5ZM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3v5Z" {...S} strokeWidth={2} /></svg>,
+  headphones: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3v5ZM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3v5Z" {...S} /></svg>,
 };
 
-/* The review avatar: Home's blurred photo (Figma 7843:9669), shifted a little per card so no two match. */
-const AVATAR_SHIFT = [[0, 0], [-4, 2], [3, -3], [-2, -4], [4, 3], [-3, 4]];
-
-/** One "What clients say" card (Figma Profile/Review card 10707:25698). `ago` is '' until hydrated. */
-function ReviewCard({ review, index, ago }) {
-  const [dx, dy] = AVATAR_SHIFT[index % AVATAR_SHIFT.length];
-  return (
-    <li className={styles.review}>
-      <span className={styles.reviewTop}>
-        <span className={styles.reviewStars} role="img" aria-label={`${review.rating} out of 5 stars`}>
-          {Array.from({ length: review.rating }, (_, i) => (
-            <img key={i} src="/design/profile3/review-star.svg" alt="" style={{ width: 14, height: 14 }} />
-          ))}
-        </span>
-        {ago && <span className={styles.reviewAgo}>{ago}</span>}
-      </span>
-      <p className={styles.reviewQuote}>{review.quote}</p>
-      <span className={styles.reviewBy}>
-        <span className={styles.reviewAvatar} aria-hidden="true">
-          <Image src="/design/home6/review-photo.webp" alt="" width={44} height={44} loading="lazy"
-            style={{ width: 44, height: 44, translate: `${dx}px ${dy}px` }} />
-        </span>
-        {review.name && <span className={styles.reviewName}>{review.name}</span>}
-        {review.meta && <span className={styles.reviewMeta}>{review.meta}</span>}
-      </span>
-    </li>
-  );
-}
-
-/** A section's heading row. */
-const Head = ({ children, end }) => (
-  <div className={styles.secHead}>
-    <h2 className={styles.h2}>{children}</h2>
-    {end}
-  </div>
-);
+/** A section's heading. */
+const Head = ({ children }) => <h2 className={styles.h2}>{children}</h2>;
 
 /* useLayoutEffect warns during the server render; it only has work in the browser. */
 const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -146,7 +112,7 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
   const t = useMemo(() => therapist || {}, [therapist]);
   const rootRef = useRef(null);
   const [details, setDetails] = useState(initialDetails || null);
-  const [next, setNext] = useState(() => { // { at }; opened from a card: the time the card showed
+  const [next, setNext] = useState(() => { // { at, read }; opened from a card: the time the card showed
     const at = openingPreview(therapist?.id)?.nextAt;
     return at ? { at } : null;
   });
@@ -163,7 +129,6 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
   const [segment, setSegment] = useState(null);
   const [concernOpen, setConcernOpen] = useState(null);
   const closeConcern = useCallback(() => setConcernOpen(null), []);
-  const [allApproaches, setAllApproaches] = useState(false);
   const [mediaKind, setMediaKind] = useState('article');
   const [shared, setShared] = useState(false);
   const [listening, setListening] = useState(null);
@@ -206,7 +171,7 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
       if (!live) return;
       if (!haveDetails) setDetails(det?.data?.psychologist || null);
       const row = (order?.data?.order || order?.order || []).find?.((x) => x.id === t.id || x.psychologist_id === t.id);
-      if (row) setNext({ at: row.nextAvailableAt || row.next_available_at || null });
+      if (row) setNext({ at: row.nextAvailableAt || row.next_available_at || null, read: true });
       if (!haveDemoIndex) {
         const ld = list?.data ?? list?.message ?? list;
         const rows = ld?.psychologists || (Array.isArray(ld) ? ld : []);
@@ -226,7 +191,7 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
   }, []);
 
   /* Free starts for today and the next two days, keyed by IST day: the Book bar's
-     next time when the order has none. */
+     next time when the order has none, and the second word on "fully booked". */
   useEffect(() => {
     if (!t?.id || !bookable || !days.length) return undefined;
     let live = true;
@@ -237,7 +202,7 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
         const now = Date.now();
         setSlotMap(Object.fromEntries(Object.entries(map).map(([k, list]) => [k, list.filter((s) => new Date(s.startsAt).getTime() > now)])));
       })
-      .catch(() => { if (live) setSlotMap({}); });
+      .catch(() => {}); // not read: slotMap stays null, which is never "fully booked"
     return () => { live = false; };
   }, [t?.id, kind, days, bookable]);
 
@@ -254,12 +219,7 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
   const modes = meetModes(d);
   const quals = qualifications(d);
   const faqList = faqsOf(d);
-  const reviews = useMemo(() => profileReviews(d), [d]);
-  const tags = reviewTags(reviews);
-  const now = clock ? Date.parse(clock.today) : NaN; // IST today; no relative dates in the server HTML
   const bio = String(d.description || '').trim();
-  const approaches = Array.isArray(d.approaches) ? d.approaches : [];
-  const shownApproaches = allApproaches ? approaches : approaches.slice(0, APPROACHES_SHOWN);
   const reg = String(d.registration_number || d.reg_no || '').trim();
   const council = councilOf(reg);
   const voice = d.voice_intro_url || VOICE_PLACEHOLDER;
@@ -283,21 +243,25 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
   const seen = useStoriesSeen(slug, storyIds);
   const hasStories = clips.length > 0;
 
-  /* The Book bar's next free time, written as the card's AvailabilityLine writes it
-     ("Next available in ⚡ 16 min", "Next available · Today, 8:25 PM"). */
+  /* What the Book bar offers. The client's own pack comes first (their next session, with
+     nothing to pay), then the next free time; with none for weeks, a word when there is one. */
+  const auth = useOptionalAuth();
+  const isClient = Boolean(auth && !auth.isLoading && auth.isAuthenticated?.() && auth.user?.role === 'client');
+  const ownRead = useApi(isClient && bookable ? clientReads.packages : null);
+  const pack = isClient && bookable ? packWith(ownRead.data?.data?.clientPackages, t.id) : null;
   const earliest = days.map((k) => slotMap?.[k] || []).flat()[0] || null;
   const href = bookHref || `/book/${therapistSlug(t)}`;
-  const dateHref = bookUrl(href, { kind, step: 'date' });
+  const goHref = pack ? `${href}?package=${encodeURIComponent(pack.id)}` : href;
   const nextAt = next?.at || earliest?.startsAt || null;
-  const avail = availabilityText({ nextAt, hydrated: Boolean(clock) });
-  const nextValue = nextAt ? avail.value : 'Pick a time';
+  const fullyBooked = bookable && isFullyBooked({ orderRead: Boolean(next?.read), nextAt, slotMap });
+  const nextValue = !nextAt ? 'Pick a time' : clock ? whenLabel(nextAt) : '\u00A0'; // a set time waits for the visitor's clock
 
   const tabs = [
     ['overview', 'Overview'],
     ['about', 'About'],
     hasMedia && ['media', 'Media'],
   ].filter(Boolean);
-  const hasAbout = bio || videos.length > 0 || reviews.length > 0 || faqList.length > 0;
+  const hasAbout = bio || videos.length > 0 || faqList.length > 0;
   const tabIndex = tabs.findIndex(([k]) => k === tab);
 
   /* ── sticky top: the name pill, and scroll-spy for the tabs ── */
@@ -369,13 +333,14 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
     }
   };
 
-  /* Booking opens on the date step (P3): the Book bar, its time, the story viewer's Book. */
-  const book = (to = dateHref) => openBooking(router, to);
+  /* Booking opens on its first step: the Book bar, its time, the story viewer's Book. */
+  const book = () => openBooking(router, goHref);
 
-  /* ── the photo on its ring: Figma's conic ring turns slowly for everyone (D11.3);
-     only the gradient layer turns, never the photo; still under reduced motion. ── */
+  /* ── the photo on its ring: Figma's conic ring turns slowly while a story is unseen; once
+     all are watched, or with none, it is grey and still. Only the gradient layer turns,
+     never the photo; still under reduced motion. ── */
   const portrait = (
-    <span className={styles.avatar} data-ring="turning">
+    <span className={styles.avatar} data-ring={hasStories && !seen ? 'turning' : 'still'}>
       <span className={styles.ring} aria-hidden="true">
         <span className={clsx(styles.ringTurn, 'km-loop-ring')} />
       </span>
@@ -396,7 +361,7 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
             <button type="button" className={styles.round} onClick={() => goBack(router, '/book-malayali-psychologists')} aria-label="Go back">{I.back}</button>
             <button type="button" className={styles.pill} onClick={() => scrollToY(0)} aria-hidden="true" tabIndex={-1}
               ref={(el) => { secs.current.pill = el; }}>
-              {photo ? <img src={photo} alt="" style={{ width: 26, height: 26 }} /> : <span className={styles.pillInitials}>{initials(name)}</span>}
+              {photo ? <img src={photo} alt="" style={{ width: 28, height: 28 }} /> : <span className={styles.pillInitials}>{initials(name)}</span>}
               <span>{name}</span>
             </button>
             <button type="button" className={styles.round} onClick={share} aria-label={shared ? 'Link copied' : 'Share this profile'}>{I.share}</button>
@@ -404,11 +369,6 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
 
           <header className={styles.hero}>
             <div className={styles.portrait}>
-              {/* Figma 10707:21606 as Figma renders it (letter shapes, 10% fill, 12% edge,
-                  glass and shadows): the old koott logo, its "o" behind the photo. */}
-              <span className={styles.watermark} aria-hidden="true">
-                <img src="/design/profile3/old-logo-watermark.webp" alt="" style={{ width: 402, height: 358 }} />
-              </span>
               {hasStories ? (
                 <button type="button" className={styles.avatarOpen} onClick={() => setViewer({ mode: 'story', start: 0 })}
                   aria-label={`Watch ${first}'s story`} data-stories={seen ? 'seen' : 'new'}>
@@ -420,12 +380,6 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
               <h1 className={styles.name} ref={nameRef}>{name}</h1>
               {d.designation && <span className={styles.role}>{d.designation}</span>}
             </div>
-            {reg && (
-              <p className={styles.reg} data-reg-band="">
-                <img src="/design/profile3/reg-verified.svg" alt="" style={{ width: 16, height: 16 }} />
-                <span>Reg. No: {reg}</span>
-              </p>
-            )}
           </header>
 
           <div className={styles.sheet}>
@@ -447,6 +401,28 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
               <div className={styles.introBlock}>
                 {/* Their own client, sent here to book again (story 2.4): koott-b's words, with the ways on. */}
                 {waysOn && !bookable && <div className={styles.waysOn}><NotBookableNote name={name} /></div>}
+                {pack && (
+                  <div className={clsx(styles.note, styles.pack, 'km-swap')} data-own-pack="">
+                    <span className={styles.noteText}>
+                      <span className={styles.noteTitle}>{pack.left} session{pack.left === 1 ? '' : 's'} left with {first}</span>
+                      {pack.useBy && <span className={styles.noteSub}>Use by {pack.useBy}</span>}
+                    </span>
+                    {pack.total <= DOTS_MOST && (
+                      <span className={styles.dots} aria-hidden="true">
+                        {Array.from({ length: pack.total }, (_, i) => <i key={i} data-used={i < pack.total - pack.left || undefined} />)}
+                      </span>
+                    )}
+                  </div>
+                )}
+                {fullyBooked && (
+                  <div className={clsx(styles.note, styles.full, 'km-swap')} data-fully-booked="">
+                    <Image src="/design/objects/full.webp" alt="" width={42} height={42} style={{ width: 42, height: 42 }} />
+                    <span className={styles.noteText}>
+                      <span className={styles.noteTitle}>Fully booked right now</span>
+                      <span className={styles.noteSub}>We’ll WhatsApp you when a time opens</span>
+                    </span>
+                  </div>
+                )}
                 <IntroPlayer src={voice} first={first} />
 
                 {(years > 0 || from > 0) && (
@@ -469,12 +445,12 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
             </div>
 
             {lines.length > 0 && (
-              <section className={clsx(styles.block, styles.concerns)} data-concern-lines="">
+              <section className={styles.block} data-concern-lines="">
                 <span className={styles.mascot} aria-hidden="true">
-                  <img src="/design/profile3/mascot.svg" alt="" style={{ width: 87, height: 87 }} />
+                  <img src="/design/profile3/mascot.svg" alt="" style={{ width: 79.7, height: 79.7 }} />
                 </span>
-                <Head>Concerns I can help you with</Head>
-                <div className={styles.concernCard}>
+                <Head>What I can help with</Head>
+                <div className={clsx(styles.concernCard, lines.length > CONCERNS_SHOWN && styles.hasMore)}>
                   <ul className={styles.concernList}>
                     {shownLines.map((c) => <li key={`${c.condition}-${c.line}`}>{c.line}</li>)}
                   </ul>
@@ -491,7 +467,7 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
 
             {segments.length > 0 && (
               <section className={styles.block}>
-                <Head>Can help you with</Head>
+                <Head>Areas of work</Head>
                 {segments.length > 1 && (
                   <div className={styles.segmented} role="group" aria-label="Kind of session">
                     <span className={styles.segThumb} aria-hidden="true"
@@ -509,7 +485,6 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
                   {chips.map((c) => (
                     <button key={c} type="button" className={styles.chip} aria-haspopup="dialog" onClick={() => setConcernOpen(c)}>
                       {concernLabel(c)}
-                      <img src="/design/profile3/chip-arrow.svg" alt="" style={{ width: 14, height: 14 }} />
                     </button>
                   ))}
                   {!allChips && segItems.length > CHIPS_SHOWN && (
@@ -521,30 +496,26 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
               </section>
             )}
 
-            {approaches.length > 0 && (
+            {modes.length > 0 && (
               <section className={styles.block}>
-                <Head>Approaches I use</Head>
-                <ul className={styles.approaches}>
-                  {shownApproaches.map((a) => (
-                    <li key={a.title}>
-                      <img src="/design/profile3/approach-star.svg" alt="" style={{ width: 20, height: 20 }} />
-                      <span>{a.title}</span>
+                <Head>How you can meet</Head>
+                <ul className={styles.modes}>
+                  {modes.map((m) => (
+                    <li className={styles.mode} key={m.key}>
+                      <img src={m.icon} alt="" style={{ width: 17, height: 17 }} />{m.label}
                     </li>
                   ))}
                 </ul>
-                {!allApproaches && approaches.length > APPROACHES_SHOWN && (
-                  <button type="button" className={styles.link} onClick={() => setAllApproaches(true)}>View more</button>
-                )}
               </section>
             )}
 
             {(quals.length > 0 || reg) && (
               <section className={styles.block} data-qualifications="">
-                <Head>Qualifications</Head>
+                <Head>Training</Head>
                 <ul className={styles.rows}>
                   {quals.map((q) => (
                     <li className={styles.row} key={`${q.title}-${q.sub}`}>
-                      <span className={styles.rowIcon}><img src="/design/profile3/qual-cap.svg" alt="" style={{ width: 20, height: 20 }} /></span>
+                      <span className={styles.rowIcon}><img src="/design/profile4/training-cap.svg" alt="" style={{ width: 19, height: 19 }} /></span>
                       <span className={styles.rowText}>
                         <span className={styles.rowTitle}>{q.title}</span>
                         <span className={styles.rowSub}>{q.sub}</span>
@@ -553,10 +524,10 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
                   ))}
                   {reg && (
                     <li className={styles.row}>
-                      <span className={styles.rowIcon}><img src="/design/profile3/qual-verified.svg" alt="" style={{ width: 20, height: 20 }} /></span>
+                      <span className={styles.rowIcon}><img src="/design/profile4/training-shield.svg" alt="" style={{ width: 19, height: 19 }} /></span>
                       <span className={styles.rowText}>
                         <span className={styles.rowTitle}>{council}</span>
-                        <span className={styles.rowSub}>Reg. no {reg} · verified</span>
+                        <span className={styles.rowSub}>Reg. no {reg}, verified</span>
                       </span>
                     </li>
                   )}
@@ -564,23 +535,10 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
               </section>
             )}
 
-            {modes.length > 0 && (
-              <section className={styles.block}>
-                <Head>How you can meet</Head>
-                <ul className={styles.modes}>
-                  {modes.map((m) => (
-                    <li className={styles.mode} key={m.key}>
-                      <img src={m.icon} alt="" style={{ width: 16, height: 16 }} />{m.label}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
             {/* ── About ── */}
             <div className={styles.aboutSec} data-sec="about" ref={(el) => { secs.current.about = el; }}>
               {bio && (
-                <section className={clsx(styles.block, styles.bioBlock)}>
+                <section className={styles.block}>
                   <Head>About {first}</Head>
                   <div className={styles.bio}>
                     <p className={bioOpen ? undefined : styles.clamped}>{bio}</p>
@@ -596,15 +554,14 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
                   <Head>See how {first} works</Head>
                   <div className={styles.rail}>
                     {videos.map((v, i) => {
-                      const time = durationOf(v);
+                      const thumb = ownPicture(v.thumb) || photo;
                       return (
                         <button type="button" className={styles.tile} key={`${v.title}-${i}`}
                           onClick={() => setViewer({ mode: 'video', start: intro.length + i })}>
                           <span className={styles.tileThumb}>
-                            <RevealImg src={ownPicture(v.thumb) || photo} alt="" style={{ width: '100%', height: '100%' }} />
-                            <span className={styles.badge}>
-                              <img src="/design/profile3/tile-play.svg" alt="" style={{ width: 10, height: 10 }} />
-                              {time && <span>{time}</span>}
+                            {thumb && <RevealImg src={thumb} alt="" style={{ width: '100%', height: '100%' }} />}
+                            <span className={styles.tilePlay}>
+                              <img src="/design/profile4/tile-play.svg" alt="" style={{ width: 16, height: 16 }} />
                             </span>
                           </span>
                           <span className={styles.tileTitle}>{v.title}</span>
@@ -615,37 +572,19 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
                 </section>
               )}
 
-              {reviews.length > 0 && (
-                <section className={styles.block} data-reviews="">
-                  <Head>What clients say</Head>
-                  {tags.length > 0 && (
-                    <ul className={styles.reviewTags} aria-label="What clients mention most">
-                      {tags.map((t) => (
-                        <li className={styles.reviewTag} key={t.label}>
-                          {t.label}<span className={styles.reviewTagCount}>{t.count}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <ul className={styles.reviewRail} aria-label="Reviews">
-                    {reviews.map((r, i) => <ReviewCard key={r.id} review={r} index={i} ago={agoText(r.at, now)} />)}
-                  </ul>
-                </section>
-              )}
-
               {faqList.length > 0 && (
-                <section className={styles.block}>
+                <section className={clsx(styles.block, styles.wondering)}>
                   <Head>You might be wondering</Head>
                   <div className={styles.faq}>
                     {faqList.map((f, i) => (
-                      <div className={clsx(styles.faqRow, openFaq === i && styles.isOpen)} key={f.q}>
+                      <div className={styles.faqRow} key={f.q}>
                         <h3 className={styles.faqH}>
                           <button type="button" className={styles.q} aria-expanded={openFaq === i}
                             onClick={() => setOpenFaq(openFaq === i ? -1 : i)}>
-                            <span>{f.q}</span>{I.chevDown}
+                            <span>{f.q}</span>{I.plus}
                           </button>
                         </h3>
-                        {/* D7b (MO2 gap 14): opens and closes on .km-collapse; the chevron turns on .km-turn. */}
+                        {/* D7b (MO2 gap 14): opens and closes on .km-collapse; the plus becomes a minus. */}
                         {f.a && (
                           <div className="km-collapse" data-open={openFaq === i} aria-hidden={openFaq !== i} inert={openFaq !== i}>
                             <div><p className={styles.a}>{f.a}</p></div>
@@ -661,15 +600,15 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
 
             {/* ── Media ── */}
             {hasMedia && (
-              <section className={clsx(styles.block, styles.media)} data-sec="media" ref={(el) => { secs.current.media = el; }}>
-                <Head>Media</Head>
+              <section className={styles.block} data-sec="media" ref={(el) => { secs.current.media = el; }}>
+                <Head>From {first}</Head>
                 <div className={styles.segmented} role="group" aria-label="Media">
                   <span className={styles.segThumb} aria-hidden="true"
                     style={{ '--k-i': Math.max(0, mediaKinds.findIndex(([k]) => k === shownKind)), '--k-n': mediaKinds.length }} />
                   {mediaKinds.map(([k, label]) => (
                     <button type="button" key={k} className={clsx(styles.seg, shownKind === k && styles.isOn)}
                       aria-pressed={shownKind === k} onClick={() => setMediaKind(k)}>
-                      {label} ({mediaCounts[k]})
+                      {label}
                     </button>
                   ))}
                 </div>
@@ -679,11 +618,10 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
                       const body = (
                         <>
                           <span className={styles.mText}>
-                            <span className={styles.mType}>Article</span>
                             <span className={styles.mTitle}>{m.title}</span>
-                            {m.meta && <span className={styles.mMeta}>{m.meta}</span>}
+                            {m.meta && <span className={styles.mMeta}>{metaLine(m.meta)}</span>}
                           </span>
-                          {m.thumb && <RevealImg className={styles.mThumb} src={ownPicture(m.thumb)} alt="" style={{ width: 64, height: 64 }} />}
+                          {m.thumb && <RevealImg className={styles.mThumb} src={ownPicture(m.thumb)} alt="" style={{ width: 76, height: 76 }} />}
                         </>
                       );
                       return m.url
@@ -728,24 +666,24 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
                #availability link lands here. ── */}
           <div className={styles.bookbar} id="availability" data-k-kb-bar="">
             <div className={styles.bookbarIn} ref={bookbarRef}>
-              {bookable ? (
+              {bookable && fullyBooked && (
+                <a className={clsx(styles.book, styles.isWide, 'km-press')} href={whatsappUrl(tellMeText(name))} target="_blank" rel="noopener noreferrer">
+                  Tell me when {first} is free
+                </a>
+              )}
+              {bookable && !fullyBooked && (
                 <>
-                  <button type="button" className={styles.next} onClick={() => book()} data-next-free="">
+                  <button type="button" className={styles.next} onClick={book} data-next-free="">
                     {/* D7b (MO2 gap 13): the time crosses over (.km-swap) when it changes, e.g. "Pick a time" → "Today, 8:25 PM". */}
-                    <span className={clsx(styles.nextCap, 'km-swap')} key={`cap:${avail.label}`}>{avail.label}</span>
-                    <span className={clsx(styles.nextSlot, 'km-swap')} key={`slot:${nextValue}`}>
-                      {nextValue}
-                      {avail.bolt && <img src="/design/profile3/flash.svg" alt="" style={{ width: 14, height: 14 }} />}
-                    </span>
+                    <span className={styles.nextCap}>Next free</span>
+                    <span className={clsx(styles.nextSlot, 'km-swap')} key={`slot:${nextValue}`}>{nextValue}</span>
                   </button>
-                  <button type="button" className={clsx(styles.book, 'km-press')} onClick={() => book()}>
-                    <span className={clsx(styles.sheen, 'km-loop-sheen')} aria-hidden="true" />
-                    <span className={styles.bookLabel}>Book a session</span>
+                  <button type="button" className={clsx(styles.book, 'km-press')} onClick={book}>
+                    {pack ? `Book session ${pack.sessionNo}` : 'Book now'}
                   </button>
                 </>
-              ) : (
-                <div className={styles.next}><span className={styles.nextSlot}>{NOT_TAKING}</span></div>
               )}
+              {!bookable && <div className={styles.next}><span className={styles.nextSlot}>{NOT_TAKING}</span></div>}
             </div>
           </div>
         </div>
@@ -760,7 +698,7 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
             verified={!!reg}
             onClose={() => setViewer(null)}
             onSeen={(i) => markSeen(slug, storyIds[i])}
-            onBook={bookable ? () => { setViewer(null); book(); } : undefined}
+            onBook={bookable && !fullyBooked ? () => { setViewer(null); book(); } : undefined}
           />
         )}
 

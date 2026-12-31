@@ -1,11 +1,10 @@
 // The therapist profile on the 12 Dec design (story 3.2), at 390 and 1280: the
 // server HTML is the same with and without the koott_session cookie and has one
 // h1 (the name); the tabs take the reader to their sections; a concern chip opens
-// its sheet; the story viewer opens from the photo, and the ring keeps turning once
-// every story is watched (D11.3), a reload included, with the watched stories
+// its sheet; the story viewer opens from the photo, and the ring turns grey once
+// every story is watched (31 Dec), a reload included, with the watched stories
 // remembered; Share says "Link
-// copied"; the Book bar opens booking on the date step (18 Dec, P3: there is
-// no Availability section any more; signed in, so the booking gate goes straight
+// copied"; the Book bar opens booking on its first step (31 Dec; signed in, so the booking gate goes straight
 // through). Axe scans
 // the page and the open sheet.
 
@@ -38,17 +37,17 @@ for (const width of [390, 1280]) {
         expect(signedOut === signedIn, 'the server HTML differs for a signed-in visitor').toBe(true);
       });
 
-      await test.step('the page loads: the name, the band, the tabs, the book bar', async () => {
+      await test.step('the page loads: the name, the registration, the tabs, the book bar', async () => {
         const res = await page.goto(PATH);
         expect(res.status()).toBe(200);
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('Meera Nair');
-        await expect(page.getByText(/^Reg\. No: RCI A/)).toBeVisible();
+        await expect(page.getByText(/^Reg\. no .*, verified$/)).toBeVisible();
         const nav = page.getByRole('navigation', { name: 'Profile sections' });
         await expect(nav.getByRole('button')).toHaveText(['Overview', 'About', 'Media']);
         const next = page.locator('[data-next-free]');
         await expect(next).toBeVisible();
-        await expect(next).toHaveText(/^Next available(Today, \d{1,2}:\d{2} [AP]M| in(\d+ min|Under a minute))$/);
-        await expect(page.getByRole('button', { name: 'Book a session' })).toBeVisible();
+        await expect(next).toHaveText(/^Next free(Today|Tomorrow|[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}), \d{1,2}:\d{2} [AP]M$/);
+        await expect(page.getByRole('button', { name: 'Book now' })).toBeInViewport();
         await expect(page.locator('[data-ring]')).toHaveAttribute('data-ring', 'turning');
         await scanScreen(page, `Therapist profile @${width}`, { include: '[data-therapist-profile]' });
       });
@@ -57,7 +56,8 @@ for (const width of [390, 1280]) {
         const nav = page.getByRole('navigation', { name: 'Profile sections' });
         await nav.getByRole('button', { name: 'Media' }).click();
         await expect(nav.getByRole('button', { name: 'Media' })).toHaveAttribute('aria-current', 'true');
-        await expect(page.getByRole('heading', { level: 2, name: 'Media' })).toBeInViewport();
+        await expect(page.getByRole('heading', { level: 2, name: 'From Meera' })).toBeInViewport();
+        await expect(page.getByRole('button', { name: 'Book now' })).toBeInViewport(); // still there, far down the page
         await nav.getByRole('button', { name: 'Overview' }).click();
         await expect(page.getByRole('button', { name: "Play Meera's voice intro" })).toBeInViewport();
       });
@@ -80,7 +80,7 @@ for (const width of [390, 1280]) {
         await expect(sheet).toBeHidden();
       });
 
-      await test.step('the stories: the viewer opens; once all are watched they are remembered, and the ring keeps turning (D11.3), after a reload too', async () => {
+      await test.step('the stories: the viewer opens; once all are watched they are remembered and the ring is grey and still, after a reload too', async () => {
         await page.evaluate(() => window.scrollTo(0, 0));
         const watch = page.getByRole('button', { name: "Watch Meera's story" });
         await expect(watch).toHaveAttribute('data-stories', 'new');
@@ -92,12 +92,11 @@ for (const width of [390, 1280]) {
         await viewer.getByRole('button', { name: 'Close' }).click();
         await expect(viewer).toBeHidden();
         await expect(watch).toHaveAttribute('data-stories', 'seen');
-        await expect(page.locator('[data-ring]')).toHaveAttribute('data-ring', 'turning');
+        await expect(page.locator('[data-ring]')).toHaveAttribute('data-ring', 'still');
         await page.reload();
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('Meera Nair');
         await expect(watch).toHaveAttribute('data-stories', 'seen');
-        await expect(page.locator('[data-ring]')).toHaveAttribute('data-ring', 'turning');
-        await expect(page.locator('[data-ring] .km-loop-ring')).toHaveCount(1);
+        await expect(page.locator('[data-ring]')).toHaveAttribute('data-ring', 'still');
       });
 
       await test.step('Share copies the link and says so', async () => {
@@ -107,13 +106,9 @@ for (const width of [390, 1280]) {
         await expect(page.getByRole('button', { name: 'Link copied' })).toBeVisible();
       });
 
-      await test.step('Book opens booking on the date step', async () => {
-        await page.getByRole('button', { name: 'Book a session' }).click();
-        await page.waitForURL(`**/book/${THERAPIST_SLUG}?**`);
-        const url = new URL(page.url());
-        expect(url.searchParams.get('step')).toBe('date');
-        expect(url.searchParams.get('type')).toBe('individual');
-        await expect(page.getByRole('heading', { level: 1, name: 'Select slot' })).toBeVisible();
+      await test.step('Book now opens booking on its first step', async () => {
+        await page.getByRole('button', { name: 'Book now' }).click();
+        await page.waitForURL((url) => url.pathname === `/book/${THERAPIST_SLUG}` && !url.searchParams.has('step') && !url.searchParams.has('type'));
       });
 
       expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
