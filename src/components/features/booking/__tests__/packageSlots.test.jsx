@@ -72,9 +72,9 @@ test('the summary and Review say the length they are given', () => {
   expect(screen.getByText('Individual Therapy · 90 min')).toBeInTheDocument();
   render(
     <ReviewStep
-      name="Leela Menon" initials="LM" kind="individual" minutes={90} plan={{}} planName="Session 2 of 3" pkgMode={{}} slot={slot}
-      tz="Asia/Kolkata" zone={{ short: 'IST' }} bill={{ sessions: 1, total: 0, planTotal: 0 }} onEdit={() => {}} onTherapist={() => {}}
+      name="Leela Menon" initials="LM" kind="individual" minutes={90} plan={{}} pkgMode={{}} pack={{ number: 2, total: 3, left: 1 }} slot={slot}
+      tz="Asia/Kolkata" zone={{ short: 'IST' }} bill={{ sessions: 1, total: 0, planTotal: 0 }} onEdit={() => {}}
     />,
   );
-  expect(screen.getByText(/3:00 PM - 4:30 PM/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /^When: Mon, 21 Dec, 3:00 PM, IST, 90 minutes/ })).toBeInTheDocument();
 });

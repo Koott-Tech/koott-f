@@ -1,0 +1,120 @@
+/* The coupon and "How would you like to meet?" sheets of Review and pay (31 Dec design;
+   Figma 10902:8451, 8549, 8733, at 402). The sheet itself is look/. */
+
+/* ── Add a coupon ── */
+.couponArt { position: absolute; top: 14px; right: 20px; mix-blend-mode: multiply; pointer-events: none; }
+.couponForm { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; }
+.field {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 54px;
+  padding: 0 4px 0 16px;
+  border: 1px solid var(--k-ref-pay-line);
+  border-radius: 18px;
+  corner-shape: var(--k-corner);
+  background: var(--k-neutral-0);
+}
+.field:focus-within,
+.field:has([aria-invalid]) { padding: 0 3.5px 0 15.5px; border: 1.5px solid var(--k-ref-pay-ink); }
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--k-ref-pay-ink);
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 23px;
+  text-transform: uppercase;
+}
+.input::placeholder { color: var(--k-ref-pay-ink-off); text-transform: none; }
+.apply {
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--k-ref-pay-ink);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.apply:disabled { color: var(--k-ref-pay-ink-off); cursor: default; }
+.error { margin: 0; color: var(--k-ref-pay-ink); font-size: 13px; line-height: 18px; font-weight: 500; }
+
+.offers { display: flex; flex-direction: column; gap: 10px; }
+.offersHead { margin: 0; color: var(--k-ref-pay-ink-2); font-size: 13px; line-height: 18px; font-weight: 500; }
+.offer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  corner-shape: var(--k-corner);
+  background: var(--k-ref-pay-quiet);
+  color: var(--k-ref-pay-ink);
+}
+.offer > svg { flex: none; }
+.offerText { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.offerCode { font-size: 15px; line-height: 21px; font-weight: 600; overflow-wrap: anywhere; }
+.offerLine { color: var(--k-ref-pay-ink-2); font-size: 13px; line-height: 18px; }
+.use {
+  position: relative;
+  flex: none;
+  height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-k-full);
+  background: var(--k-neutral-0);
+  box-shadow: var(--shadow-k-xs);
+  color: var(--k-ref-pay-ink);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.use::after { content: ''; position: absolute; inset: -5px; }
+
+/* ── How would you like to meet? ── */
+.ways { display: flex; flex-direction: column; gap: 10px; }
+.way {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 20px;
+  corner-shape: var(--k-corner);
+  background: var(--k-neutral-0);
+  color: var(--k-ref-pay-ink);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--k-ref-pay-line);
+  transition: box-shadow var(--km-dur-press) var(--km-ease-out);
+}
+.way[aria-pressed='true'] { box-shadow: inset 0 0 0 1.5px var(--k-ref-pay-ink); }
+.way > svg { flex: none; }
+.wayText { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.wayLabel { font-size: 15px; line-height: 21px; font-weight: 600; letter-spacing: -0.004em; }
+.waySub { color: var(--k-ref-pay-ink-2); font-size: 13px; line-height: 18px; }
+.picked {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-k-full);
+  background: var(--k-ref-pay-ink);
+  color: var(--k-neutral-0);
+}
+.picked svg { width: 13px; height: 13px; }

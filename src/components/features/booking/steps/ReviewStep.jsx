@@ -1,161 +1,143 @@
 'use client';
 
-import { AGREEMENT_PATH, REFUND_PATH } from '@/lib/wixPaths';
-import { Bill, PriceRow } from '@/components/composites/Bill';
+import { useState } from 'react';
+import Image from 'next/image';
 import { Icon } from '@/components/primitives/Icon';
 import { inr } from '@/lib/format';
-import { isPlanPurchase } from '@/lib/planPurchases';
-import { CANCEL_REFUND_LINE, PACK_CANCEL_LINE, PLAN_CANCEL_LINE, RESCHEDULE_LINE, packValidityLine } from '@/lib/policy';
-import { SESSION_MINUTES, timeLabel } from '@/lib/sessionSlots';
-import { MODE_LABEL, PLACE_LABEL, TYPE_TITLE } from '../constants';
-import { MODE_ICON } from './ModeStep';
+import { SESSION_MINUTES, dateLabel } from '@/lib/sessionSlots';
+import { kindText, meetText, planText, whenText } from '../sessionWords';
 import s from './Review.module.css';
 
-const SALE = '/design/booking3/sale-02.svg';
-const PIN = <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 18s6-5.2 6-10A6 6 0 1 0 4 8c0 4.8 6 10 6 10Z" fill="none" stroke="currentColor" strokeWidth="1.6" /><circle cx="10" cy="8" r="2" fill="currentColor" /></svg>;
+const MEET = '/design/booking4/google-meet.svg';
 
-/** "16 Nov, 2026" in the zone (Figma 7858:85934). */
-export function reviewDate(instant, tz) {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: tz, day: 'numeric', month: 'short', year: 'numeric' })
-    .formatToParts(new Date(instant)).map((p) => [p.type, p.value]));
-  return `${parts.day} ${parts.month}, ${parts.year}`;
+/** "Use by 30 Mar 2027": a pack bought now, its days from the package. */
+function lastDay(days, tz, now) {
+  if (!(days > 0)) return '';
+  return `Use by ${dateLabel(new Date(now + days * 864e5).toISOString(), tz, { day: 'numeric', month: 'short', year: 'numeric' })}`;
 }
 
-/** "7:00 PM - 7:50 PM": the start and the end in the zone. */
-export function reviewTimes(instant, minutes, tz) {
-  const end = new Date(new Date(instant).getTime() + (minutes || 50) * 60000);
-  return `${timeLabel(instant, tz)} - ${timeLabel(end, tz)}`;
+/** One of the card's four parts: a label with its pencil, the value and a line under it. The whole part is the button. */
+function Part({ label, value, sub, icon, onEdit }) {
+  const inside = (
+    <>
+      <span className={s.partLabel}>
+        {label}
+        {onEdit ? <Icon name="pencil-01" size={16} tone="current" className={s.pencil} /> : null}
+      </span>
+      <span className={s.partValue}>
+        {icon === 'meet' ? <Image src={MEET} alt="" width={20} height={16} style={{ width: 20, height: 16 }} unoptimized /> : null}
+        {icon && icon !== 'meet' ? <Icon name={icon} size={16} tone="current" /> : null}
+        <span>{value}</span>
+      </span>
+      {sub ? <span className={s.partSub}>{sub}</span> : null}
+    </>
+  );
+  return onEdit
+    ? <button type="button" className={s.part} aria-label={`${label}: ${value}${sub ? `, ${sub}` : ''}. Change`} onClick={onEdit}>{inside}</button>
+    : <div className={s.part}>{inside}</div>;
 }
 
-const Chevron = () => <span className={s.chev}><Icon name="chevron-right" size={16} tone="current" /></span>;
+const Line = ({ label, value, saving = false }) => (
+  <div className={saving ? `${s.line} ${s.saving}` : s.line}><span>{label}</span><span className={s.amount}>{value}</span></div>
+);
 
 /**
- * Review and pay (Figma 7858:85934; B2, B3, B7): the therapist ›, one type + plan +
- * price row, Mode with its icon and length, a split Date | Time row with the zone
- * chip and the end time; each row opens its edit sheet. Then the coupon card, the
- * Bill (Plan Total, pack discount, coupon, "Govt. Taxes" when GST is on, Total,
- * "You saved"), and Good to know with the hours from lib/policy. `coupon` is the code
- * kept (the card); the bill's coupon line follows `bill` only (H89: while a kept code
- * is re-checked for a new plan, the bill carries no coupon).
+ * Review and pay (31 Dec design; Figma 10902:8371, 8451 to 9243): one card with the
+ * therapist and four parts (When, Session, Meet on or Where, Plan), each with a pencil that
+ * opens its sheet; then the bill, with the "You're saving" band; then "Add a coupon".
+ *
+ * A session of a package already held (10902:9172) has nothing to pay: the bill says so,
+ * there is no coupon, and only the time can still change (koott-b takes no other choice
+ * for it). GST keeps its line when it applies. `coupon` is the code kept; while it is
+ * checked again for another plan (H89) its line says so and the bill carries none.
+ * `pack` is { number, total, left } of a held package, `left` after this session.
  */
-/** What cancelling means for this booking: a single session, one of a pack, or one of a plan already bought. */
-function cancelLine(pkgMode, sessions) {
-  if (isPlanPurchase(pkgMode)) return PLAN_CANCEL_LINE;
-  return pkgMode || sessions > 1 ? PACK_CANCEL_LINE : CANCEL_REFUND_LINE;
-}
-
 export function ReviewStep({
-  name, photo, role, initials, onTherapist,
-  kind, minutes = SESSION_MINUTES[kind] || 50, plan, planName, pkgMode, slot, tz, zone, sessionPlace, sessionMode, clinicAddress,
+  name, photo, role, initials,
+  kind, minutes = SESSION_MINUTES[kind] || 50, plan, pkgMode, pack,
+  slot, tz, zone, sessionPlace, sessionMode, clinicAddress,
   bill, coupon, couponNote = '', onCoupon, onRemoveCoupon, onEdit,
 }) {
+  const [now] = useState(() => Date.now());
   const sessions = bill.sessions;
-  const validity = Number(plan?.validity_days) || 0;
+  const meet = meetText({ place: sessionPlace, mode: sessionMode, address: clinicAddress });
+  const bought = planText(sessions, String(kind || '').startsWith('psychiatry'));
+  let planPart = { value: 'Not chosen yet', sub: '' };
+  if (pkgMode) planPart = { value: pack?.number && pack.total > 1 ? `Session ${pack.number} of ${pack.total}` : '1 session', sub: 'From your pack' };
+  else if (plan) planPart = { value: bought, sub: sessions > 1 ? lastDay(Number(plan.validity_days) || 0, tz, now) : `${minutes} minutes` };
+  const edit = (what) => (pkgMode ? undefined : () => onEdit(what));
+
   return (
     <>
-      <div className={s.card} data-review-card="">
-        <button type="button" className={s.row} onClick={onTherapist}>
+      <section className={s.card} aria-label="Your session" data-review-card="">
+        <div className={s.who}>
           {photo
-            ? <img className={s.photo} src={photo} alt="" width={48} height={48} style={{ width: 48, height: 48 }} />
+            ? <Image className={s.photo} src={photo} alt="" width={56} height={56} style={{ width: 56, height: 56 }} unoptimized />
             : <span className={`${s.photo} ${s.initials}`} aria-hidden="true">{initials}</span>}
-          <span className={s.grow}>
+          <span className={s.whoText}>
             <span className={s.name}>{name}</span>
-            {role && <span className={s.role}>{role}</span>}
+            {role ? <span className={s.role}>{role}</span> : null}
           </span>
-          <Chevron />
-        </button>
-
-        <button type="button" className={s.row} disabled={Boolean(pkgMode)} onClick={() => onEdit('plan')}>
-          <span className={s.grow}>
-            <span className={s.strong}>{TYPE_TITLE[kind] || 'Not chosen yet'}</span>
-            <span className={s.sub}>{planName}</span>
-          </span>
-          {!pkgMode && plan && <span className={s.price}>{inr(bill.planTotal)}</span>}
-          {!pkgMode && <Chevron />}
-        </button>
-
-        {!pkgMode && (
-          <button type="button" className={s.row} onClick={() => onEdit('mode')}>
-            <span className={s.grow}>
-              <span className={s.label}>Mode</span>
-              <span className={`${s.iconLine} ${s.strong}`}>
-                <span className={s.icon}>{sessionPlace === 'in_person' ? PIN : MODE_ICON[sessionMode]}</span>
-                {sessionPlace === 'in_person'
-                  ? `${PLACE_LABEL.in_person} · ${minutes} min`
-                  : sessionMode ? `${MODE_LABEL[sessionMode]} · ${minutes} min` : 'Not chosen yet'}
-              </span>
-              {sessionPlace === 'in_person' && clinicAddress && <span className={s.sub}>{clinicAddress}</span>}
-            </span>
-            <Chevron />
-          </button>
-        )}
-
-        <button type="button" className={s.row} onClick={() => onEdit('slot')}>
-          <span className={s.split}>
-            <span className={s.half}>
-              <span className={s.label}>Date</span>
-              <span className={s.strong}>{slot ? reviewDate(slot.startsAt, tz) : 'Not chosen yet'}</span>
-            </span>
-            <span className={s.half}>
-              <span className={`${s.iconLine} ${s.label}`}>
-                Time
-                <span className={s.zoneChip}>
-                  {zone.id === 'IST'
-                    ? <img className={s.flag} src="/design/booking3/flag-india-round.svg" alt="" width={12} height={12} style={{ width: 12, height: 12 }} />
-                    : null}
-                  {zone.short}
-                </span>
-              </span>
-              <span className={s.strong}>{slot ? reviewTimes(slot.startsAt, minutes, tz) : ''}</span>
-            </span>
-          </span>
-          <Chevron />
-        </button>
-      </div>
-
-      {!pkgMode && (coupon ? (
-        <div className={s.coupon} data-coupon="applied">
-          <span className={s.couponIcon}><img src={SALE} alt="" width={20} height={20} style={{ width: 20, height: 20 }} /></span>
-          <span className={s.couponText}><b>{coupon.code}</b> applied</span>
-          <button type="button" className={s.remove} onClick={onRemoveCoupon}>Remove</button>
         </div>
-      ) : (
-        <button type="button" className={s.coupon} onClick={onCoupon} data-coupon="">
-          <span className={s.couponIcon}><img src={SALE} alt="" width={20} height={20} style={{ width: 20, height: 20 }} /></span>
-          <span className={s.couponText}>Have a coupon?</span>
-          <Chevron />
-        </button>
-      ))}
-      {/* H89: a kept code that no longer holds for the plan now chosen, in koott-b's words. */}
-      {!pkgMode && couponNote && <p className={s.couponNote} role="status" data-coupon-note="">{couponNote}</p>}
-
-      {/* A session of a package already held has nothing to pay: no Bill (story 2.4). */}
-      {!pkgMode && (
-        <Bill total={inr(bill.total)} saved={bill.saved > 0 ? `You saved ${inr(bill.saved)} on this booking` : null}>
-          <PriceRow
-            label="Plan Total"
-            detail={sessions > 1 ? `(${sessions} session x ${inr(bill.unit)})` : null}
-            value={inr(bill.planTotal)}
-            strong
-            rule={bill.packDiscount > 0 || bill.couponDiscount > 0 || bill.taxMode !== 'off' ? 'dashed' : undefined}
+        <span className={s.dashes} aria-hidden="true" />
+        <div className={s.parts}>
+          <Part
+            label="When" onEdit={() => onEdit('slot')}
+            value={slot ? whenText(slot.startsAt, tz, now) : 'Not chosen yet'} sub={slot ? `${zone.short}, ${minutes} minutes` : ''}
           />
-          {bill.packDiscount > 0 && <PriceRow label="Pack discount" value={`− ${inr(bill.packDiscount)}`} tone="discount" tag />}
-          {bill.couponDiscount > 0 && <PriceRow label="Coupon" value={`− ${inr(bill.couponDiscount)}`} tone="discount" tag />}
-          {bill.taxMode !== 'off' && <PriceRow label="Govt. Taxes" value={inr(bill.taxAmount)} tone="muted" tag />}
-        </Bill>
+          <Part label="Session" onEdit={edit('type')} {...kindText(kind, minutes)} />
+          <Part
+            label={meet.label} icon={meet.icon} value={meet.value} sub={meet.sub}
+            onEdit={edit(sessionPlace === 'in_person' ? 'slot' : 'mode')}
+          />
+          <Part label="Plan" onEdit={edit('plan')} {...planPart} />
+        </div>
+      </section>
+
+      {pkgMode ? (
+        <section className={s.bill} aria-label="The bill" data-bill="">
+          <div className={s.lines}>
+            <Line label="From your pack" value={inr(0)} />
+            <Line label="Left after this" value={`${pack?.left || 0} session${pack?.left === 1 ? '' : 's'}`} />
+            <span className={s.billDashes} aria-hidden="true" />
+            <div className={s.total}><span>To pay</span><strong>{inr(0)}</strong></div>
+          </div>
+        </section>
+      ) : (
+        <section className={s.bill} aria-label="The bill" data-bill="">
+          <div className={s.lines}>
+            <Line label={bought} value={inr(bill.planTotal)} />
+            {bill.packDiscount > 0 ? <Line label="Plan saving" value={`− ${inr(bill.packDiscount)}`} saving /> : null}
+            {coupon ? (
+              <div className={`${s.line} ${s.saving}`} data-coupon="applied">
+                <span className={s.code}>
+                  <span>{coupon.code}</span>
+                  <button type="button" className={s.remove} onClick={onRemoveCoupon} aria-label={`Remove ${coupon.code}`}>Remove</button>
+                </span>
+                <span className={s.amount}>{bill.couponDiscount > 0 ? `− ${inr(bill.couponDiscount)}` : 'Checking…'}</span>
+              </div>
+            ) : null}
+            {bill.taxMode !== 'off' ? <Line label="Govt. Taxes" value={inr(bill.taxAmount)} /> : null}
+            <span className={s.billDashes} aria-hidden="true" />
+            <div className={s.total}><span>To pay</span><strong>{inr(bill.total)}</strong></div>
+          </div>
+          {bill.saved > 0 ? (
+            <p className={s.band}>
+              {`You’re saving ${inr(bill.saved)} ${bill.couponDiscount > 0 ? 'in all' : 'with this plan'}`}
+            </p>
+          ) : null}
+        </section>
       )}
 
-      <div className={s.gtk}>
-        <p className={s.gtkHead}>Good to know</p>
-        <p className={s.gtkLine}>{RESCHEDULE_LINE}</p>
-        <p className={s.gtkLine}>{cancelLine(pkgMode, sessions)}</p>
-        {!pkgMode && sessions > 1 && validity > 0 && <p className={s.gtkLine}>{packValidityLine(validity)}</p>}
-        <p className={s.terms}>
-          By paying you agree to the <a href="/terms-and-conditions" target="_blank" rel="noreferrer">Terms</a>,
-          {' '}<a href={AGREEMENT_PATH} target="_blank" rel="noreferrer">Consent to therapy</a> and
-          {' '}<a href={REFUND_PATH} target="_blank" rel="noreferrer">Refund policy</a>.
-        </p>
-      </div>
+      {!pkgMode && !coupon ? (
+        <button type="button" className={s.couponRow} onClick={onCoupon} data-coupon="">
+          <Icon name="tag-01" size={20} tone="current" />
+          <span className={s.couponText}>Add a coupon</span>
+          <Icon name="chevron-right" size={16} tone="current" />
+        </button>
+      ) : null}
+      {/* H89: a kept code that no longer holds for the plan now chosen, in koott-b's words. */}
+      {!pkgMode && couponNote ? <p className={s.couponNote} role="status" data-coupon-note="">{couponNote}</p> : null}
     </>
   );
 }

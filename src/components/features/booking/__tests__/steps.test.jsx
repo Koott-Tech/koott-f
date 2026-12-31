@@ -2,24 +2,49 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { ModeStep, mapsUrl } from '../steps/ModeStep';
 import { SlotStep } from '../steps/SlotStep';
-import { ReviewStep, reviewDate, reviewTimes } from '../steps/ReviewStep';
+import { ReviewStep } from '../steps/ReviewStep';
 import { BookingForStep } from '../steps/BookingForStep';
 import { PlanStep } from '../steps/PlanStep';
 import { zoneById } from '@/lib/bookingZones';
 import { bookingBill } from '@/lib/bookingPrice';
-import { CANCEL_REFUND_LINE, PACK_CANCEL_LINE, PLAN_CANCEL_LINE, RESCHEDULE_LINE } from '@/lib/policy';
+import { lateNote } from '../steps/PayBar';
+import { HeldPill } from '../steps/ReviewHeader';
+import { whenText } from '../sessionWords';
 
 // 3:00 PM IST on Tue 8 Dec 2026 (the gate's day).
 const AT = '2026-12-08T09:30:00.000Z';
 
 describe('Review dates and times are the chosen zone\'s', () => {
-  it('in IST', () => {
-    expect(reviewDate(AT, 'Asia/Kolkata')).toBe('8 Dec, 2026');
-    expect(reviewTimes(AT, 50, 'Asia/Kolkata')).toBe('3:00 PM - 3:50 PM');
+  const before = Date.parse('2026-12-01T00:00:00Z');
+  it('in IST, and Today on the day', () => {
+    expect(whenText(AT, 'Asia/Kolkata', before)).toBe('Tue, 8 Dec, 3:00 PM');
+    expect(whenText(AT, 'Asia/Kolkata', Date.parse(AT) - 36e5)).toBe('Today, 3:00 PM');
   });
   it('in Los Angeles the day moves back', () => {
-    expect(reviewDate('2026-12-08T03:30:00.000Z', 'America/Los_Angeles')).toBe('7 Dec, 2026');
-    expect(reviewTimes('2026-12-08T03:30:00.000Z', 80, 'America/Los_Angeles')).toBe('7:30 PM - 8:50 PM');
+    expect(whenText('2026-12-08T03:30:00.000Z', 'America/Los_Angeles', before)).toBe('Mon, 7 Dec, 7:30 PM');
+  });
+});
+
+describe('the note over Pay', () => {
+  const at = Date.parse(AT);
+  it('only inside the 24 hours, and says today only on the day', () => {
+    expect(lateNote(AT, 'Asia/Kolkata', at - 25 * 36e5)).toBe('');
+    expect(lateNote(AT, 'Asia/Kolkata', at - 24 * 36e5)).toBe('');
+    expect(lateNote(AT, 'Asia/Kolkata', at - 23 * 36e5)).toMatch(/24 hours/);
+    expect(lateNote(AT, 'Asia/Kolkata', at - 2 * 36e5)).toMatch(/[Tt]oday/);
+    expect(lateNote(null, 'Asia/Kolkata', at)).toBe('');
+  });
+});
+
+describe('the Held pill', () => {
+  it('no hold, no pill; its last minute is marked', () => {
+    const { container, rerender } = render(<HeldPill left="" />);
+    expect(container.firstChild).toBeNull();
+    rerender(<HeldPill left="9:48" />);
+    expect(container.firstChild.textContent).toBe('Held 9:48');
+    expect(container.firstChild.dataset.held).toBe('');
+    rerender(<HeldPill left="0:42" />);
+    expect(container.firstChild.dataset.held).toBe('ending');
   });
 });
 
@@ -81,40 +106,25 @@ describe('SlotStep', () => {
 describe('ReviewStep', () => {
   const plan = { id: 'p3', package_type: 'package_3', session_count: 3, price: 4200, validity_days: 90 };
   const props = {
-    name: 'Meera Nair', photo: '', role: 'Clinical Psychologist', initials: 'MN', onTherapist: jest.fn(),
-    kind: 'individual', plan, planName: '3 session pack', pkgMode: null,
+    name: 'Meera Nair', photo: '', role: 'Clinical Psychologist', initials: 'MN',
+    kind: 'individual', plan, pkgMode: null,
     slot: { startsAt: AT }, tz: 'Asia/Kolkata', zone: zoneById('IST'),
     sessionPlace: 'online', sessionMode: 'video', clinicAddress: '',
     onCoupon: jest.fn(), onRemoveCoupon: jest.fn(), onEdit: jest.fn(),
   };
+  const off = { mode: 'off', ratePercent: 0 };
+  const part = (name) => screen.getByRole('button', { name });
 
-  it('bills Plan Total, pack discount, coupon and Total; Good to know reads lib/policy', () => {
+  it('bills the plan, its saving, the coupon and what is to pay, and says what is saved', () => {
     const coupon = { code: 'FIRSTSTEP', originalAmount: 4200, discountAmount: 200, finalAmount: 4000 };
-    const bill = bookingBill({ price: 4200, unit: 1500, sessions: 3, coupon, tax: { mode: 'off', ratePercent: 0 } });
+    const bill = bookingBill({ price: 4200, unit: 1500, sessions: 3, coupon, tax: off });
     render(<ReviewStep {...props} bill={bill} coupon={coupon} />);
-    expect(screen.getByText('Plan Total')).toBeTruthy();
-    expect(screen.getByText('− ₹300')).toBeTruthy();
-    expect(screen.getByText('− ₹200')).toBeTruthy();
+    const box = screen.getByRole('region', { name: 'The bill' });
+    expect(box.textContent).toMatch(/3 sessions₹4,500Plan saving− ₹300FIRSTSTEPRemove− ₹200To pay₹4,000You’re saving ₹500 in all/);
     expect(screen.queryByText('Govt. Taxes')).toBeNull();
-    expect(screen.getByText('You saved ₹500 on this booking')).toBeTruthy();
-    expect(screen.getByText(RESCHEDULE_LINE)).toBeTruthy();
-    expect(screen.getByText(PACK_CANCEL_LINE)).toBeTruthy();
-    expect(screen.queryByText(CANCEL_REFUND_LINE)).toBeNull();
-    expect(screen.getByText('Unused sessions in your pack stay valid for 90 days.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    expect(screen.queryByRole('button', { name: 'Add a coupon' })).toBeNull();
+    fireEvent.click(part('Remove FIRSTSTEP'));
     expect(props.onRemoveCoupon).toHaveBeenCalled();
-  });
-
-  it('cancelling: a full refund for a single session, a verified one for a pack bought now or before, none for a plan', () => {
-    const one = bookingBill({ price: 1500, unit: 1500, sessions: 1, tax: { mode: 'off', ratePercent: 0 } });
-    const { rerender } = render(<ReviewStep {...props} plan={{ id: 'i', session_count: 1, price: 1500 }} planName="Individual" bill={one} />);
-    expect(screen.getByText(CANCEL_REFUND_LINE)).toBeTruthy();
-    rerender(<ReviewStep {...props} bill={one} pkgMode={{ id: 'g1' }} />);
-    expect(screen.getByText(PACK_CANCEL_LINE)).toBeTruthy();
-    expect(screen.queryByText(CANCEL_REFUND_LINE)).toBeNull();
-    rerender(<ReviewStep {...props} bill={one} pkgMode={{ id: 'g1', plan_id: 'plan1' }} />);
-    expect(screen.getByText(PLAN_CANCEL_LINE)).toBeTruthy();
-    expect(screen.queryByText(/your refund|full refund/)).toBeNull();
   });
 
   it('shows Govt. Taxes only when koott-b charges GST', () => {
@@ -123,14 +133,29 @@ describe('ReviewStep', () => {
     expect(screen.getByText('Govt. Taxes')).toBeTruthy();
     expect(screen.getByText('₹270')).toBeTruthy();
     expect(screen.getByText('₹1,770')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Have a coupon\?/ }));
+    expect(screen.queryByText(/You’re saving/)).toBeNull();
+    fireEvent.click(part('Add a coupon'));
     expect(props.onCoupon).toHaveBeenCalled();
   });
 
-  it('in person: the Mode row carries the clinic address', () => {
-    const bill = bookingBill({ price: 1500, unit: 1500, sessions: 1, coupon: null, tax: null });
-    render(<ReviewStep {...props} sessionPlace="in_person" sessionMode={null} clinicAddress="12 MG Road, Kochi" bill={bill} coupon={null} />);
-    expect(screen.getByRole('button', { name: /Mode\s*In-person · 50 min\s*12 MG Road, Kochi/ })).toBeTruthy();
+  it('four parts, each opening its own sheet; in person the place, changed with the time', () => {
+    const bill = bookingBill({ price: 4200, unit: 1500, sessions: 3, coupon: null, tax: null });
+    const { rerender } = render(<ReviewStep {...props} bill={bill} coupon={null} />);
+    ['When', 'Session', 'Meet on', 'Plan'].forEach((label) => fireEvent.click(part(new RegExp(`^${label}: `))));
+    expect(props.onEdit.mock.calls.map(([w]) => w)).toEqual(['slot', 'type', 'mode', 'plan']);
+    expect(part(/^Plan: 3 sessions, Use by /)).toBeTruthy();
+    props.onEdit.mockClear();
+    rerender(<ReviewStep {...props} sessionPlace="in_person" sessionMode={null} clinicAddress="12 MG Road, Kochi" bill={bill} coupon={null} />);
+    fireEvent.click(part(/^Where: Koott, Kochi, Address on WhatsApp/));
+    expect(props.onEdit).toHaveBeenCalledWith('slot');
+  });
+
+  it('a session of a pack: nothing to pay, no coupon, and only the time can change', () => {
+    const bill = bookingBill({ price: 0, unit: 1500, sessions: 1, coupon: null, tax: null });
+    render(<ReviewStep {...props} plan={null} pkgMode={{ id: 'g1' }} pack={{ number: 2, total: 3, left: 1 }} bill={bill} coupon={null} />);
+    expect(screen.getByText('Session 2 of 3')).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'The bill' }).textContent).toBe('From your pack₹0Left after this1 sessionTo pay₹0');
+    expect(screen.getAllByRole('button')).toHaveLength(1);
   });
 });
 
