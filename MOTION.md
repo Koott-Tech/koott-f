@@ -38,6 +38,8 @@ for something people see all day.
 | `--km-dur-enter` | 240ms | Content arriving |
 | `--km-dur-modal` | 240ms | Dialogs |
 | `--km-dur-sheet` | 400ms | Bottom sheets, side drawers |
+| `--km-dur-sheet-quick` | 260ms | Booking's sheets (`ms.sheetQuick`; the flow's root sets `--km-dur-sheet` to it) |
+| `--km-dur-step` | 280ms | Booking: a step sliding in for another, and the step ring (`ms.step`) |
 | `--km-dur-toast` | 400ms | Toasts (plain `ease`) |
 | `--km-dur-exit` | 150ms | Every exit. Leaving is quicker than arriving |
 | `--km-dur-page` | 220ms | Route change: the new page's fade in (after the old page's 150 ms `--km-dur-exit` fade out) |
@@ -81,6 +83,7 @@ Tailwind's own `ease-out`/`ease-in-out` are weak curves. In Tailwind, write
 | Toast / banner | `km-toast` | n/a |
 | Content that arrives (data loaded, result shown) | `km-rise` | `presets.rise` |
 | Content replaced in place (tab, step, price) | `km-swap` + changing `key` | `presets.fade` |
+| A flow's step replaced by the next or the one before (Booking) | `km-step` + changing `key`, `data-step-dir` on a parent | n/a |
 | A group arriving (cards, list) | `km-stagger` on the parent | `list` + `listItem` |
 | Accordion / expandable | `km-collapse` + `data-open` | n/a |
 | Chevron that turns | `km-turn` | n/a |

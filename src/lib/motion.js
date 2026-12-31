@@ -38,6 +38,8 @@ export const ms = {
   enter: 240,
   modal: 240,
   sheet: 400,
+  sheetQuick: 260, // Booking's sheets (--km-dur-sheet-quick; 31 Dec design)
+  step: 280, // Booking: one step sliding in for another, and the step ring (--km-dur-step)
   toast: 400,
   exit: 150,
   page: 220,

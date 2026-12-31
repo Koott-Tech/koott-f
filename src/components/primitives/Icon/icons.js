@@ -38,6 +38,7 @@ import { InfoCircle } from '@untitledui/icons/InfoCircle';
 import { Lock01 } from '@untitledui/icons/Lock01';
 import { LogOut01 } from '@untitledui/icons/LogOut01';
 import { Mail01 } from '@untitledui/icons/Mail01';
+import { MarkerPin01 } from '@untitledui/icons/MarkerPin01';
 import { Menu01 } from '@untitledui/icons/Menu01';
 import { MessageCircle01 } from '@untitledui/icons/MessageCircle01';
 import { Phone } from '@untitledui/icons/Phone';
@@ -90,6 +91,7 @@ export const ICONS = {
   'lock-01': Lock01,
   'log-out-01': LogOut01,
   'mail-01': Mail01, // D11.4: the contact button's Email us
+  'marker-pin-01': MarkerPin01, // Booking's in-person place (31 Dec design)
   'menu-01': Menu01,
   'message-circle-01': MessageCircle01,
   phone: Phone,

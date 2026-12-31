@@ -12,7 +12,7 @@
  * database and the dashboards stay in IST: `istBookingValues` is the one place
  * the order body reads them from.
  *
- *   BOOKING_ZONES         [{ id, tz, name, short }]
+ *   BOOKING_ZONES         [{ id, tz, name, short, abbr }] — `abbr` is the clock's own name ("GST")
  *   DEFAULT_ZONE_ID       'IST'
  *   zoneById(id)          the zone, or IST for an unknown id
  *   zoneOffset(tz, at)    "GMT+5:30" for that zone at that moment
@@ -22,18 +22,18 @@
 import { IST } from './sessionSlots';
 
 export const BOOKING_ZONES = Object.freeze([
-  { id: 'IST', tz: IST, name: 'India', short: 'IST' },
-  { id: 'UAE', tz: 'Asia/Dubai', name: 'UAE', short: 'UAE' },
-  { id: 'KSA', tz: 'Asia/Riyadh', name: 'Saudi Arabia', short: 'KSA' },
-  { id: 'QAT', tz: 'Asia/Qatar', name: 'Qatar', short: 'QAT' },
-  { id: 'KWT', tz: 'Asia/Kuwait', name: 'Kuwait', short: 'KWT' },
-  { id: 'OMN', tz: 'Asia/Muscat', name: 'Oman', short: 'OMN' },
-  { id: 'BHR', tz: 'Asia/Bahrain', name: 'Bahrain', short: 'BHR' },
-  { id: 'UK', tz: 'Europe/London', name: 'United Kingdom', short: 'UK' },
-  { id: 'ET', tz: 'America/New_York', name: 'USA / Canada · Eastern', short: 'ET' },
-  { id: 'CT', tz: 'America/Chicago', name: 'USA / Canada · Central', short: 'CT' },
-  { id: 'MT', tz: 'America/Denver', name: 'USA / Canada · Mountain', short: 'MT' },
-  { id: 'PT', tz: 'America/Los_Angeles', name: 'USA / Canada · Pacific', short: 'PT' },
+  { id: 'IST', tz: IST, name: 'India', short: 'IST', abbr: 'IST' },
+  { id: 'UAE', tz: 'Asia/Dubai', name: 'UAE', short: 'UAE', abbr: 'GST' },
+  { id: 'KSA', tz: 'Asia/Riyadh', name: 'Saudi Arabia', short: 'KSA', abbr: 'AST' },
+  { id: 'QAT', tz: 'Asia/Qatar', name: 'Qatar', short: 'QAT', abbr: 'AST' },
+  { id: 'KWT', tz: 'Asia/Kuwait', name: 'Kuwait', short: 'KWT', abbr: 'AST' },
+  { id: 'OMN', tz: 'Asia/Muscat', name: 'Oman', short: 'OMN', abbr: 'GST' },
+  { id: 'BHR', tz: 'Asia/Bahrain', name: 'Bahrain', short: 'BHR', abbr: 'AST' },
+  { id: 'UK', tz: 'Europe/London', name: 'United Kingdom', short: 'UK', abbr: 'UK' },
+  { id: 'ET', tz: 'America/New_York', name: 'USA / Canada · Eastern', short: 'ET', abbr: 'ET' },
+  { id: 'CT', tz: 'America/Chicago', name: 'USA / Canada · Central', short: 'CT', abbr: 'CT' },
+  { id: 'MT', tz: 'America/Denver', name: 'USA / Canada · Mountain', short: 'MT', abbr: 'MT' },
+  { id: 'PT', tz: 'America/Los_Angeles', name: 'USA / Canada · Pacific', short: 'PT', abbr: 'PT' },
 ]);
 
 export const DEFAULT_ZONE_ID = 'IST';

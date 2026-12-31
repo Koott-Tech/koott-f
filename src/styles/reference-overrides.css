@@ -68,6 +68,33 @@
      17 Dec fidelity rework. */
   --k-ref-olive-700: #527300; /* StepHeader's initials */
 
+  /* ── Booking, the 31 Dec design (Figma 10901:6990 to 10901:8704): its first three
+        steps, composites/TimePicker and composites/PromiseCards. No Figma variables. ── */
+  --k-ref-bk-ink: #1C1D1B; /* titles, the picked outline, the dark button, the toast */
+  --k-ref-bk-body: #5F625D; /* the second line of a card */
+  --k-ref-bk-mute: #85877F; /* struck prices, weekday letters, small notes */
+  --k-ref-bk-off: #B9BAB3; /* a time or date that cannot be picked */
+  --k-ref-bk-quiet: #F4F6F7; /* the back button, chips, the place card */
+  --k-ref-bk-track: #ECEFF0; /* the switch's track, the ring's track, loading shapes */
+  --k-ref-bk-line: #E6EAEC; /* card and pill borders */
+  --k-ref-bk-tile: #F4F7F7; /* the kind cards' picture tile */
+  --k-ref-bk-count: #467A12; /* "3 slots", "Save" */
+  --k-ref-bk-save: #EFF7DF; /* the Save pill */
+  --k-ref-bk-bar: #7DB322; /* the month's plenty / few bar */
+  --k-ref-bk-bar-track: #DDE8CC;
+  --k-ref-bk-dot: #CFD5D9; /* the promise cards' resting dots */
+  --k-ref-bk-pip: #DAD8D2; /* a pack's used sessions */
+  --k-ref-bk-sky-a: #E6F2FD; /* promise card 1, and its foot */
+  --k-ref-bk-sky-b: #D3E8FB;
+  --k-ref-bk-lime-a: #F7FFE9; /* promise card 2 */
+  --k-ref-bk-lime-b: #EAF9CE;
+  --k-ref-bk-mist-a: #F4F9FD; /* promise card 3 */
+  --k-ref-bk-mist-b: #EAF5FF;
+  --k-ref-bk-chart-a: #CFE5FA; /* How many?: after 8 sessions */
+  --k-ref-bk-chart-b: #5AA4EC; /* after 26 */
+  --k-ref-bk-bar-shadow: 0 -8px 28px #1C170D0F; /* the foot bar */
+  --k-ref-bk-thumb-shadow: 0 2px 8px #1C170D0D, 0 1px 2px #1C170D0F; /* the switch's thumb */
+
   /* ── Account (features/account, story 3.5), Figma "Account · A · One page" 8055:4157 ── */
   --k-ref-zone-label: #9CA3AF; /* the Time zone row's value (Figma Typography/Disabled, as before) */
 

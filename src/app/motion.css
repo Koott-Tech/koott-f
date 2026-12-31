@@ -31,6 +31,8 @@
   --km-dur-enter: 240ms;    /* content arriving (data loaded, section revealed) */
   --km-dur-modal: 240ms;
   --km-dur-sheet: 400ms;    /* bottom sheets, side drawers */
+  --km-dur-sheet-quick: 260ms; /* Booking's sheets (31 Dec design); set as --km-dur-sheet on the flow's root */
+  --km-dur-step: 280ms;     /* Booking: one step sliding in for another, and the step ring (31 Dec design) */
   --km-dur-toast: 400ms;
   --km-dur-exit: 150ms;     /* every exit: leaving is quicker than arriving */
   --km-dur-page: 220ms;     /* route change: the new page's fade in (app/template.js) */
@@ -279,6 +281,16 @@ html[data-k-nav-pending] .km-nav-hint {
   animation: km-swap-in var(--km-dur-swap) var(--km-ease-out) both;
 }
 
+/* A flow's step replacing another one (Booking, 31 Dec design): it slides in from the
+   right, or from the left under [data-step-dir="back"]. Put a changing `key` on it and
+   `overflow-x: clip` on the column. */
+.km-step {
+  animation: km-slide-right-in var(--km-dur-step) var(--km-ease-out) both;
+}
+[data-step-dir="back"] .km-step {
+  animation-name: km-slide-left-in;
+}
+
 /* A group of siblings arriving together: one entrance per container, short
    uneven steps, never blocks interaction. Items past the 8th arrive with the 8th. */
 .km-stagger > * {
@@ -404,6 +416,8 @@ html[data-k-nav-pending] .km-nav-hint {
   .km-slide-left,
   .km-rise,
   .km-swap,
+  .km-step,
+  [data-step-dir="back"] .km-step,
   .km-stagger > * {
     animation-name: km-fade-in;
     animation-delay: 0ms;
