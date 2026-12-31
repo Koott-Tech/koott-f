@@ -1,8 +1,8 @@
 /* The change sheet's steps (story 5.2). No Figma frame draws them (H97): the surface is
    the shared Sheet (8074:13727's sheet: r24, the 36×4 grip, the black-60 veil, the 34
    close); the choice rows take the ⋮ menu's row look (10229:16659: 16 icons, 14/20
-   medium in text-body, a hairline card); the day and time picker is Booking's own
-   SlotStep (7858:85753); the callouts take the status roles. Tokens only. */
+   medium in text-body, a hairline card); the day and time picker is the
+   shared TimePicker (TimeStep.module.css has what Reschedule adds to it); the callouts take the status roles. Tokens only. */
 
 .stack {
   display: flex;

@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * The free starts booking's SlotStep draws (story 5.2), for one therapist and one kind
- * of session, in one zone: the fortnight strip, the month behind "View more dates",
- * the day shown and the time picked. The same reads as Booking (lib/sessionSlots
+ * The free starts the TimePicker draws (story 5.2), for one therapist and one kind of
+ * session, in one zone: the fortnight strip, the month behind "More dates", the day
+ * shown and the time picked. The same reads as Booking (lib/sessionSlots
  * fetchSlots: koott-b's IST slots, each keeping its IST `date` and `time` for the
  * request) and the same strip rules (useBookingFlow), without Booking's draft, plan or
  * payment parts. `forget(slot)` takes a time out (someone else got it) and reads the
@@ -25,8 +25,6 @@ export function useSessionSlots({ psychologistId, kind, tz }) {
   const [lost, setLost] = useState([]); // starts someone else got meanwhile
   const [pickedDay, setPickedDay] = useState(null);
   const [pickedMonth, setPickedMonth] = useState(null);
-  const [collapse, setCollapse] = useState(false);
-  const [monthOpen, setMonthOpen] = useState(false);
   const [slot, setSlot] = useState(null);
 
   // The strip (today and the 13 days after it) and the visible month, in the zone. A
@@ -54,25 +52,30 @@ export function useSessionSlots({ psychologistId, kind, tz }) {
   const day = pickedDay || firstDay;
   const month = pickedMonth || monthOf(day || todayKey);
 
-  const monthKey = `${psychologistId}|${kind}|${tz}|${ymd(month)}|${reload}`;
-  const [days, setDays] = useState({ key: '', map: {}, err: false });
+  const keyOf = useCallback((m) => `${psychologistId}|${kind}|${tz}|${ymd(m)}|${reload}`, [psychologistId, kind, tz, reload]);
+  const monthKey = keyOf(month);
+  // Every month read is kept: a day picked in one stays as it is while another is looked through.
+  const [months, setMonths] = useState({});
   useEffect(() => {
     if (!psychologistId) return undefined;
     let off = false;
     fetchSlots(psychologistId, ymd(month), ymd(new Date(month.getFullYear(), month.getMonth() + 1, 0)), kind, tz)
-      .then((map) => { if (!off) setDays({ key: monthKey, map, err: false }); })
-      .catch(() => { if (!off) setDays({ key: monthKey, map: {}, err: true }); });
+      .then((map) => { if (!off) setMonths((m) => ({ ...m, [monthKey]: { map, err: false } })); })
+      .catch(() => { if (!off) setMonths((m) => ({ ...m, [monthKey]: { map: {}, err: true } })); });
     return () => { off = true; };
   }, [monthKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  const daysBusy = days.key !== monthKey;
-  const openDays = useMemo(() => without(daysBusy ? {} : days.map, lost), [days, daysBusy, lost]);
+  const daysBusy = !months[monthKey];
+  const openDays = useMemo(() => without(months[monthKey]?.map || {}, lost), [months, monthKey, lost]);
 
-  const freeOn = useCallback((key) => soonMap[key] || openDays[key] || [], [soonMap, openDays]);
+  const freeOn = useCallback(
+    (key) => soonMap[key] || without(months[keyOf(monthOf(key))]?.map || {}, lost)[key] || [],
+    [soonMap, months, keyOf, lost],
+  );
   const stripDays = useMemo(() => Array.from({ length: 14 }, (_, i) => addDays(todayKey, i)), [todayKey]);
-  const showDay = useCallback((key, fromMonth = false) => {
+  const dayBusy = Boolean(day) && !stripDays.includes(day) && !months[keyOf(monthOf(day))];
+  const showDay = useCallback((key) => {
     setPickedDay(key);
     setPickedMonth(monthOf(key));
-    if (fromMonth) { setCollapse(true); setMonthOpen(false); }
   }, []);
   const choose = useCallback((x) => { if (x) { setSlot(x); setPickedDay(dayKey(x.startsAt, tz)); } }, [tz]);
 
@@ -92,16 +95,13 @@ export function useSessionSlots({ psychologistId, kind, tz }) {
     stripBusy: soonBusy,
     freeOn,
     day,
+    dayBusy,
     showDay,
-    collapsed: Boolean(day) && (collapse || !stripDays.includes(day)),
-    clearPickedDay: () => { setCollapse(false); setPickedDay(null); setPickedMonth(null); },
-    monthOpen,
-    toggleMonth: () => setMonthOpen((v) => !v),
     month,
     moveMonth: (d) => setPickedMonth(new Date(month.getFullYear(), month.getMonth() + d, 1)),
     openDays,
     daysBusy,
-    daysErr: !daysBusy && days.err,
+    daysErr: Boolean(months[monthKey]?.err),
     soonErr: !soonBusy && soon.err,
     retry: () => setReload((n) => n + 1),
     slot,

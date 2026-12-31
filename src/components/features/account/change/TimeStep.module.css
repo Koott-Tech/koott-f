@@ -1,0 +1,29 @@
+/* Reschedule's own parts round the shared TimePicker (Figma 10904:10702, Move to). */
+
+.free {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 32px;
+  padding: 0 var(--spacing-k-12);
+  border-radius: var(--radius-k-full);
+  background: var(--k-ref-bk-quiet);
+  color: var(--k-ref-bk-ink);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+.now {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-k-8);
+  margin: 0;
+  padding: var(--spacing-k-12) var(--spacing-k-16);
+  border-radius: 18px;
+  corner-shape: var(--k-corner);
+  background: var(--k-ref-bk-quiet);
+  color: var(--k-ref-bk-body);
+  font-size: 14px;
+  line-height: 20px;
+}

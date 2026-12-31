@@ -34,7 +34,9 @@ import {
   approvalReason, firstStep, kindOfMenuKey, lateCopy, movedToast, rescheduleBody, sessionLine, slotKindOf, switchKindOf, switchBody,
 } from './changeRules';
 import { CancelStep, ChoicesStep, LateStep, MoveCheck, NoteStep, SwitchList } from './ChangeSteps';
-import { TimeStep } from './TimeStep';
+import { firstNameOf } from '../sessionData';
+import { nameOf, startOf } from '../shared';
+import { FreeChip, TimeStep } from './TimeStep';
 import styles from './ChangeSheet.module.css';
 
 /** The first cancel screen's heading (Figma 10946:11075). */
@@ -84,6 +86,7 @@ export function ChangeSheet({ session, kind, isOpen, onClose, onChanged, timeZon
   // The check and the first cancel screen say it themselves; the cancel one draws its own title.
   let line = sessionLine(session);
   let ownTitle = false;
+  let headEnd;
   switch (view.step) {
     case 'late':
       title = lateCopy(view.kind).title;
@@ -99,14 +102,17 @@ export function ChangeSheet({ session, kind, isOpen, onClose, onChanged, timeZon
       );
       break;
     case 'time':
-      title = phase === 'approve' ? 'Reschedule Request Approval Required' : phase === 'check' ? 'Move your session?' : 'Reschedule Session';
+      title = phase === 'approve' ? 'Reschedule Request Approval Required' : phase === 'check' ? 'Move your session?' : 'Move to';
       if (phase === 'check') line = null;
+      // The step itself says when the session is now.
+      if (phase === 'pick') { line = nameOf(session.psychologist); headEnd = <FreeChip />; }
       body = (
         <TimeStep
           psychologistId={session.psychologist_id}
           kind={slotKindOf(session)}
           tz={tz}
-          submitLabel="Reschedule Session"
+          firstName={firstNameOf(session.psychologist)}
+          from={startOf(session)}
           approval={approval}
           check={(props) => <MoveCheck session={session} timeZone={tz} {...props} />}
           fallbackError="Failed to reschedule session"
@@ -139,6 +145,7 @@ export function ChangeSheet({ session, kind, isOpen, onClose, onChanged, timeZon
           psychologistId={view.therapist.id}
           kind={switchKindOf(session, view.therapist)}
           tz={tz}
+          firstName={firstNameOf(view.therapist)}
           submitLabel="Switch therapist"
           fallbackError="Failed to reschedule session"
           submit={(slot) => clientApi.switchTherapist(session.id, switchBody(view.therapist, slot))}
@@ -167,6 +174,7 @@ export function ChangeSheet({ session, kind, isOpen, onClose, onChanged, timeZon
       title={title}
       description={line}
       hideTitle={ownTitle}
+      headEnd={headEnd}
       className={styles.sheet}
     >
       <div ref={bodyRef} data-change-sheet="" data-step={view.step}>{body}</div>
