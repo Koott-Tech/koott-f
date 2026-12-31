@@ -554,6 +554,23 @@ export const checkoutApi = {
     });
   },
 
+  /** GET /clients/coupons (signed in): the offers this client can still use, as the Response. A
+      Response, so an answer of any kind never signs the client out in the middle of booking. */
+  offers() {
+    return request<Response>('/clients/coupons', { profile: 'response' });
+  },
+
+  /**
+   * POST /payment/hold-slot { psychologistId, scheduledDate, scheduledTime, packageId?, sessionMinutes? }
+   * (signed in): keeps the time while the client reads Review and pay. The Response:
+   * 200 { data: { slotHeldUntil } }, 409 SLOT_TAKEN; a koott-b from before it answers 404.
+   */
+  holdSlot(body: unknown) {
+    return request<Response>('/payment/hold-slot', {
+      profile: 'response', method: 'POST', headers: SEND_JSON, body: JSON.stringify(body),
+    });
+  },
+
   /**
    * POST /phone-verification/:step (send, verify, create-account …): the Response.
    * Signed in, the session cookie goes along (the number is attached to that account);

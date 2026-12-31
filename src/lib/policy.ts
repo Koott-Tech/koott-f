@@ -26,6 +26,15 @@ export const POLICY = { cancellation: CANCELLATION_RULE, refund: REFUND_RULE, ca
 /** "Reschedule free up to 24 hours before your session." */
 export const RESCHEDULE_LINE = `Reschedule free up to ${CANCEL_WINDOW_HOURS} hours before your session.`;
 
+/**
+ * Review and pay's note over Pay (31 Dec design, Figma 10902:9243), for a session that starts
+ * inside the window: "Today's sessions can't be moved or refunded", and in the window but not
+ * today, the same rule with its hours.
+ */
+export const lateSessionLine = (today: boolean): string => (today
+  ? 'Today’s sessions can’t be moved or refunded'
+  : `Sessions within ${CANCEL_WINDOW_HOURS} hours can’t be moved or refunded`);
+
 /** "Cancel up to 24 hours before for a full refund." */
 export const CANCEL_REFUND_LINE = `Cancel up to ${CANCEL_WINDOW_HOURS} hours before for a full refund.`;
 

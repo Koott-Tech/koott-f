@@ -59,7 +59,7 @@ test('chosen on the plan step: an individual session, nothing to pay; the bookin
     package_id: 'cp1', psychologist_id: 't-1', scheduled_date: '2026-12-21', scheduled_time: '15:00',
   });
   expect(paymentApi.createPaymentOrder).not.toHaveBeenCalled();
-  expect(result.current.booked).toEqual({ startsAt: SLOT.startsAt, left: 2 });
+  expect(result.current.booked).toEqual({ startsAt: SLOT.startsAt, left: 2, sessionId: 's1', number: 1, total: 3 });
   expect(clearClientReads).toHaveBeenCalled();
 });
 

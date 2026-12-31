@@ -25,12 +25,12 @@ import { NO_LONGER_CODE } from '@/lib/notBookable';
 import { isTakenAnswer, orderRefusal } from '@/lib/orderRefusal';
 import { istBookingValues } from '@/lib/bookingZones';
 import { nextOfPackage } from '@/lib/sessionLengths';
-import { SESSION_LENGTH_LABEL, clientTimeZone } from '@/lib/sessionSlots';
+import { SESSION_LENGTH_LABEL, SESSION_MINUTES, clientTimeZone } from '@/lib/sessionSlots';
 import { RAZORPAY_THEME_COLOUR } from '@/styles/paymentTheme';
 import { ageFromYear } from '@/components/features/login/AboutYouForm';
 import { TYPE_LABEL, bookingForBody, itemKindOf, readType } from './constants';
 import { confirmPayment, loadRazorpay } from './payment';
-import { holdLeft } from './holdClock';
+import { useSlotHold } from './useSlotHold';
 
 /** koott-b's refusal words, said before booking when the row already shows them (story 8.2). */
 export const PLAN_TEXT = {
@@ -56,7 +56,6 @@ export function usePayment({
   const [blockedPlan, setBlockedPlan] = useState(null);
   const [payFailed, setPayFailed] = useState(null);
   const [heldUntil, setHeldUntil] = useState(null);
-  const [held, setHeld] = useState({ until: null, left: '' });
   const [payStage, setPayStage] = useState(null); // 'order' | 'opening' | 'confirming'
   const [pkgMode, setPkgMode] = useState(null);
   const [pkgErr, setPkgErr] = useState('');
@@ -91,30 +90,37 @@ export function usePayment({
     if (q.get('preview') === 'booked') {
       setPaidDone({
         startsAt: new Date(Date.now() + 864e5).toISOString(), sessionId: null,
-        orderId: 'preview', amount: 3500, kind: 'individual', saved: 498,
+        orderId: 'preview', amount: 3500, paid: 3500, kind: 'individual', saved: 498,
       });
     }
   }, []);
 
-  /* The hold strip's countdown on the Failed state, to the real expiry of the lock
-     (story 4.3: holdClock; '' at 00:00, so the strip goes at once). */
-  useEffect(() => {
-    if (!payFailed || !heldUntil) return undefined;
-    let id = null;
-    const tick = () => {
-      const left = holdLeft(heldUntil, Date.now());
-      setHeld({ until: heldUntil, left });
-      if (!left && id) { clearInterval(id); id = null; }
-    };
-    tick();
-    id = setInterval(tick, 1000);
-    return () => { if (id) clearInterval(id); };
-  }, [payFailed, heldUntil]);
-  // Only this failure's own hold counts (a closed state or another order shows none).
-  const heldLeft = payFailed && heldUntil && held.until === heldUntil ? held.left : '';
+  /* Review holds the time while it is read, and the Failed state says how long the order's
+     own hold still runs: one clock (useSlotHold), to the end koott-b gave. */
+  const holdPlan = plan && !plan.fromPlan && plan.id ? plan.id : null;
+  const heldMinutes = SESSION_MINUTES[kind];
+  const hold = useSlotHold({
+    wanted: step === 4 && !closed && !slotUnchecked && !paidDone && !booked && Boolean(plan && kind && therapist)
+      && isAuthenticated() && (!user?.role || user.role === 'client'),
+    busy: paying || confirming || Boolean(payStage) || Boolean(payFailed),
+    slot,
+    body: slot && therapist ? {
+      psychologistId: therapist.id,
+      scheduledDate: istBookingValues(slot).scheduledDate,
+      scheduledTime: String(istBookingValues(slot).scheduledTime || '').slice(0, 5), // hold-slot reads HH:MM
+      ...(holdPlan ? { packageId: holdPlan } : {}),
+      // koott-b reads the length off the package; a couple's session, and a plan, name theirs.
+      ...((!holdPlan || kind === 'couple') && heldMinutes ? { sessionMinutes: heldMinutes } : {}),
+    } : null,
+    heldUntil,
+    setHeldUntil,
+    onTaken: onSlotTaken,
+  });
+  const heldLeft = hold.left;
 
-  const applyCoupon = useCallback(async (amount) => {
-    const code = couponText.trim().toUpperCase();
+  // `picked`: an offer's own code ("Use" in the coupon sheet); without it, what was typed.
+  const applyCoupon = useCallback(async (amount, picked) => {
+    const code = (typeof picked === 'string' ? picked : couponText).trim().toUpperCase();
     if (!code || couponState === 'checking') return false;
     setCouponState('checking'); setCouponErr('');
     try {
@@ -194,7 +200,8 @@ export function usePayment({
         clientEmail: about.email,
         clientPhone: verified?.phone || accountPhone,
         phoneVerificationToken: verified?.token,
-        clientAge: ageFromYear(about.year) || null,
+        // Booking no longer asks for the year of birth; an account that has one still sends the age.
+        ...(ageFromYear(about.year) ? { clientAge: ageFromYear(about.year) } : {}),
         emergencyContact: about.emergency || null,
         clientTimeZone: browserTz,
         sessionMode,
@@ -237,6 +244,7 @@ export function usePayment({
           setPaidDone({
             startsAt: slot.startsAt, sessionId: done.sessionId, orderId: resp.razorpay_order_id,
             amount: plan?.price, kind,
+            paid: Number(o.amountInPaise) / 100, // what was charged: the ticket's "Paid"
             // What Review's "You saved" said: the pack's saving plus the coupon (Figma 7858:85923).
             saved: (!pkgMode && sessions > 1 ? Math.max(Math.round(unitPrice * sessions - Number(plan?.price || 0)), 0) : 0)
               + (Number(billCoupon?.discountAmount) || 0),
@@ -346,7 +354,10 @@ export function usePayment({
         scheduled_time: scheduledTime,
       });
       if (res && res.success === false) throw Object.assign(new Error(res.message || res.error), { code: res.code, body: res });
-      setBooked({ startsAt: slot.startsAt, left: Math.max(pkgLeft - 1, 0) });
+      setBooked({
+        startsAt: slot.startsAt, left: Math.max(pkgLeft - 1, 0), sessionId: res?.data?.session?.id || null,
+        number: pkgSessionNo, total: pkgTotal,
+      });
       if (isPlanPurchase(pkgMode)) clearClientReads().catch(() => {});
     } catch (e) {
       if (e?.code === NO_LONGER_CODE && e.message) { onRefused({ text: e.message, paid: true }); return; }
@@ -402,8 +413,10 @@ export function usePayment({
 
   return {
     pay, paying, payErr, payBlocked, payFailed, heldLeft, payStage, retryPayment, closeFailed,
-    pkgMode, pkgErr, pkgUnread, readPackageAgain, pkgTotal, pkgSessionNo, confirming, booked, confirmPackageSession, startPlanMode, leavePlanMode,
+    pkgMode, pkgErr, pkgUnread, readPackageAgain, pkgTotal, pkgSessionNo, pkgLeft: Math.max(pkgLeft - 1, 0), confirming, booked, confirmPackageSession, startPlanMode, leavePlanMode,
     paidDone, setPendingPay,
+    // Review's hold ran out: { over, minutes, keeping, keep, dismiss } (sheets/HoldSheet).
+    hold,
     // coupon: koott-b's answer for the plan shown now (the bill's); heldCoupon: the code
     // kept, also while it is re-checked (the "applied" card); couponChecking: Pay waits.
     coupon: billCoupon, heldCoupon: pkgMode ? null : coupon, couponChecking, couponNote, setCouponNote,

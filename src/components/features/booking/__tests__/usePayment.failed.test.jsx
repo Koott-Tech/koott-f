@@ -82,7 +82,7 @@ test('a declined card: Failed shows, the strip counts 10:00 → 00:01, then goes
   expect(events('payment_attempt_failed')).toHaveLength(1);
   expect(checkoutApi.reportFailure).toHaveBeenCalledTimes(1);
   await tick(9 * 60_000 + 59_000);
-  expect(result.current.heldLeft).toBe('00:01');
+  expect(result.current.heldLeft).toBe('0:01');
   await tick(1000);
   expect(result.current.heldLeft).toBe('');
   // The Failed state stays, and Try again still works (req 5).
@@ -94,7 +94,7 @@ test('Try again: Failed closes and a new order opens checkout once; a second fai
   await act(async () => { await result.current.pay(); });
   await failLast();
   await tick(5 * 60_000);
-  expect(result.current.heldLeft).toBe('05:00');
+  expect(result.current.heldLeft).toBe('5:00');
   expect(events('payment_opened')).toHaveLength(1);
 
   // The second order holds the slot afresh: 15 minutes from now.
@@ -146,7 +146,7 @@ test('closeFailed (Back, Esc): Failed closes, no order, no event', async () => {
   track.mockClear();
   act(() => { result.current.closeFailed(); });
   expect(result.current.payFailed).toBeNull();
-  expect(result.current.heldLeft).toBe('');
+  expect(result.current.heldLeft).toBe('10:00'); // the order still holds the time: Review says so
   expect(paymentApi.createPaymentOrder).toHaveBeenCalledTimes(1);
   expect(track).not.toHaveBeenCalled();
 });
@@ -189,7 +189,7 @@ test('in development ?payfail=1 still draws the Failed state, with a hold (compi
   window.history.replaceState(null, '', '/book/meera-nair?payfail=1');
   const { result } = setup();
   expect(result.current.payFailed).toEqual({ reason: 'preview' });
-  expect(result.current.heldLeft).toBe('09:42');
+  expect(result.current.heldLeft).toBe('9:42');
   window.history.replaceState(null, '', '/');
 });
 

@@ -1,6 +1,6 @@
 /**
  * Story 4.3, requirement 5: the hold strip's clock. It counts to koott-b's
- * slotHeldUntil (never a fixed number of minutes) and is empty at 00:00, past it,
+ * slotHeldUntil (never a fixed number of minutes) and is empty at 0:00, past it,
  * and with no slotHeldUntil. Instants only, so the answer is the same in every
  * time zone (run under TZ=UTC and TZ=America/Los_Angeles; near IST midnight too).
  */
@@ -15,11 +15,11 @@ test('10:00 left', () => {
 });
 
 test('00:01 left', () => {
-  expect(holdLeft(at(1000), NOW)).toBe('00:01');
+  expect(holdLeft(at(1000), NOW)).toBe('0:01');
 });
 
-test('a part of a second still shows 00:01, so 00:00 is never drawn', () => {
-  expect(holdLeft(at(400), NOW)).toBe('00:01');
+test('a part of a second still shows 0:01, so 0:00 is never drawn', () => {
+  expect(holdLeft(at(400), NOW)).toBe('0:01');
 });
 
 test('00:00: the hold has run out, nothing to show', () => {
