@@ -7,10 +7,11 @@ import { atRazorpay, day, rows, settings, visit, WHO } from './stack.mjs';
 
 const dialog = (page) => page.getByRole('dialog');
 
-async function giveNumberAndCode(page, phone) {
+/** The number, then the code. Booking's sheet says "Send code"; the site's own login says "Continue". */
+async function giveNumberAndCode(page, phone, send = 'Continue') {
   const sheet = dialog(page).first();
   await sheet.getByRole('textbox', { name: /WhatsApp number/ }).fill(phone.slice(3));
-  await sheet.getByRole('button', { name: 'Continue' }).click();
+  await sheet.getByRole('button', { name: send }).click();
   await page.getByRole('textbox', { name: 'Digit 1 of 6' }).pressSequentially(settings.PHONE_OTP_TEST_CODE);
 }
 
@@ -24,52 +25,46 @@ test('sign in, book and pay, reschedule, cancel, refund', async ({ page, browser
   const scan = async (name, scope) => { await quiet(page); await scanScreen(page, `${name} · ${info.project.name}`, scope); };
   const inSheet = { include: '[role="dialog"]' };
 
-  await test.step('booking asks for her number; the code signs her in', async () => {
-    await page.goto(`/book/${her.slug}`);
-    await expect(sheet.first().getByRole('textbox', { name: /WhatsApp number/ })).toBeVisible();
-    await scan('Containers · number', inSheet);
-    await giveNumberAndCode(page, her.phone);
-    const isNew = page.getByText('A little about you').first();
-    const known = page.getByRole('button', { name: 'Continue booking' }); // this journey ran before on the same data
-    await expect(isNew.or(known).first()).toBeVisible();
-    if (await known.isVisible()) await known.click();
-    else {
-      await page.getByRole('textbox', { name: 'Your name' }).fill(her.name);
-      await page.getByRole('textbox', { name: 'Email' }).fill(her.email);
-      await page.getByRole('button', { name: /Year of birth/ }).click();
-      await page.getByRole('option', { name: '1990', exact: true }).click();
-      await page.getByRole('button', { name: /Gender/ }).click();
-      await page.getByRole('option').first().click();
-      await scan('Containers · about you', inSheet);
-      await page.getByRole('button', { name: 'Continue' }).last().click();
-    }
-    await expect(sheet).toHaveCount(0);
-  });
-
   const booked = day(4);
-  await test.step('type, plan, time, mode, who for, review', async () => {
-    await page.getByRole('button', { name: 'Individual therapy' }).click();
-    await expect(page.getByRole('heading', { name: 'Select session plan' })).toBeVisible();
-    await scan('Containers · plan');
-    await page.getByRole('button', { name: /^1 session/ }).first().click();
-    await expect(page.getByRole('heading', { name: 'Select slot' })).toBeVisible();
-    await page.getByRole('button', { name: new RegExp(`\\b${booked.long}`) }).first().click();
+  await test.step('kind, time, plan: each tap moves on, with nothing asked before', async () => {
+    await page.goto(`/book/${her.slug}`);
+    await expect(page.getByRole('heading', { name: 'What kind of session?' })).toBeVisible();
+    await expect(sheet).toHaveCount(0);
+    await page.getByRole('button', { name: /^Individual\b/ }).click();
+    await expect(page.getByRole('heading', { name: 'Pick a time' })).toBeVisible();
+    await page.locator(`[data-day="${booked.iso}"]`).click();
     await scan('Containers · slot');
     await page.getByRole('group', { name: 'Free start times' }).getByRole('button', { name: '10:00 AM', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'How would you like to talk?' })).toBeVisible();
-    await page.getByRole('tab', { name: 'Online' }).click();
-    await page.getByRole('button', { name: 'Video call' }).click();
-    await expect(page.getByRole('heading', { name: 'Booking for' })).toBeVisible();
-    await page.getByRole('button', { name: 'Continue' }).click();
-    await expect(page.getByRole('heading', { name: 'Review and pay' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Choose a plan' })).toBeVisible();
+    await scan('Containers · plan');
+    await page.getByRole('button', { name: /^Single session\b/ }).click();
+  });
+
+  await test.step('booking asks for her number; the code signs her in, then Review', async () => {
+    await expect(page.getByRole('dialog', { name: 'Where should we send your link?' })).toBeVisible();
+    await scan('Containers · number', inSheet);
+    await giveNumberAndCode(page, her.phone, 'Send code');
+    const isNew = page.locator('[data-contact-form]');
+    const review = page.getByRole('heading', { name: 'Review and pay' }); // at once when this journey ran before on the same data
+    await expect(isNew.or(review).first()).toBeVisible();
+    if (await isNew.isVisible()) {
+      await page.getByRole('textbox', { name: 'Name' }).fill(her.name);
+      await page.getByRole('textbox', { name: 'Email id' }).fill(her.email);
+      await scan('Containers · about you', inSheet);
+      await page.getByRole('button', { name: 'Continue to review' }).click();
+    }
+    await expect(review).toBeVisible();
+    await expect(sheet).toHaveCount(0);
     await scan('Containers · review');
   });
 
   await test.step('she pays; the session is booked', async () => {
     await page.getByRole('button', { name: 'Pay ₹1,500' }).click();
-    await expect(page.getByText('Session booked', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'You’re booked' })).toBeVisible();
     expect(windows).toHaveLength(1);
     expect(windows[0]).toMatchObject({ key: settings.RAZORPAY_KEY_ID, amount: 150000, currency: 'INR' });
+    await scan('Containers · ticket');
+    await page.getByRole('button', { name: 'View my session' }).click();
     await expect(page).toHaveURL(/\/profile\/sessions\/[0-9a-f-]{36}$/);
     await scan('Containers · session');
   });
@@ -105,8 +100,9 @@ test('sign in, book and pay, reschedule, cancel, refund', async ({ page, browser
     await scan('Containers · change sheet', inSheet);
     await sheet.getByRole('button', { name: /Change Date & Time/ }).click();
     await expect(sheet.getByRole('heading', { name: 'Move to' })).toBeVisible();
-    await sheet.getByRole('button', { name: new RegExp(`\\b${moved.long}`) }).first().click();
+    await sheet.locator(`[data-day="${moved.iso}"]`).click();
     await sheet.getByRole('button', { name: '3:00 PM', exact: true }).click();
+    await expect(sheet.getByRole('heading', { name: 'Move your session?' })).toBeVisible();
     await scan('Containers · new time', inSheet);
     await sheet.getByRole('button', { name: 'Move session' }).click();
     await expect(page.getByText(/^Moved\. /)).toBeVisible();

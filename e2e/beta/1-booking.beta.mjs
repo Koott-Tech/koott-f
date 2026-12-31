@@ -40,25 +40,14 @@ test('1. a client signs in, books, pays and moves the session one day later', as
   await test.step('she signs in first, with email and password', () => signIn(page, 'client', `/book/${slug}`));
 
   await test.step(`she chooses a session on ${free.iso} at ${time}`, async () => {
-    await page.getByRole('button', { name: 'Individual therapy' }).click();
-    await expect(page.getByRole('heading', { name: 'Select session plan' })).toBeVisible();
-    await page.getByRole('button', { name: /^1 session/ }).first().click();
-    await expect(page.getByRole('heading', { name: 'Select slot' })).toBeVisible();
-    await page.getByRole('button', { name: new RegExp(`\\b${free.long}`) }).first().click();
+    await expect(page.getByRole('heading', { name: 'What kind of session?' })).toBeVisible();
+    await page.getByRole('button', { name: /^Individual\b/ }).click();
+    await expect(page.getByRole('heading', { name: 'Pick a time' })).toBeVisible();
+    await page.locator(`[data-day="${free.iso}"]`).click();
     await page.getByRole('group', { name: 'Free start times' }).getByRole('button', { name: time, exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'How would you like to talk?' })).toBeVisible();
-    await page.getByRole('tab', { name: 'Online' }).click();
-    await page.getByRole('button', { name: 'Video call' }).click();
-    await expect(page.getByRole('heading', { name: 'Booking for' })).toBeVisible();
-    // koott-b's made-up client has no year of birth and no gender; without them "Continue" stays grey.
-    const go = page.getByRole('button', { name: 'Continue' });
-    if (await go.getAttribute('aria-disabled') === 'true') {
-      for (const [field, choice] of [[/Year of birth/, '1990'], [/Gender/, undefined]]) {
-        await page.getByRole('button', { name: field }).click();
-        await page.getByRole('option', choice ? { name: choice, exact: true } : {}).first().click();
-      }
-    }
-    await go.click();
+    // "Use your pack" instead of "Choose a plan" if she holds one with this therapist: a single session is sold there too.
+    await expect(page.getByRole('heading', { name: /^(Choose a plan|Use your pack)$/ })).toBeVisible();
+    await page.getByRole('button', { name: /^Single session\b/ }).click();
     await expect(page.getByRole('heading', { name: 'Review and pay' })).toBeVisible();
   });
 
@@ -75,8 +64,10 @@ test('1. a client signs in, books, pays and moves the session one day later', as
     await page.getByRole('button', { name: /^Pay ₹/ }).click();
     await expect.poll(() => razorpay.length, { timeout: 60_000 }).toBe(1);
     refuseLiveKey(razorpay[0].key); // the window did not open then; this says so at once
-    await page.waitForURL(/\/profile\/sessions\/[0-9a-f-]{36}$/, { timeout: standIn ? 60_000 : 10 * 60_000 });
-    await expect(page.getByText('Session booked', { exact: true })).toBeVisible();
+    // The ticket stays until she leaves it (31 Dec).
+    await expect(page.getByRole('heading', { name: 'You’re booked' })).toBeVisible({ timeout: standIn ? 60_000 : 10 * 60_000 });
+    await page.getByRole('button', { name: 'View my session' }).click();
+    await page.waitForURL(/\/profile\/sessions\/[0-9a-f-]{36}$/);
     expect(razorpay).toHaveLength(1);
     expect(razorpay[0].currency).toBe('INR');
   });
@@ -84,7 +75,7 @@ test('1. a client signs in, books, pays and moves the session one day later', as
 
   await test.step('it is in her sessions, and its time is gone for a second visitor', async () => {
     await page.goto('/profile/sessions');
-    await page.getByRole('article').filter({ hasText: free.short }).filter({ hasText: new RegExp(time, 'i') }).getByRole('button', { name: 'View details' }).first().click();
+    await page.getByRole('article').filter({ hasText: free.short }).filter({ hasText: new RegExp(time, 'i') }).getByRole('button', { name: /^Session with .*, details$/ }).first().click();
     await expect(page).toHaveURL(new RegExp(`/profile/sessions/${id}$`));
     const { sessions } = await as('client', 'GET', '/clients/sessions?limit=100');
     expect(sessions.find((s) => s.id === id)).toMatchObject({ scheduled_date: free.iso });
@@ -98,8 +89,9 @@ test('1. a client signs in, books, pays and moves the session one day later', as
     await page.getByRole('button', { name: 'Reschedule or cancel' }).click();
     await sheet.getByRole('button', { name: /Change Date & Time/ }).click();
     await expect(sheet.getByRole('heading', { name: 'Move to' })).toBeVisible();
-    await sheet.getByRole('button', { name: new RegExp(`\\b${next.long}`) }).first().click();
+    await sheet.locator(`[data-day="${next.iso}"]`).click();
     await sheet.getByRole('button', { name: to, exact: true }).click();
+    await expect(sheet.getByRole('heading', { name: 'Move your session?' })).toBeVisible();
     await sheet.getByRole('button', { name: 'Move session' }).click();
     await expect(page.getByText(/^Moved\. /)).toBeVisible();
   });

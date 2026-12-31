@@ -20,6 +20,7 @@ import { E2E_REVALIDATE_SECRET } from '../support/mock/env.mjs';
 import { BOOKED_SESSION_ID, ORDER_ID, PAYMENT_ID, PLAN_ORDER_ID, TEST_SIGNATURE } from '../support/mock/fixtures/payments.mjs';
 import { THERAPIST, THERAPIST_SLUG } from '../support/mock/fixtures/therapists.mjs';
 import { signIn } from '../support/mockBackend.mjs';
+import { pickKind, pickPlan, pickTime } from '../journeys/support/book.mjs';
 import { stubRazorpay } from '../journeys/support/razorpay-stub.mjs';
 import { stubVendors } from './vendor-stubs.mjs';
 
@@ -39,7 +40,9 @@ async function visit(context, baseURL, { consent = BOTH, overrides = {}, payment
     // Once only: the test changes the choice itself later on.
     if (choice && !localStorage.getItem('koott_consent')) localStorage.setItem('koott_consent', JSON.stringify({ ...choice, version: 'v2', at }));
   }, { choice: consent, at: FIXED_NOW_MS });
-  const api = await installMockBackend(context, { appOrigin: baseURL, overrides });
+  // She holds no pack with Meera, so the plan step sells one ("Choose a plan").
+  const answers = { 'GET /clients/packages': () => ({ clientPackages: [] }), ...overrides };
+  const api = await installMockBackend(context, { appOrigin: baseURL, overrides: answers });
   const checkout = await stubRazorpay(context, { outcome: payment });
   const vendors = await stubVendors(context, { blockGoogle });
   await signIn(context, 'client');
@@ -52,17 +55,13 @@ const cookieNames = async (context) => (await context.cookies()).map((c) => c.na
 
 /** From a therapist's Book page (or `/book/<slug>` itself) to Review. */
 async function toReview(page) {
-  await expect(page.getByRole('heading', { name: 'What kind of session are you looking for?' })).toBeVisible();
-  await page.getByRole('button', { name: 'Individual therapy' }).click();
-  await page.getByRole('tab', { name: 'Single' }).click();
-  await page.getByRole('button', { name: /^1 session\b.*₹1,500/ }).click();
-  await page.getByRole('group', { name: 'Free start times' }).getByRole('button', { name: '3:00 PM' }).click();
-  await page.getByRole('tab', { name: 'Online' }).click();
-  await page.getByRole('button', { name: 'Video call' }).click();
-  await expect(page.getByRole('heading', { name: 'Booking for' })).toBeVisible();
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await pickKind(page);
+  await pickTime(page, '3:00 PM');
+  await pickPlan(page, 'single');
   await expect(page.getByRole('heading', { name: 'Review and pay' })).toBeVisible();
 }
+/** The ticket, on the Book page or the result page: it stays until she leaves it (31 Dec). */
+const expectBooked = (page) => expect(page.getByRole('heading', { name: 'You’re booked' })).toBeVisible();
 async function book(page) {
   await page.goto(`/book/${THERAPIST_SLUG}`);
   await toReview(page);
@@ -87,19 +86,20 @@ test.describe('one payment, one conversion', () => {
   test('booked in place: one, and still one after a reload, days later, and in a second tab', async ({ context, baseURL }) => {
     const { api, vendors, page } = await visit(context, baseURL);
     await book(page);
-    await expect(page.getByText('Session booked', { exact: true })).toBeVisible();
-    await expect(page).toHaveURL(new RegExp(`/profile/sessions/${BOOKED_SESSION_ID}$`));
+    await expectBooked(page);
     await expectCounted(vendors);
     await expect.poll(() => record(page)).toMatchObject({ ads: 'sent', analytics: 'sent' });
     const reads = statusReads(api).length;
     expect(reads).toBe(1);
+    await page.getByRole('button', { name: 'View my session' }).click();
+    await expect(page).toHaveURL(new RegExp(`/profile/sessions/${BOOKED_SESSION_ID}$`));
 
     await test.step('the result page, opened and reloaded', async () => {
       await page.goto(RESULT);
-      await expect(page.getByText('Session booked', { exact: true })).toBeVisible();
+      await expectBooked(page);
       await page.goto(RESULT);
       await page.reload();
-      await expect(page.getByText('Session booked', { exact: true })).toBeVisible();
+      await expectBooked(page);
       await settle(page);
       await expectCounted(vendors);
     });
@@ -134,7 +134,7 @@ test.describe('one payment, one conversion', () => {
     await settle(page, 2000);
     expectNotCounted(vendors);
     api.state.order.status = 'success'; // the payment message arrives
-    await expect(page.getByText('Session booked', { exact: true })).toBeVisible();
+    await expectBooked(page);
     await expectCounted(vendors);
     // The message arrives a second time: koott-b's row is the same, and so is the count.
     api.state.order.status = 'success';
@@ -178,7 +178,8 @@ test.describe('one payment, one conversion', () => {
   test('Google\'s script blocked: the booking is as always; the next visit sends it once', async ({ context, baseURL }) => {
     const { vendors, page } = await visit(context, baseURL, { blockGoogle: true });
     await book(page);
-    await expect(page.getByText('Session booked', { exact: true })).toBeVisible();
+    await expectBooked(page);
+    await page.getByRole('button', { name: 'View my session' }).click();
     await expect(page).toHaveURL(new RegExp(`/profile/sessions/${BOOKED_SESSION_ID}$`));
     await settle(page);
     expectNotCounted(vendors);
@@ -193,7 +194,7 @@ test.describe('no payment, no conversion', () => {
   test('a declined card', async ({ context, baseURL }) => {
     const { api, vendors, page } = await visit(context, baseURL, { payment: 'fail' });
     await book(page);
-    await expect(page.getByRole('heading', { name: 'Payment didn’t go through' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Let’s try that once more' })).toBeVisible();
     await settle(page);
     expectNotCounted(vendors);
     expect(statusReads(api)).toEqual([]);
@@ -240,7 +241,7 @@ test.describe('no consent, no advertising', () => {
       await page.goto('/');
       await expect(page.locator('[data-therapist-card]')).toHaveCount(6);
       await book(page);
-      await expect(page.getByText('Session booked', { exact: true })).toBeVisible();
+      await expectBooked(page);
       await settle(page);
       expect(vendors.advertising()).toEqual([]);
       expectNotCounted(vendors);
@@ -275,7 +276,7 @@ test.describe('no consent, no advertising', () => {
     await page.locator(`a[href="/book/${THERAPIST_SLUG}"]`).first().click(); // the same page load: both tags are still there
     await toReview(page);
     await page.getByRole('button', { name: 'Pay ₹1,500' }).click();
-    await expect(page.getByText('Session booked', { exact: true })).toBeVisible();
+    await expectBooked(page);
     await settle(page);
     expectNotCounted(vendors);
     expect(vendors.advertising()).toHaveLength(before);
@@ -301,8 +302,9 @@ test('nothing about health leaves: a visit from an ad to a condition page, to th
   await page.goto(`/service-page/${THERAPIST_SLUG}`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Meera Nair');
   await book(page);
-  await expect(page.getByText('Session booked', { exact: true })).toBeVisible();
+  await expectBooked(page);
   await expectCounted(vendors);
+  await page.getByRole('button', { name: 'View my session' }).click();
   await expect(page).toHaveURL(new RegExp(`/profile/sessions/${BOOKED_SESSION_ID}$`));
   await page.goto('/');
   await expect.poll(() => vendors.meta('PageView').length).toBe(1);
@@ -311,7 +313,7 @@ test('nothing about health leaves: a visit from an ad to a condition page, to th
   const SECRETS = {
     condition: /anxiety|depress|treatment|sleep/i,
     therapist: new RegExp(`meera|nair|${THERAPIST_SLUG}|${THERAPIST.id}|counsellor`, 'i'),
-    'session type or plan': /individual|therapy|video|couple|1 session/i,
+    'session type or plan': /individual|therapy|video|couple|single session|1 session/i,
     'date or time': /2026-12-08|15:00|3:00/,
     'what was searched': /panic|worry|utm_term|utm_content/i,
     'order, payment or session id': new RegExp(`${ORDER_ID}|${PAYMENT_ID}|${TEST_SIGNATURE}|${BOOKED_SESSION_ID}|razorpay`),

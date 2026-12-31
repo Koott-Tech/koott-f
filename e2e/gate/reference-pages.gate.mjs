@@ -46,7 +46,7 @@ const PAGES = [
   { id: 'session-details', name: 'Session details', path: `/profile/sessions/${SESSION_ID}`, client: true, ready: (p) => p.getByText('Meera Nair') },
   { id: 'payments', name: 'Payments', path: '/profile/payments', client: true, ready: (p) => p.getByText('₹8,100') },
   { id: 'refunds', name: 'Refunds', path: '/profile/refunds', client: true, ready: (p) => p.getByText('₹1,200') },
-  { id: 'refund-details', name: 'Refund details', path: `/profile/refunds/${REFUND_ID}`, client: true, ready: (p) => p.getByRole('heading', { name: 'Refund completed' }) },
+  { id: 'refund-details', name: 'Refund details', path: `/profile/refunds/${REFUND_ID}`, client: true, ready: (p) => p.getByRole('heading', { level: 1, name: /is back with you$/ }) },
   { id: 'ad-landing', name: 'Ad landing', path: '/lp/anxiety-treatment', ready: (p) => p.getByText('Meera Nair') },
   { id: 'concern-page', name: 'Concern page', path: '/conditions/anxiety', ready: (p) => p.getByRole('heading', { level: 1 }) },
   // Story 3.10: Online therapy v2 (Figma 10312:9165), new at this URL.
@@ -618,45 +618,33 @@ test.describe('Login page', () => {
 /* Booking states the 7 Booking shots (the type step) don't take (story 3.3; Figma
    "Booking Flow" 7858:85648). Each opens /book/<slug> signed in, as the Booking shots
    do, and walks forward with the paused clock:
-     plan          Individual therapy picked: Packages / Single (7858:85805)
-     slot          a 3-session pack picked: today in the strip, its free starts (7858:85753)
-     month         "View more dates" open: the month under the strip
-     mode          3:00 PM picked: Online / In-person, the call rows (7858:85858)
-     booking for   Video call picked: Myself from the account (10283:32545)
-     review        Continue: Review and pay with the pack bill (7858:85934)
-     coupon sheet  "Have a coupon?" on Review: Coupons & Offers (7999:3426)
-     edit sheet    the Mode row on Review: the mode step in a sheet
+     slot          Individual picked: today in the strip, its free starts
+     month         "More dates": the month in its sheet
+     plan          3:00 PM picked: the packs, then the single session
+     review        the 3-session pack picked: Review and pay with the pack's bill
+     coupon sheet  "Add a coupon" on Review
+     edit sheet    "Meet on" on Review: how to meet, in its sheet
      leave         a header link from Review (from 1024, where the header shows its links):
-                   "Leaving already?" with the slot still reserved
+                   "Leaving already?" with the slot still held
+   The steps "How would you like to talk?" and "Booking for" went with the 31 Dec design. She
+   holds no pack here, so the plan step is "Choose a plan".
    The sheets portal inside the page's 12 Dec scope, so the content area holds them. */
 const tick = (p, ms = 1000) => advance(p, ms);
 const bookingTo = {
-  plan: async (p) => {
-    await p.getByRole('button', { name: 'Individual therapy' }).click();
-    await p.getByRole('heading', { name: 'Select session plan' }).waitFor({ state: 'visible' });
-    await tick(p);
-  },
   slot: async (p) => {
-    await bookingTo.plan(p);
-    await p.getByRole('button', { name: /^3 sessions/ }).click();
-    await p.getByRole('heading', { name: 'Select slot' }).waitFor({ state: 'visible' });
+    await p.getByRole('button', { name: /^Individual\b/ }).click();
+    await p.getByRole('heading', { name: 'Pick a time' }).waitFor({ state: 'visible' });
     await settle(p);
   },
-  mode: async (p) => {
+  plan: async (p) => {
     await bookingTo.slot(p);
-    await p.getByRole('group', { name: 'Free start times' }).getByRole('button', { name: '3:00 PM' }).click();
-    await p.getByRole('heading', { name: 'How would you like to talk?' }).waitFor({ state: 'visible' });
-    await tick(p);
-  },
-  about: async (p) => {
-    await bookingTo.mode(p);
-    await p.getByRole('button', { name: 'Video call' }).click();
-    await p.getByRole('heading', { name: 'Booking for' }).waitFor({ state: 'visible' });
+    await p.getByRole('group', { name: 'Free start times' }).getByRole('button', { name: '3:00 PM', exact: true }).click();
+    await p.getByRole('heading', { name: 'Choose a plan' }).waitFor({ state: 'visible' });
     await tick(p);
   },
   review: async (p) => {
-    await bookingTo.about(p);
-    await p.getByRole('button', { name: 'Continue' }).click();
+    await bookingTo.plan(p);
+    await p.getByRole('button', { name: /^3 sessions\b/ }).click();
     await p.getByRole('heading', { name: 'Review and pay' }).waitFor({ state: 'visible' });
     await settle(p);
   },
@@ -667,14 +655,14 @@ const BOOKING_STATES = [
   {
     id: 'booking-month',
     name: 'Booking · month',
+    capture: (p) => p, // the screen: the month is a sheet over it (31 Dec)
     act: async (p) => {
       await bookingTo.slot(p);
-      await p.getByRole('button', { name: 'View more dates' }).click();
+      await p.getByRole('button', { name: 'More dates' }).click();
+      await p.getByRole('dialog', { name: 'Pick a date' }).waitFor({ state: 'visible' });
       await settle(p);
     },
   },
-  { id: 'booking-mode', name: 'Booking · mode', act: bookingTo.mode },
-  { id: 'booking-for', name: 'Booking · booking for', act: bookingTo.about },
   { id: 'booking-review', name: 'Booking · review', act: bookingTo.review },
   {
     id: 'booking-coupon-sheet',
@@ -682,8 +670,8 @@ const BOOKING_STATES = [
     name: 'Booking · coupon sheet',
     act: async (p) => {
       await bookingTo.review(p);
-      await p.getByRole('button', { name: 'Have a coupon?' }).click();
-      await p.getByRole('dialog', { name: 'Coupons & Offers' }).waitFor({ state: 'visible' });
+      await p.getByRole('button', { name: 'Add a coupon' }).click();
+      await p.getByRole('dialog', { name: 'Add a coupon' }).waitFor({ state: 'visible' });
       await tick(p);
     },
   },
@@ -693,8 +681,8 @@ const BOOKING_STATES = [
     name: 'Booking · edit sheet',
     act: async (p) => {
       await bookingTo.review(p);
-      await p.getByRole('button', { name: /^Mode/ }).click();
-      await p.getByRole('dialog', { name: 'How would you like to talk?' }).waitFor({ state: 'visible' });
+      await p.getByRole('button', { name: /^Meet on: / }).click();
+      await p.getByRole('dialog', { name: 'How would you like to meet?' }).waitFor({ state: 'visible' });
       await tick(p);
     },
   },
@@ -716,8 +704,8 @@ test.describe('Booking states', () => {
   for (const st of BOOKING_STATES) {
     for (const width of WIDTHS.filter((w) => w >= (st.fromWidth || 0))) {
       test(`${st.name} @ ${width}px`, async ({ page, baseURL }) => {
-        const api = await openForCapture(page, { path: `/book/${THERAPIST_SLUG}`, width, client: true, appOrigin: baseURL });
-        const anchor = page.getByText('Meera Nair');
+        const api = await openForCapture(page, { path: `/book/${THERAPIST_SLUG}`, width, client: true, appOrigin: baseURL, overrides: { 'GET /clients/packages': () => ({ clientPackages: [] }) } });
+        const anchor = page.locator('[data-booking-flow]');
         await anchor.first().waitFor({ state: 'visible' });
         await settle(page);
         await st.act(page);
@@ -740,8 +728,8 @@ test.describe('Booking states', () => {
                    one with its refund, and a no-show (the fixture's no-show is added
                    here only, so no other shot moves)
      next abroad   a client in London: IST first, then "or" the London time and GMT;
-                   the next session carries a saved note (the NOTES block)
-     note sheet    "Send a note..." on the next card, a line typed: the sheet portals
+                   the next session carries a saved note
+     note sheet    "Write a note for Meera" on the next card, a line typed: the sheet portals
                    inside the page's 12 Dec scope (the screen) */
 const MY_SESSIONS_STATES = [
   {
@@ -760,7 +748,7 @@ const MY_SESSIONS_STATES = [
     timezoneId: 'Europe/London',
     overrides: { 'GET /clients/sessions': clientSessionsWithNote },
     act: async (p) => {
-      await p.getByText('GMT', { exact: true }).waitFor({ state: 'visible' });
+      await p.getByText(/^Join opens at .* IST$/).first().waitFor({ state: 'visible' });
       await advance(p);
     },
   },
@@ -769,8 +757,8 @@ const MY_SESSIONS_STATES = [
     name: 'My sessions · note sheet',
     capture: (p) => p, // the screen: the sheet is fixed to it
     act: async (p) => {
-      await p.getByRole('button', { name: 'Send a note...' }).click();
-      const sheet = p.getByRole('dialog', { name: 'Notes to Meera' });
+      await p.getByRole('button', { name: 'Write a note for Meera' }).first().click();
+      const sheet = p.getByRole('dialog', { name: 'Note for Meera' });
       await sheet.waitFor({ state: 'visible' });
       await sheet.getByRole('textbox').fill('I have been feeling overwhelmed lately, and I find it hard to focus.');
       await advance(p);
@@ -785,7 +773,7 @@ const MY_SESSIONS_STATES = [
     // partial repaint). The card is the my-sessions shots' subject; this state's is the menu.
     capture: (p) => p.locator('[data-trigger="MenuTrigger"]').filter({ has: p.getByRole('menu', { name: 'Session options' }) }),
     act: async (p) => {
-      await p.getByRole('button', { name: 'Session options' }).click();
+      await p.getByRole('button', { name: 'Session options' }).first().click();
       await menuOpen(p.getByRole('menu', { name: 'Session options' }));
       await advance(p);
     },
@@ -816,29 +804,29 @@ for (const st of MY_SESSIONS_STATES) {
 
 /* Session details' other states (story 3.7; Figma 8063:4315, 10101:11911, 10229:16475).
    The page itself (session-details) is the upcoming session from a pack; these are a
-   completed pack session to rate (with a coupon), a completed single session (Book a
-   follow-up in the info card), a cancelled one, and the upcoming one with ⋮ open. */
+   completed pack session to rate (with a coupon), a completed single session (Book
+   again), a cancelled one, and the upcoming one with ⋮ open. */
 const SESSION_DETAILS_STATES = [
   {
     id: 'session-details-rate',
     name: 'Session details · completed from a pack, to rate',
     path: `/profile/sessions/${RATE_SESSION_ID}`,
     overrides: { [`GET /clients/sessions/${RATE_SESSION_ID}`]: sessionToRate },
-    act: async (p) => { await p.getByText('How was your session?').waitFor({ state: 'visible' }); },
+    act: async (p) => { await p.getByRole('heading', { name: 'How was it with Meera?' }).waitFor({ state: 'visible' }); },
   },
   {
     id: 'session-details-single',
     name: 'Session details · completed single session',
     path: `/profile/sessions/${SINGLE_SESSION_ID}`,
-    anchor: 'Arjun Varma',
-    act: async (p) => { await p.getByRole('button', { name: 'Book a follow-up' }).waitFor({ state: 'visible' }); },
+    first: 'Arjun',
+    act: async (p) => { await p.getByRole('link', { name: 'Book again' }).waitFor({ state: 'visible' }); },
   },
   {
     id: 'session-details-cancelled',
     name: 'Session details · cancelled',
     path: `/profile/sessions/${CANCELLED_SESSION_ID}`,
-    anchor: 'Arjun Varma',
-    act: async (p) => { await p.getByText('Session cancelled').waitFor({ state: 'visible' }); },
+    first: 'Arjun',
+    act: async (p) => { await p.locator('[data-session-chip]').filter({ hasText: /cancelled/i }).first().waitFor({ state: 'visible' }); },
   },
   {
     id: 'session-details-menu',
@@ -874,8 +862,9 @@ const SESSION_DETAILS_STATES = [
       await p.getByRole('button', { name: 'Reschedule or cancel' }).click();
       await p.getByRole('button', { name: /Change Date & Time/ }).click();
       const sheet = p.getByRole('dialog', { name: 'Move to' });
-      await sheet.getByRole('button', { name: /^Fri\s*11 December/i }).click();
-      await sheet.getByRole('button', { name: '7:30 PM', exact: true }).click();
+      await sheet.locator('[data-day="2026-12-11"]').click();
+      // A tap on a time goes on to "Move your session?" (31 Dec), so none is tapped here.
+      await sheet.getByRole('button', { name: '7:30 PM', exact: true }).waitFor({ state: 'visible' });
       await advance(p);
     },
   },
@@ -887,7 +876,7 @@ const SESSION_DETAILS_STATES = [
     act: async (p) => {
       await p.getByRole('button', { name: 'Reschedule or cancel' }).click();
       await p.getByRole('button', { name: 'Cancel this session' }).click();
-      await p.getByRole('dialog', { name: 'Update your session' }).waitFor({ state: 'visible' });
+      await p.getByRole('dialog', { name: 'Would another time help?' }).waitFor({ state: 'visible' });
       await advance(p);
     },
   },
@@ -911,7 +900,7 @@ for (const st of SESSION_DETAILS_STATES) {
     for (const width of WIDTHS) {
       test(`${st.name} @ ${width}px`, async ({ page, baseURL }) => {
         const api = await openForCapture(page, { path: st.path, width, client: true, appOrigin: baseURL, overrides: st.overrides });
-        const anchor = page.getByText(st.anchor || 'Meera Nair');
+        const anchor = page.getByRole('heading', { level: 1, name: `Session with ${st.first || 'Meera'}`, includeHidden: true });
         await anchor.first().waitFor({ state: 'visible' });
         await settle(page);
         await st.act(page);
@@ -971,13 +960,13 @@ const REFUND_DETAILS_STATES = [
     id: 'refund-details-open',
     name: 'Refund details · in progress',
     path: `/profile/refunds/${OPEN_REFUND_ID}`,
-    heading: 'Refund on its way',
+    heading: /is on its way$/,
   },
   {
     id: 'refund-details-coupon',
     name: 'Refund details · coupon, no method stored',
     path: `/profile/refunds/${REFUND_ID}`,
-    heading: 'Refund completed',
+    heading: /is back with you$/,
     overrides: { 'GET /clients/refunds': clientRefundsCouponNoMethod },
   },
 ];
@@ -1001,44 +990,27 @@ for (const st of REFUND_DETAILS_STATES) {
   });
 }
 
-/* Account's other states (story 3.5; Figma 8055:4157, 8080:31500). The page's own shots
-   already take the pack (Validity, the pips, Book Follow-up) and the next session in
-   India; these are the ⋮ menu open, its "Add to calendar" choices open, a saved note
-   (the NOTES block), and a client in London (IST first, then her own clock). */
+/* Account's other states (story 3.5; 31 Dec design). The page's own shots already take the
+   shortcuts and the next session in India; these are the ⋮ menu open (Personal Details,
+   Reschedule, Log out) and a client in London (IST first, then her own clock). The pack, the
+   calendar choices and the note are on My sessions now. */
 const ACCOUNT_STATES = [
   {
     id: 'account-menu',
     name: 'Account · ⋮ menu open',
     capture: (p) => p, // the screen: the menu pops over the page
     act: async (p) => {
-      await p.getByRole('button', { name: 'Session options' }).click();
-      await menuOpen(p.getByRole('menu', { name: 'Session options' }));
+      await p.getByRole('button', { name: 'Account options' }).click();
+      await menuOpen(p.getByRole('menu', { name: 'Account options' }));
       await advance(p);
     },
-  },
-  {
-    id: 'account-calendar',
-    name: 'Account · Add to calendar choices',
-    capture: (p) => p,
-    act: async (p) => {
-      await p.getByRole('button', { name: 'Session options' }).click();
-      await p.getByRole('menuitem', { name: 'Add to calendar' }).click();
-      await menuOpen(p.getByRole('menu', { name: 'Add to calendar' }));
-      await advance(p);
-    },
-  },
-  {
-    id: 'account-note',
-    name: 'Account · saved note',
-    overrides: { 'GET /clients/sessions': clientSessionsWithNote },
-    act: async (p) => { await p.getByText('Notes', { exact: true }).waitFor({ state: 'visible' }); },
   },
   {
     id: 'account-abroad',
     name: 'Account · client in London',
     timezoneId: 'Europe/London',
     overrides: { 'GET /clients/profile': clientProfileAbroad },
-    act: async (p) => { await p.getByText('GMT', { exact: true }).waitFor({ state: 'visible' }); },
+    act: async (p) => { await p.getByRole('region', { name: 'Next session' }).filter({ hasText: 'IST' }).waitFor({ state: 'visible' }); },
   },
 ];
 
@@ -1050,7 +1022,7 @@ for (const st of ACCOUNT_STATES) {
         const api = await openForCapture(page, { path: '/profile', width, client: true, appOrigin: baseURL, overrides: st.overrides });
         const anchor = page.getByRole('heading', { level: 1, name: 'Asha Menon' });
         await anchor.first().waitFor({ state: 'visible' });
-        await page.getByText('Meera Nair').first().waitFor({ state: 'visible' });
+        await page.getByRole('region', { name: 'Next session' }).waitFor({ state: 'visible' });
         await settle(page);
         await st.act(page);
         await page.mouse.move(0, 0);
