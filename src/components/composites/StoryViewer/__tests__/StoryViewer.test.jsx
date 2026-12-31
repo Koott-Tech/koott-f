@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { StoryViewer, embedOf, kindOf } from '..';
 
 // Story 3.2: the profile's story and video viewer as a shared composite
-// (Figma 7981:20859 and 8012:21196).
+// (Figma 10945:12194 and 8012:21196).
 
 const CLIPS = [
   { title: 'A short hello', url: '/demo/story-1.mp4', poster: '/demo/story-1.webp' },
@@ -22,7 +22,7 @@ beforeEach(() => { jest.useFakeTimers(); });
 afterEach(() => { jest.useRealTimers(); });
 
 describe('StoryViewer', () => {
-  it('draws ✕ on the left, one segment per story, mute on the right, the person and Book a session', () => {
+  it('draws the way back on the left, one segment per story, mute on the right, the person and Book a session', () => {
     const onBook = jest.fn();
     render(<StoryViewer items={CLIPS} name="Meera Nair" photo="/avatars/maria-lubin.webp" verified onBook={onBook} onClose={() => {}} />);
     const dialog = screen.getByRole('dialog', { name: 'Meera Nair — story' });
@@ -34,7 +34,7 @@ describe('StoryViewer', () => {
     const head = screen.getByRole('button', { name: 'Close' }).parentElement;
     expect([...head.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Close', 'Unmute']);
     expect(screen.getByText('Meera Nair')).toBeInTheDocument();
-    expect(screen.getByText('A short hello')).toBeInTheDocument();
+    expect(screen.queryByText('A short hello')).toBeNull(); // the name alone (Figma 10945:12194)
     fireEvent.click(screen.getByRole('button', { name: 'Book a session' }));
     expect(onBook).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('Swipe up for the next video')).toBeNull();
@@ -67,7 +67,6 @@ describe('StoryViewer', () => {
     expect(onSeen).toHaveBeenLastCalledWith(1);
     fireEvent.keyDown(window, { key: 'ArrowRight' });
     expect(onSeen).toHaveBeenLastCalledWith(2);
-    expect(screen.getByText('When to reach out')).toBeInTheDocument();
   });
 
   it('video mode: no segments, a play button and scrubber, and the swipe hint; no Book without onBook', () => {
@@ -79,6 +78,7 @@ describe('StoryViewer', () => {
     expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
     expect(screen.getByRole('slider', { name: 'Seek' })).toBeInTheDocument();
     expect(screen.getByText('Swipe up for the next video')).toBeInTheDocument();
+    expect(screen.getByText('A short hello')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Book a session' })).toBeNull();
     expect(onSeen).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }));

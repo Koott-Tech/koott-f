@@ -47,13 +47,30 @@
         Figma 7858:80652 (the 12 Dec full page) ── */
   --k-ref-warm-light: #FAFAF6; /* Figma color/warm-light: the page, the section breaks, the concern card, the mode chips */
   --k-ref-warm-neutral-200: #E9E6DD; /* the photo ring once every story is watched, or with none */
-  --k-ref-warm-neutral-600: #6B6659; /* the "Hear {first}" tab label (Figma warm-neutral-600) */
-  --k-ref-warm-neutral-700: #4F4B41; /* a concern line */
   --k-ref-wave-played: #191301; /* the intro waveform, played bars */
   --k-ref-wave-rest: #EDEDED; /* the intro waveform, bars still to play (lighter, user 19 Dec; was #D9D9D9) */
   --k-ref-shade-ink: rgba(3, 43, 34, .55); /* the foot of a video tile's shade (Figma #032b228c) */
-  --k-ref-avatar-shadow: 0 4px 10px rgba(156, 156, 156, .1), 0 17px 17px rgba(156, 156, 156, .09), 0 39px 23px rgba(156, 156, 156, .05), 0 69px 28px rgba(156, 156, 156, .01);
+  --k-ref-avatar-shadow: 0 12px 30px #0F335C29; /* the photo (Figma 10935:10029) */
   --k-ref-pill-shadow: 0 0 1px rgba(148, 148, 148, .1), 0 1px 1px rgba(148, 148, 148, .09), 0 3px 2px rgba(148, 148, 148, .05), 0 6px 2px rgba(148, 148, 148, .01);
+  --k-ref-story-shade: linear-gradient(180deg, rgba(13, 21, 17, .45) 0%, rgba(13, 21, 17, 0) 18%, rgba(13, 21, 17, 0) 72%, rgba(13, 21, 17, .6) 100%); /* over a story's picture (Figma 10945:12194) */
+  --k-ref-profile-dot: #DAD8D2; /* a session still left on the pack card */
+  /* The 31 Dec profile (Figma 10905:9821) */
+  --k-ref-profile-ink: #1C1D1B; /* names, headings, lines, the picked tab's bar */
+  --k-ref-profile-soft: #5F625D; /* the role, other tabs, second lines */
+  --k-ref-profile-quiet: #F4F6F7; /* section breaks, list, chips, the fully booked card */
+  --k-ref-profile-round: #F1F4F3; /* back and share */
+  --k-ref-profile-switch: #ECEFF0; /* the switches, the loading blocks */
+  --k-ref-profile-line: #E6EAEC; /* rules and the pack card's edge */
+  --k-ref-profile-list-line: #EDF4FB; /* between two concern lines */
+  --k-ref-profile-hear: #4A5A69; /* "Hear {first}" */
+  --k-ref-profile-photo-top: #EEF3EE; /* behind the photo */
+  --k-ref-profile-photo-foot: #DDE7DF;
+  --k-ref-profile-cover: #EAF4FD; /* behind an article's cover */
+  --k-ref-profile-switch-shadow: 0 2px 8px #1C170D0D, 0 1px 2px #1C170D0F;
+  --k-ref-profile-bar-shadow: 0 -8px 28px #1C170D0F; /* the Book bar */
+  --k-ref-profile-tile-sky: linear-gradient(180deg, #9FCBF5 0%, #E1EFFC 100%); /* the video tiles, in turn */
+  --k-ref-profile-tile-lilac: linear-gradient(180deg, #D9D3F5 0%, #EEEBFA 100%);
+  --k-ref-profile-tile-lime: linear-gradient(180deg, #CFE6B4 0%, #EEF6DF 100%);
   --k-ref-concern-veil: rgba(13, 20, 15, .55); /* the concern sheet's veil (today's look, kept) */
 
   /* ── Booking (features/booking, story 3.3), Figma "Booking Flow" 7858:85648 ── */

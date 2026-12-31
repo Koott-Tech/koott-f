@@ -1,4 +1,4 @@
-/* StoryViewer (story 3.2): Figma 7981:20859 (story) and 8012:21196 (video), drawn
+/* StoryViewer (story 3.2): Figma 10945:12194 (story, 31 Dec) and 8012:21196 (video), drawn
    at 402. A card on the near-black page with the header inside it, the person and
    "Book a session" underneath. Colours and motion come from the tokens only. */
 
@@ -77,6 +77,9 @@
 .fallback { display: flex; flex-direction: column; align-items: center; gap: var(--spacing-k-12); padding: var(--spacing-k-24); text-align: center; }
 .fallback p { font-size: var(--text-k-body); line-height: var(--text-k-body--line-height); color: rgba(255, 255, 255, var(--k-ref-alpha-72)); }
 
+/* A story's shade, so the header reads over any picture (10945:12194). */
+.shade { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: var(--k-ref-story-shade); }
+
 /* The tap surface: thirds for back / pause / next, and press-and-hold anywhere. */
 .taps { position: absolute; top: 64px; left: 0; right: 0; bottom: 0; z-index: 2; touch-action: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
 /* The pause mark a centre tap leaves in the middle of the picture. */
@@ -107,7 +110,7 @@
 .isHeld .head,
 .isHeld .book { opacity: 0; }
 
-/* ── header inside the card (370x64, pad 12/16): glass ✕, segments, glass mute (S1) ── */
+/* ── header inside the card (370x64, pad 12/16): the glass close button, segments, glass mute (S1) ── */
 .head {
   position: relative;
   z-index: 3;
@@ -133,7 +136,7 @@
 .viewer .round { position: relative; }
 .viewer .round::after { content: ''; position: absolute; inset: min(0px, calc((100% - var(--spacing-k-tap-min)) / 2)); }
 .spacer { flex: 1; }
-.bars { display: flex; flex: 1; gap: var(--spacing-k-4); padding: 0 var(--spacing-k-8); }
+.bars { display: flex; flex: 1; gap: var(--spacing-k-4); padding: 0 var(--spacing-k-16); }
 .bar { flex: 1; height: 3px; border-radius: var(--radius-k-2); background: rgba(255, 255, 255, var(--k-ref-alpha-35)); overflow: hidden; }
 .bar em { display: block; width: 100%; height: 3px; border-radius: var(--radius-k-2); background: var(--color-k-text-on-dark); transform: scaleX(0); transform-origin: 0 50%; will-change: transform; }
 
@@ -156,6 +159,7 @@
 
 /* ── who it is, and the way in (370x92): a 52 px ring round a 44 px photo ── */
 .book { display: flex; align-items: center; gap: var(--spacing-k-16); width: 100%; padding: var(--spacing-k-20) 0; }
+.isStory .book { padding: var(--spacing-k-24) 0; }
 .who { display: flex; align-items: center; gap: var(--spacing-k-12); flex: 1; min-width: 0; }
 .whoText { display: flex; flex-direction: column; min-width: 0; }
 /* D2.2 (Figma 10280:28326): the profile's ring colours (--k-gradient-ring, D3.2),
