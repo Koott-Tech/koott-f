@@ -265,11 +265,11 @@ describe('change date & time', () => {
     expect(onChanged).toHaveBeenCalled();
   });
 
-  test('a client in London: both times are India\'s, and say so', async () => {
+  test('a client in London checks both times in the clock they picked in', async () => {
     await open(base, 'reschedule', 'Europe/London');
     await act(async () => { fireEvent.click(within(dialog()).getByRole('button', { name: /^Fri\s*11 December/ })); });
     await press('7:30 PM');
-    expect(dialog().querySelector('dl')).toHaveTextContent('FromThu, 10 Dec, 6:00 PM ISTToFri, 11 Dec, 7:30 PM ISTTo pay₹0');
+    expect(dialog().querySelector('dl')).toHaveTextContent('FromThu, 10 Dec, 12:30 PMToFri, 11 Dec, 2:00 PMTo pay₹0');
   });
 
   test('the picker is in the client\'s zone, and says how far ahead the therapist is', async () => {

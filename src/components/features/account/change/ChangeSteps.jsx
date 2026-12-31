@@ -31,7 +31,8 @@ import { NOT_TAKING, isBookable } from '@/lib/notBookable';
 import {
   BY_HAND_CANCEL_LINE, BY_HAND_REFUND_RULE, CANCELLATION_RULE, CANCEL_WINDOW_HOURS, PACKAGE_SESSION_RULE, PACK_CANCEL_LINE, PACK_REFUND_RULE, PLAN_SESSION_RULE, REFUND_RULE,
 } from '@/lib/policy';
-import { sessionWhen } from '@/components/composites/SessionCard';
+import { dateLabel, timeLabel } from '@/lib/sessionSlots';
+import { IST } from '@/lib/sessionClock';
 import { Art, MainButton } from '../Screen';
 import { nameOf, startOf } from '../shared';
 import {
@@ -258,10 +259,13 @@ export function CancelStep({ session, onDone, onLate, onClose, onMove, onPhase }
 
 /* ── move your session: once more before it is sent ──────────────────────── */
 
+/** "Fri, 1 Jan, 7:00 PM" in one zone (some engines leave out the comma after the weekday). */
+export const whenText = (instant, tz) => `${dateLabel(instant, tz, { weekday: 'short' })}, ${dateLabel(instant, tz, { day: 'numeric', month: 'short' })}, ${timeLabel(instant, tz)}`;
+
 /** From, to, and what it costs: koott-b charges nothing for a move. */
 export function MoveCheck({ session, slot, timeZone, busy, error, onConfirm }) {
-  // Both in India's time, said so to a client whose own clock reads another.
-  const when = (at) => sessionWhen(at, { relative: false, clientTimeZone: timeZone });
+  // In the clock the time was just picked in, never another one.
+  const when = (at) => whenText(at, timeZone || IST);
   return (
     <div className={styles.check} data-change-step="check">
       <dl className={styles.checkBox}>

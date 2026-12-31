@@ -29,14 +29,12 @@ import { Button } from '@/components/primitives/Button';
 import { Icon } from '@/components/primitives/Icon';
 import { dateLabel, timeLabel } from '@/lib/sessionSlots';
 import { isSlotTaken, teamCode } from './changeRules';
-import { ApprovalStep, TakenNotice } from './ChangeSteps';
+import { ApprovalStep, TakenNotice, whenText } from './ChangeSteps';
 import { useSessionSlots } from './useSessionSlots';
 import styles from './ChangeSheet.module.css';
 import t from './TimeStep.module.css';
 
 const shortDay = (instant, tz) => dateLabel(instant, tz, { weekday: 'short', day: 'numeric', month: 'short' });
-/** "Fri, 1 Jan, 7:00 PM" (some engines leave out the comma after the weekday). */
-const whenText = (instant, tz) => `${dateLabel(instant, tz, { weekday: 'short' })}, ${dateLabel(instant, tz, { day: 'numeric', month: 'short' })}, ${timeLabel(instant, tz)}`;
 
 /** Moving costs nothing (lib/policy RESCHEDULE_LINE): the chip at the right of "Move to". */
 export const FreeChip = () => <span className={t.free}>Free</span>;
