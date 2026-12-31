@@ -1,0 +1,131 @@
+/* What Booking's 31 Dec screens share (Figma 10902:7410 to 10903:8229, drawn at 402):
+   the buttons, the sheet, the sky with its clouds and the foot bar. Colours are the
+   --k-ref-pay-* names (styles/reference-overrides.css). Doubled classes win over the
+   Button and Sheet primitives whatever order the build puts the modules in. */
+
+/* ── Buttons: 52 tall, radius 26, 16/23 semibold ── */
+.main.main,
+.black.black,
+.quiet.quiet,
+.text.text {
+  height: 52px;
+  border-color: transparent;
+  border-radius: var(--radius-k-full);
+  box-shadow: none;
+  font-size: 16px;
+  line-height: 23px;
+  font-weight: 600;
+  letter-spacing: -0.004em;
+}
+.main.main,
+.quiet.quiet,
+.text.text { color: var(--k-ref-pay-ink); }
+.main.main { overflow: hidden; background: var(--k-gradient-book-lime); }
+.black.black { background: var(--k-ref-pay-ink); color: var(--k-neutral-0); }
+.quiet.quiet { background: var(--k-ref-pay-quiet); }
+.text.text { background: transparent; }
+.main.main[data-disabled],
+.main.main[aria-disabled='true'] {
+  background: var(--k-ref-pay-off);
+  color: var(--k-ref-pay-ink-off);
+}
+
+.buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+/* ── The sheet: white, radius 30, a 36×4 grip, 20/25 title ── */
+.sheet.sheet {
+  --km-dur-sheet: var(--km-dur-sheet-rise);
+  --color-k-border-strong: var(--k-ref-pay-grip);
+  --color-k-text-primary: var(--k-ref-pay-ink);
+  --color-k-text-secondary: var(--k-ref-pay-ink-2);
+  --text-k-title: 20px;
+  --text-k-title--line-height: 25px;
+  --text-k-title--letter-spacing: -0.012em;
+}
+.sheet.sheet > * { gap: 18px; }
+/* 4 between the title and its line. */
+.sheet.sheet > * > div > h2:not(:last-child) { margin-bottom: -4px; }
+:has(> .sheet.sheet) { background: var(--k-ref-pay-veil); }
+
+.body.body { gap: 18px; }
+
+/* A footer row (buttons that stay put): no space of its own. */
+.sheetFoot.sheetFoot { margin: 0; padding: 0; }
+
+@media (max-width: 599px) {
+  .sheet.sheet {
+    padding: 10px 16px max(34px, env(safe-area-inset-bottom));
+    border-radius: 30px 30px 0 0;
+  }
+  /* Directly over the keyboard the home-indicator gap is not needed. */
+  :global(:root[data-k-keyboard]) .sheet.sheet,
+  :global(:root[data-k-keyboard-up]) .sheet.sheet { padding-bottom: 20px; }
+  /* No X is drawn on a phone: the grip, a tap outside and Esc close the sheet. The
+     button stays for a screen reader, which has none of the three; it shows on focus. */
+  .sheet.sheet > * > button[aria-label='Close']:not([data-focus-visible]) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+/* ── The sky, behind the top of Review and all of Booked ── */
+.sky {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.skyReview { bottom: auto; height: 330px; background: var(--k-ref-pay-sky); }
+.skyBooked { background: var(--k-ref-pay-sky-booked); }
+.skyWhite { background: var(--k-neutral-0); }
+.cloud {
+  position: absolute;
+  mix-blend-mode: screen;
+}
+
+/* ── The bar at the foot: white, its shadow above it ── */
+.bar {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 100%;
+}
+.barNote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--k-ref-pay-ink-2);
+  font-size: 13.5px;
+  line-height: 19px;
+  font-weight: 500;
+}
+.barNote svg { flex: none; }
+.terms {
+  margin: 0;
+  color: var(--k-ref-pay-ink-3);
+  font-size: 12px;
+  line-height: 17px;
+  text-align: center;
+}
+.terms a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* ── Review's page: the sky at the top, the column over it, the cards 23 under the bar ── */
+.reviewPage.reviewPage { position: relative; background: var(--k-ref-pay-page); }
+.over { position: relative; z-index: 1; }
+.reviewBody.reviewBody { gap: 10px; padding: 23px 0 24px; }
+.payBar.payBar {
+  padding: 16px 16px calc(16px + max(14px, env(safe-area-inset-bottom)));
+  border-top: 0;
+  background: var(--k-neutral-0);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--k-ref-pay-bar-shadow);
+}

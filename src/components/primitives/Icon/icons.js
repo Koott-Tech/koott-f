@@ -22,6 +22,7 @@ import { ChevronRight } from '@untitledui/icons/ChevronRight';
 import { ChevronUp } from '@untitledui/icons/ChevronUp';
 import { Clock } from '@untitledui/icons/Clock';
 import { ClockRefresh } from '@untitledui/icons/ClockRefresh';
+import { Copy01 } from '@untitledui/icons/Copy01';
 import { CreditCard01 } from '@untitledui/icons/CreditCard01';
 import { CreditCardRefresh } from '@untitledui/icons/CreditCardRefresh';
 import { DotsVertical } from '@untitledui/icons/DotsVertical';
@@ -41,6 +42,8 @@ import { Mail01 } from '@untitledui/icons/Mail01';
 import { MarkerPin01 } from '@untitledui/icons/MarkerPin01';
 import { Menu01 } from '@untitledui/icons/Menu01';
 import { MessageCircle01 } from '@untitledui/icons/MessageCircle01';
+import { MessageTextCircle01 } from '@untitledui/icons/MessageTextCircle01';
+import { Pencil01 } from '@untitledui/icons/Pencil01';
 import { Phone } from '@untitledui/icons/Phone';
 import { Play } from '@untitledui/icons/Play';
 import { Plus } from '@untitledui/icons/Plus';
@@ -50,6 +53,7 @@ import { SearchMd } from '@untitledui/icons/SearchMd';
 import { Share07 } from '@untitledui/icons/Share07';
 import { ShieldTick } from '@untitledui/icons/ShieldTick';
 import { Star01 } from '@untitledui/icons/Star01';
+import { Tag01 } from '@untitledui/icons/Tag01';
 import { Translate01 } from '@untitledui/icons/Translate01';
 import { User01 } from '@untitledui/icons/User01';
 import { VideoRecorder } from '@untitledui/icons/VideoRecorder';
@@ -75,6 +79,7 @@ export const ICONS = {
   'chevron-up': ChevronUp,
   clock: Clock,
   'clock-refresh': ClockRefresh,
+  'copy-01': Copy01,
   'credit-card-01': CreditCard01,
   'credit-card-refresh': CreditCardRefresh,
   'dots-vertical': DotsVertical,
@@ -94,6 +99,8 @@ export const ICONS = {
   'marker-pin-01': MarkerPin01, // Booking's in-person place (31 Dec design)
   'menu-01': Menu01,
   'message-circle-01': MessageCircle01,
+  'message-text-circle-01': MessageTextCircle01,
+  'pencil-01': Pencil01,
   phone: Phone,
   play: Play,
   plus: Plus,
@@ -103,6 +110,7 @@ export const ICONS = {
   'share-07': Share07,
   'shield-tick': ShieldTick,
   'star-01': Star01,
+  'tag-01': Tag01,
   'translate-01': Translate01,
   'user-01': User01,
   'video-recorder': VideoRecorder,

@@ -60,6 +60,13 @@
      then the sparkle-into-tick cross-turn. */
   --km-dur-booked-turn: 700ms;
   --km-dur-booked-morph: 400ms;
+  /* Booking's 31 Dec design: its sheets rise in 260 ms, a wrong code shakes once, the
+     Booked badge lands, the ticket slides up as it lifts, and a cloud's drift one way. */
+  --km-dur-sheet-rise: 260ms;
+  --km-dur-shake: 320ms;
+  --km-dur-booked-land: 500ms;
+  --km-dur-ticket: 600ms;
+  --km-dur-cloud: 40000ms;
   /* Home's hero: the turning line's crossfade (D2.5; on a token in D7b). */
   --km-dur-hero-line: 600ms;
   /* Loading placeholders: one opacity pulse, there and back (D7b). */
@@ -368,7 +375,9 @@ html[data-k-nav-pending] .km-nav-hint {
                       width in px, unitless (default 300).
    - .km-loop-sheen   the band of light on a button: rests, then crosses once
                       per --km-dur-sheen; set --km-sheen-distance (default 180px).
-                      Hidden when not moving. */
+                      Hidden when not moving.
+   - .km-loop-cloud   a cloud on Booking's sky: 24 px and back, one way in
+                      --km-dur-cloud. */
 .km-loop-ring {
   animation: km-spin var(--km-dur-ring-turn) linear infinite;
 }
@@ -379,6 +388,10 @@ html[data-k-nav-pending] .km-nav-hint {
   opacity: 0;
   transform: translateX(0) skewX(-25deg);
   animation: km-sheen var(--km-dur-sheen) ease-in-out infinite;
+}
+
+.km-loop-cloud {
+  animation: km-cloud var(--km-dur-cloud) ease-in-out infinite alternate;
 }
 
 /* ── Keyframes ──────────────────────────────────────────────────────────── */
@@ -398,6 +411,7 @@ html[data-k-nav-pending] .km-nav-hint {
 @keyframes km-spin { to { transform: rotate(360deg); } }
 @keyframes km-pulse { from { opacity: 1; } to { opacity: 0.55; } }
 @keyframes km-marquee { to { transform: translate3d(calc(var(--km-marquee-distance, 300) * -1px), 0, 0); } }
+@keyframes km-cloud { to { transform: translate3d(24px, 0, 0); } }
 @keyframes km-sheen {
   0%, 78% { transform: translateX(0) skewX(-25deg); opacity: 0; }
   86% { opacity: 1; }
@@ -449,6 +463,7 @@ html[data-k-nav-pending] .km-nav-hint {
   /* Loops: the one switch that stills every loop on the loop tokens (story 1.6). */
   .km-loop-ring,
   .km-loop-marquee,
+  .km-loop-cloud,
   .km-loop-sheen,
   .km-skeleton,
   .km-pulse {

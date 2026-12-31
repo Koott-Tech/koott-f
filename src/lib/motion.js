@@ -57,6 +57,11 @@ export const ms = {
   curtainSettle: 420, // the splash wordmark's small lift as the panel goes
   bookedTurn: 700, // Booked: the sparkle's turn (story 4.4; = BOOKED_TICK_MS)
   bookedMorph: 400, // Booked: the sparkle turning into the tick (story 4.4)
+  sheetRise: 260, // Booking's sheets (31 Dec design; --km-dur-sheet-rise)
+  shake: 320, // a wrong code's one shake (--km-dur-shake)
+  bookedLand: 500, // Booked: the badge landing from 300 to 184 px (--km-dur-booked-land)
+  ticket: 600, // Booked: the badge lifting as the ticket slides up (--km-dur-ticket)
+  cloud: 40000, // a cloud's 24 px drift, one way (--km-dur-cloud)
   heroLine: 600, // Home's hero: the turning line's crossfade (--km-dur-hero-line; D7b)
   pulse: 1400, // loading placeholders' opacity pulse, there and back (--km-dur-pulse; D7b)
 };

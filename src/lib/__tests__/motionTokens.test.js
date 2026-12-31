@@ -70,8 +70,8 @@ describe('motion.css and lib/motion.js', () => {
   });
 
   it('one reduced-motion rule stills every loop that reads the loop tokens', () => {
-    const loops = [...css.matchAll(/\.(km-loop-[\w-]+)[^{]*{[^}]*var\(--km-(?:dur-ring-turn|marquee-speed|dur-sheen)\)/g)].map((m) => m[1]);
-    expect(new Set(loops)).toEqual(new Set(['km-loop-ring', 'km-loop-marquee', 'km-loop-sheen']));
+    const loops = [...css.matchAll(/\.(km-loop-[\w-]+)[^{]*{[^}]*var\(--km-(?:dur-ring-turn|marquee-speed|dur-sheen|dur-cloud)\)/g)].map((m) => m[1]);
+    expect(new Set(loops)).toEqual(new Set(['km-loop-ring', 'km-loop-marquee', 'km-loop-sheen', 'km-loop-cloud']));
     const reduced = css.match(/@media \(prefers-reduced-motion: reduce\)\s*{\s*\/\* Loops[\s\S]*?\n}/)[0];
     for (const loop of loops) expect(reduced).toContain(`.${loop}`);
   });
