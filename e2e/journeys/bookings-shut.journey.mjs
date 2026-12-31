@@ -13,6 +13,7 @@ import { MOCK_ORIGIN } from '../support/mock/api.mjs';
 import { E2E_REVALIDATE_SECRET } from '../support/mock/env.mjs';
 import { THERAPIST_SLUG } from '../support/mock/fixtures/therapists.mjs';
 import { button, toReview } from './support/assessments.mjs';
+import { expectReview, expectTicket, pickKind, pickPlan, pickTime } from './support/book.mjs';
 import { startJourney } from './support/journey.mjs';
 
 /** koott-b's answer, word for word (switchDoors.js REFUSAL). */
@@ -50,17 +51,14 @@ async function doorOf(target, { shut = true, shutAfter } = {}) {
 const sheetOf = (page) => page.getByRole('dialog', { name: 'Sign in to Koott' });
 const words = (page) => page.getByText(REFUSED.message).first();
 
-/** Signed in, from the date step of Book to Review and pay. */
+/** Signed in, from the profile's Book now to Review and pay. */
 async function toReviewAndPay(page) {
   await page.goto(`/service-page/${THERAPIST_SLUG}`);
-  await page.getByRole('button', { name: 'Book a session' }).click();
-  await page.getByRole('group', { name: 'Free start times' }).getByRole('button', { name: '3:00 PM' }).click();
-  await page.getByRole('tab', { name: 'Single' }).click();
-  await page.getByRole('button', { name: /^1 session\b.*₹1,500/ }).click();
-  await page.getByRole('tab', { name: 'Online' }).click();
-  await page.getByRole('button', { name: 'Video call' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByRole('heading', { name: 'Review and pay' })).toBeVisible();
+  await page.getByRole('button', { name: 'Book now' }).click();
+  await pickKind(page);
+  await pickTime(page);
+  await pickPlan(page);
+  await expectReview(page);
 }
 
 /** The two made-up plans, on Pricing and in the browser's mock (as plan.journey does). */
@@ -75,9 +73,12 @@ async function toPlanCheckout(page, request, api) {
 }
 
 test('bookings shut: a session is not ordered, and no money is asked for', async ({ page, baseURL }) => {
-  const { checkout } = await startJourney(page, { baseURL, signedIn: true });
+  const { checkout } = await startJourney(page, { baseURL, signedIn: true, pack: false });
   const door = await doorOf(page);
   await toReviewAndPay(page);
+  // The time is not held either: Review promises nothing, and the client can still try.
+  await expect.poll(() => door.refused).toContain('/payment/hold-slot');
+  await expect(page.locator('[data-held]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Pay ₹1,500' }).click();
   await expect(words(page)).toBeVisible();
   expect(door.refused).toContain('/payment/create-order');
@@ -87,21 +88,21 @@ test('bookings shut: a session is not ordered, and no money is asked for', async
     door.shut = false;
     await page.getByRole('button', { name: /^(Pay ₹1,500|Try again)$/ }).first().click();
     await expect.poll(() => checkout.opened()).toHaveLength(1);
-    await expect(page.getByText('Session booked', { exact: true })).toBeVisible();
+    await expectTicket(page);
   });
 });
 
 test('bookings shut while Razorpay is open: the paid client is told that it is being confirmed, never that it failed', async ({ page, baseURL }) => {
-  const { checkout } = await startJourney(page, { baseURL, signedIn: true });
+  const { checkout } = await startJourney(page, { baseURL, signedIn: true, pack: false });
   const door = await doorOf(page, { shut: false, shutAfter: '/payment/create-order' });
   await toReviewAndPay(page);
   await page.getByRole('button', { name: 'Pay ₹1,500' }).click();
   await expect.poll(() => checkout.opened()).toHaveLength(1);
   await expect.poll(() => door.refused).toContain('/payment/success');
-  await expect(page.getByText('Confirming your payment').first()).toBeVisible();
+  await expect(page.locator('[data-booking-state="confirming"]')).toContainText('Keep this page open');
   await page.clock.runFor(5 * 60 * 1000);
-  await expect(page.getByText("We're still confirming your booking").first()).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByText('Payment didn’t go through')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Your bank is taking a while' })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(/didn’t go through|try that once more/)).toHaveCount(0);
 });
 
 test('bookings shut: a plan is not ordered; paid just before, it says that the plan is being added', async ({ page, request, baseURL }) => {
@@ -175,7 +176,8 @@ test('bookings shut: a signed-in client signs out', async ({ page, baseURL }) =>
   const door = await doorOf(page);
   await page.goto('/profile');
   const answered = page.waitForResponse((r) => r.url().endsWith('/api/auth/logout'));
-  await page.getByRole('button', { name: 'Log out' }).click();
+  await page.getByRole('button', { name: 'Account options' }).click();
+  await page.getByRole('menuitem', { name: 'Log out' }).click();
   expect((await answered).status()).toBe(200);
   await expect(page.getByRole('button', { name: 'Log in', exact: true }).first()).toBeVisible();
   expect(door.refused).not.toContain('/auth/logout');

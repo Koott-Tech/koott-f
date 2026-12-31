@@ -73,17 +73,17 @@ for (const { api: version, booked, therapist, minutes, first, next, sent } of CA
     const sheet = page.getByRole('dialog');
 
     await page.goto(`/profile/sessions/${ID}`);
-    await expect(page.getByText(`${minutes} minutes with`)).toBeVisible();
+    await expect(page.getByText(new RegExp(`, ${minutes} minutes$`))).toBeVisible();
     await page.getByRole('button', { name: 'Session options' }).click();
     await page.getByRole('menuitem', { name: 'Reschedule' }).click();
-    await sheet.getByRole('button', { name: /^Fri\s*11 December/i }).click();
+    await sheet.locator('[data-day="2026-12-11"]').click();
     await sheet.getByRole('button', { name: first, exact: true }).click();
     const taken = `2026-12-11 ${first.replace(/^(\d):/, '0$1:').replace(/ AM$/, ':00')}`;
     api.state.takenSlots = [taken]; // somebody else books it now
     await sheet.getByRole('button', { name: 'Move session' }).click();
     await expect(sheet.getByRole('alert')).toContainText('Oops! That slot was just booked');
 
-    await sheet.getByRole('button', { name: /^Fri\s*11 December/i }).click();
+    await sheet.locator('[data-day="2026-12-11"]').click();
     await expect(sheet.getByRole('button', { name: first, exact: true })).toHaveCount(0);
     await sheet.getByRole('button', { name: next, exact: true }).click();
     await sheet.getByRole('button', { name: 'Move session' }).click();
@@ -113,12 +113,14 @@ test('one session of a package is cancelled: no refund is stated, there or on th
   await page.goto(`/profile/sessions/${SESSION_ID}`);
   await page.getByRole('button', { name: 'Reschedule or cancel' }).click();
   await sheet.getByRole('button', { name: 'Cancel this session' }).click();
+  await expect(sheet.getByRole('heading', { name: 'Would another time help?' })).toBeVisible();
+  await expect(sheet).not.toContainText(/refund|₹/i);
   await sheet.getByRole('button', { name: 'Cancel this session' }).click();
   await sheet.getByRole('button', { name: 'Yes, cancel' }).click();
   await expect(sheet.getByRole('status')).toHaveText('Your session is cancelled.');
   await expect(sheet).not.toContainText(/refund|₹|working days/i);
   await sheet.getByRole('button', { name: 'Close' }).last().click();
-  await expect(page.getByRole('heading', { level: 1, name: /cancelled/i })).toBeVisible();
+  await expect(page.locator('[data-session-details] [data-session-chip]')).toHaveText('Cancelled');
   await page.goto('/profile/refunds');
   await expect(page.getByRole('article')).toHaveCount(2); // the two earlier ones
   await expect(page.getByRole('article').filter({ hasText: 'B7E1C2D4' })).toHaveCount(0);
@@ -135,12 +137,22 @@ test.describe('a visitor in New York', () => {
       api.state.sessionChanges = { [SESSION_ID]: { scheduled_date: '2026-12-09', scheduled_time: time } };
       await page.goto(`/profile/sessions/${SESSION_ID}`);
       await page.getByRole('button', { name: 'Session options' }).click();
-      await page.getByRole('menuitem', { name: 'Reschedule' }).click();
     };
+    const move = page.getByRole('menuitem', { name: 'Reschedule' });
     await openAt('10:05:00');
+    await move.click();
     await expect(sheet.getByRole('heading', { name: 'Move to' })).toBeVisible();
     await expect(sheet.getByRole('group', { name: 'Choose a day' })).toBeVisible();
+
+    // Under 24 hours the menu's two changes are off, with the reason (31 Dec); the sheet asks the team.
     await openAt('09:55:00');
+    await expect(move).toBeDisabled();
+    await expect(page.getByRole('menuitem', { name: 'Cancel booking' })).toBeDisabled();
+    await expect(page.getByText('Less than 24 hours to go, so moving and cancelling are off here. Our care team can help.')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(move).toHaveCount(0);
+    await page.getByRole('button', { name: 'Reschedule or cancel' }).click();
+    await sheet.getByRole('button', { name: /Change Date & Time/ }).click();
     await expect(sheet.getByRole('heading', { name: 'Change date & time' })).toBeVisible();
     await expect(sheet).toContainText('Less than 24 hours to go');
   });

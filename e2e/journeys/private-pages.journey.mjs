@@ -56,7 +56,7 @@ test('each of them says it may not be stored, and shows nobody what stood in ano
 
 test('after paying, the page says what happens before any script has run', async ({ request }) => {
   const html = await (await request.get('/payment/success?razorpay_order_id=order_x&razorpay_payment_id=pay_x')).text();
-  expect(html.replace(/<script[\s\S]*?<\/script>/g, '')).toContain('Confirming your payment');
+  expect(html.replace(/<script[\s\S]*?<\/script>/g, '')).toMatch(/Saving\s*(<!-- -->)?\s*your booking[\s\S]*Keep this page open/);
 });
 
 // An address nobody has gets the 404 page all such addresses share, which is kept: not checked here.
@@ -72,8 +72,8 @@ test('nor under another spelling of the address: the page is not stored, or it i
 
 for (const [signedIn, address, shown] of [
   [false, '/login?next=%2Fprofile%2Fsessions', (page) => page.getByRole('textbox', { name: /WhatsApp number/ })],
-  [false, '/payment/failure?razorpay_order_id=order_x', (page) => page.getByRole('heading', { name: /Payment didn.t go through/ })],
-  [true, '/profile', (page) => page.getByRole('button', { name: 'Log out' })],
+  [false, '/payment/failure?razorpay_order_id=order_x', (page) => page.getByRole('heading', { name: /Let.s try that once more/ })],
+  [true, '/profile', (page) => page.getByRole('button', { name: 'Account options' })],
 ]) {
   test(`${address} opens with its query, and hydrates without an error`, async ({ page, baseURL }) => {
     const errors = [];

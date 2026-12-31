@@ -6,7 +6,7 @@
 //
 //   paid        My Packages → Book a session, Home's Quick rebook, and moving a session:
 //               through to the end with no price on the way
-//   new         Book a follow-up, Continue booking and an old link: koott-b's sentence, with
+//   new         Book again, Continue booking and an old link: koott-b's sentence, with
 //               another therapist or the team; nothing goes to payment
 //   the others  signed out, or another client: the 404 of an unknown name, byte for byte
 //   kept pages  nobody's query is left in them for the next visitor
@@ -25,6 +25,7 @@ import {
 } from '../support/mock/fixtures/therapists.mjs';
 import { SESSION_COOKIE, sessionToken } from '../support/mock/session.mjs';
 import { scanScreen } from './support/axe.mjs';
+import { expectTicket, pickTime, reviewPart } from './support/book.mjs';
 import { startJourney, unexpectedMisses } from './support/journey.mjs';
 
 const [DEVIKA, NIKHIL, LEENA] = HIDDEN_THERAPISTS;
@@ -38,7 +39,14 @@ const WHATSAPP = /^https:\/\/wa\.me\/918606040400\?text=/;
 const NOT_TAKING = 'Not taking new bookings';
 const SIZES = [{ width: 390, height: 844 }, { width: 1280, height: 900 }];
 
-const noPrice = async (page, where) => expect(await page.locator('body').innerText(), `${where}: no price`).not.toMatch(/₹|INR|Total|Pay\b/);
+/**
+ * No price of hers anywhere on the page, and nothing to pay. A held pack's Review says so in
+ * so many words (31 Dec): "From your pack ₹0" and "To pay ₹0", which are no price.
+ */
+const noPrice = async (page, where) => {
+  const words = (await page.locator('body').innerText()).replace(/₹0(?![\d.,])/g, '').replace(/\bTo pay\b/gi, '');
+  expect(words, `${where}: no price`).not.toMatch(/₹|INR|Total|Pay\b/);
+};
 const orders = (api) => api.requests.filter((r) => r.path === '/payment/create-order');
 const booked = (api) => api.requests.filter((r) => r.path === '/clients/book-remaining-session');
 const signedCalls = (api, end) => api.requests.filter((r) => r.path.includes(DEVIKA.id) && r.path.endsWith(end));
@@ -75,23 +83,23 @@ for (const size of SIZES) {
       const errors = watchErrors(page);
       api.state.heldPackages = [heldPackage(DEVIKA, PACK)];
 
-      await test.step('My Packages → Book a session → a time → Confirm booking → booked', async () => {
+      await test.step('My Packages → Book a session → a time → Book session → booked', async () => {
         await page.goto('/profile/packages');
         const card = page.locator('[data-package-card]').filter({ hasText: 'Devika Raman' });
         await expect(card.getByText('3 sessions remaining')).toBeVisible();
         await scanScreen(page, `My Packages, a package to book from @${size.width}`);
         await card.getByRole('link', { name: 'Book a session' }).click();
         await expect(page).toHaveURL((u) => u.pathname === BOOK && u.searchParams.get('package') === PACK);
-        await expect(page.getByRole('heading', { name: 'Select slot' })).toBeVisible();
-        await noPrice(page, 'Select slot');
-        await page.getByRole('group', { name: 'Free start times' }).getByRole('button', { name: '3:00 PM' }).click();
-        await expect(page.getByRole('heading', { name: 'Review', exact: true })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Pick a time' })).toBeVisible();
+        await noPrice(page, 'Pick a time');
+        await pickTime(page);
+        await expect(page.getByRole('heading', { name: 'Review and book', exact: true })).toBeVisible();
         await expect(page.getByText('Session 4 of 6')).toBeVisible();
         await noPrice(page, 'Review');
         await scanScreen(page, `Review of a paid session @${size.width}`);
-        await page.getByRole('button', { name: 'Confirm booking' }).click();
-        await expect(page.getByRole('heading', { name: 'Session booked' })).toBeVisible();
-        await noPrice(page, 'Session booked');
+        await page.getByRole('button', { name: 'Book session' }).click();
+        await expectTicket(page);
+        await noPrice(page, 'the ticket');
         expect(booked(api).map((r) => r.body.package_id)).toEqual([PACK]);
         expectCookie(signedCalls(api, '/slots'));
       });
@@ -101,14 +109,15 @@ for (const size of SIZES) {
         await page.goto('/');
         const sheet = page.getByRole('dialog', { name: 'Book your next session with Devika?' });
         await sheet.getByRole('link', { name: 'Book Tomorrow, 10:30 AM' }).click();
-        await expect(page.getByRole('heading', { name: 'Review', exact: true })).toBeVisible();
-        await expect(page.getByText('9 Dec, 2026')).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Review and book', exact: true })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'When: Wed, 9 Dec, 10:30 AM, IST, 50 minutes. Change' })).toBeVisible();
+        await expect(reviewPart(page, 'Plan'), 'only the time can change').toHaveCount(0);
         await noPrice(page, 'Review from Quick rebook');
-        await page.getByRole('button', { name: 'Confirm booking' }).click();
-        await expect(page.getByRole('heading', { name: 'Session booked' })).toBeVisible();
+        await page.getByRole('button', { name: 'Book session' }).click();
+        await expectTicket(page);
         expect(booked(api)[1].body).toMatchObject({ package_id: PACK, scheduled_date: '2026-12-09' });
         await page.getByRole('button', { name: /^Book another session/ }).click();
-        await expect(page.getByRole('heading', { name: 'Select slot' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Pick a time' })).toBeVisible();
       });
 
       await test.step('with no free time in the answer, Quick rebook opens the package at the time step', async () => {
@@ -127,11 +136,11 @@ for (const size of SIZES) {
         await page.goto('/profile/packages');
         await page.locator('[data-package-card]').filter({ hasText: 'Leena Mathew' }).getByRole('link', { name: 'Book a session' }).click();
         await expect(page).toHaveURL((u) => u.pathname === `/book/${LEENA.slug}` && u.searchParams.get('package') === PACK_OLD);
-        await page.getByRole('group', { name: 'Free start times' }).getByRole('button', { name: '3:00 PM' }).click();
+        await pickTime(page);
         await expect(page.getByText('Session 4 of 6')).toBeVisible();
         await noPrice(page, 'Review of an old package');
-        await page.getByRole('button', { name: 'Confirm booking' }).click();
-        await expect(page.getByRole('heading', { name: 'Session booked' })).toBeVisible();
+        await page.getByRole('button', { name: 'Book session' }).click();
+        await expectTicket(page);
         expect(booked(api).slice(before).map((r) => r.body.package_id)).toEqual([PACK_OLD]);
         api.state.heldPackages = [heldPackage(DEVIKA, PACK)];
       });
@@ -146,7 +155,7 @@ for (const size of SIZES) {
         await page.getByRole('button', { name: 'Session options' }).click();
         await page.getByRole('menuitem', { name: 'Reschedule' }).click();
         const sheet = page.getByRole('dialog');
-        await sheet.getByRole('button', { name: /^Fri\s*11 December/i }).click();
+        await sheet.locator('[data-day="2026-12-11"]').click();
         await sheet.getByRole('button', { name: '7:30 PM', exact: true }).click();
         await expect(sheet.getByRole('heading', { name: 'Move your session?' })).toBeVisible();
         expect(await sheet.innerText()).not.toMatch(/₹(?!0(?!\S))|INR/); // "To pay ₹0" is no price of hers
@@ -199,19 +208,19 @@ for (const size of SIZES) {
         await expect(page).toHaveURL((u) => u.pathname === LIST);
       });
 
-      await test.step('Book a follow-up: her page, with the sentence', async () => {
+      await test.step('Book again: her page, with the sentence', async () => {
         const seen = {
           ...SINGLE_UPCOMING, id: 'b7e1c2d4-2424-4c2d-9e03-0000000000a2', status: 'completed', scheduled_date: '2026-12-01',
           psychologist_id: DEVIKA.id, psychologist: heldPackage(DEVIKA, PACK).psychologist,
         };
         api.state.addedSessions = [seen];
         await page.goto(`/profile/sessions/${seen.id}`);
-        await page.getByRole('button', { name: 'Book a follow-up' }).click();
+        await page.getByRole('link', { name: 'Book again' }).click();
         await expect(page).toHaveURL((u) => u.pathname === PROFILE);
         await expect(page.getByRole('heading', { level: 1, name: 'Devika Raman' })).toBeVisible();
         await expectWaysOn(page);
         await expect(page.getByText(NOT_TAKING)).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Book a session' })).toHaveCount(0);
+        await expect(page.getByRole('button', { name: /^Book (now|session)/ })).toHaveCount(0);
         await noPrice(page, 'her page');
         await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute('content', /noindex/);
         await scanScreen(page, `A hidden therapist's page, for their client @${size.width}`);
@@ -247,7 +256,7 @@ for (const size of SIZES) {
       await login.getByRole('textbox', { name: /WhatsApp number/ }).fill(LOGIN_PHONE);
       await login.getByRole('button', { name: 'Continue' }).click();
       await login.getByRole('textbox', { name: 'Digit 1 of 6' }).pressSequentially(LOGIN_CODE);
-      await expect(page.getByRole('heading', { name: 'Select slot' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Pick a time' })).toBeVisible();
       await expect(page).toHaveURL((u) => u.pathname === BOOK && u.searchParams.get('package') === PACK);
     });
   });
@@ -340,7 +349,7 @@ test('nobody\'s query stays in a page kept for everyone, nor in its 404', async 
   await startJourney(page, { baseURL, signedIn: true });
   const errors = watchErrors(page);
   await page.goto(`/book/${slugOf(THERAPIST)}?type=individual&step=date`);
-  await expect(page.getByRole('heading', { name: 'Select slot' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pick a time' })).toBeVisible();
   await expect(page).toHaveURL((u) => u.search === '?type=individual&step=date');
   await page.goto(`/service-page/${slugOf(THERAPIST)}?utm_source=x`);
   await expect(page.getByRole('heading', { level: 1, name: THERAPIST.name })).toBeVisible();
@@ -404,8 +413,8 @@ test('shown but switched off: no Book now, price or next time on any card, nor i
       }
       await test.step(`Change therapist at ${size.width}`, async () => {
         await page.goto(`/profile/sessions/${SINGLE_UPCOMING.id}`);
-        await page.getByRole('button', { name: 'Session options' }).click();
-        await page.getByRole('menuitem', { name: 'Change therapist' }).click();
+        await page.getByRole('button', { name: 'Reschedule or cancel' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: /^Change therapist/ }).click();
         const sheet = page.getByRole('dialog');
         await expect(sheet.getByText(NOT_TAKING)).toBeVisible();
         await expect(sheet.getByRole('button', { name: new RegExp(name) })).toHaveCount(0);

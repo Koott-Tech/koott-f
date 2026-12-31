@@ -4,6 +4,7 @@
 
 import { expect, test } from '@playwright/test';
 import { followUpSuggestion } from '../support/mock/fixtures/client.mjs';
+import { expectReview, pickPlan } from './support/book.mjs';
 import { startJourney, unexpectedMisses } from './support/journey.mjs';
 
 const MEERA = followUpSuggestion().therapist;
@@ -11,13 +12,8 @@ const NEXT = { date: '2026-12-09', time: '10:30:00', startsAt: '2026-12-09T05:00
 
 /** From the plan step on to Review, which says the day and time booked, in IST. */
 async function heldInBooking(page) {
-  await expect(page.getByRole('heading', { name: 'Select session plan' })).toBeVisible();
-  await page.getByRole('tab', { name: 'Single' }).click();
-  await page.getByRole('button', { name: /^1 session\b/ }).click();
-  await page.getByRole('tab', { name: 'Online' }).click();
-  await page.getByRole('button', { name: 'Video call' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByRole('button', { name: /Date 9 Dec, 2026 Time IST 10:30 AM - 11:20 AM/ })).toBeVisible();
+  await pickPlan(page);
+  await expectReview(page, { when: 'Wed, 9 Dec, 10:30 AM' });
 }
 
 for (const timezoneId of ['America/New_York', 'Pacific/Auckland']) {
@@ -26,7 +22,7 @@ for (const timezoneId of ['America/New_York', 'Pacific/Auckland']) {
 
     test('"Book your next session" on Home: the button and Booking say the same day and time', async ({ page, baseURL }) => {
       const overrides = { 'GET /clients/follow-up': followUpSuggestion };
-      const { api } = await startJourney(page, { baseURL, signedIn: true, overrides });
+      const { api } = await startJourney(page, { baseURL, signedIn: true, pack: false, overrides });
       await page.goto('/');
       const sheet = page.getByRole('dialog', { name: 'Book your next session with Meera?' });
       await expect(sheet.getByRole('link', { name: 'Book Today, 6:00 PM' })).toBeVisible();
@@ -38,7 +34,7 @@ for (const timezoneId of ['America/New_York', 'Pacific/Auckland']) {
     });
 
     test('"Continue your booking": the card says the day and time the booking goes on with', async ({ page, baseURL }) => {
-      await startJourney(page, { baseURL, signedIn: true });
+      await startJourney(page, { baseURL, signedIn: true, pack: false });
       await page.addInitScript(([id, slot]) => localStorage.setItem('koott_booking_draft', JSON.stringify({
         slug: 'meera-nair', therapistId: id, therapist: { name: 'Meera Nair' }, kind: 'individual', slot, step: 2, updatedAt: Date.now(),
       })), [MEERA.id, NEXT]);

@@ -22,7 +22,7 @@ for (const width of [390, 1280]) {
     test.use({ viewport: { width, height: width === 390 ? 844 : 900 } });
 
     test(`the profile's tabs, concerns, stories, share and times work at ${width}`, async ({ page, baseURL, request, context }) => {
-      const { api } = await startJourney(page, { baseURL, signedIn: true });
+      const { api } = await startJourney(page, { baseURL, signedIn: true, pack: false });
 
       await test.step('the server HTML is the same with and without the koott_session cookie, with one h1', async () => {
         const html = (headers) => request.get(PATH, { headers })

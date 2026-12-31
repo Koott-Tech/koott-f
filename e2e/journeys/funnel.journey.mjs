@@ -2,16 +2,16 @@
 // on the production build with the mock backend and Razorpay's test-mode stub.
 //
 // UJ-1, signed out, with analytics consent: Home → "View all therapists" → the
-// listing → a card → the profile → Book a session → the WhatsApp number and its
-// code → type, plan, slot, mode, Booking for → Review → Pay → "Session booked" →
-// the session's page, untapped. The mock's POST /analytics/events bodies hold the
+// listing → a card → the profile → Book now → kind, time, plan → the WhatsApp number
+// and its code → Review → Pay → the ticket "You're booked" → View my session, the
+// session's page. The mock's POST /analytics/events bodies hold the
 // funnel once each, counsellor_list_view first and payment_opened last, and
 // booking_step_viewed once per step shown. A second tab, now signed in, opens Book
-// with no login sheet.
+// and gets to Review with no number asked.
 //
 // The same flow from the listing's card and from Home's card straight to Book;
 // /therapist-profile is one 308; /payment/success draws Booking's states (a
-// confirmed order moves on, an unknown one never shows a success); /payment/failure
+// confirmed order is the ticket, an unknown one never shows a success); /payment/failure
 // offers one "Try again", to the therapist's booking when the order names one.
 
 import { expect, test } from '@playwright/test';
@@ -21,14 +21,15 @@ import { SESSION_ID } from '../support/mock/fixtures/client.mjs';
 import { BOOKED_SESSION_ID, ORDER_ID } from '../support/mock/fixtures/payments.mjs';
 import { THERAPIST, THERAPIST_SLUG } from '../support/mock/fixtures/therapists.mjs';
 import { scanScreen } from './support/axe.mjs';
+import { expectReview, expectTicket, giveNumber, pickKind, pickPlan, pickTime } from './support/book.mjs';
 import { startJourney, unexpectedMisses } from './support/journey.mjs';
 
 const LISTING = '/book-malayali-psychologists';
 const PROFILE = `/service-page/${THERAPIST_SLUG}`;
 const BOOK = `/book/${THERAPIST_SLUG}`;
 const FUNNEL = [
-  'counsellor_list_view', 'counsellor_profile_view', 'booking_started', 'phone_verified',
-  'plan_selected', 'slot_selected', 'checkout_started', 'payment_opened',
+  'counsellor_list_view', 'counsellor_profile_view', 'booking_started', 'slot_selected',
+  'plan_selected', 'phone_verified', 'checkout_started', 'payment_opened',
 ];
 
 /** A visitor who said yes to analytics (the journeys' default is no). */
@@ -45,68 +46,31 @@ const sentEvents = (api) => api.requests
 
 const card = (page, slug) => page.locator('[data-therapist-card]').filter({ has: page.locator(`a[href="/book/${slug}"]`) }).first();
 
-/** At the WhatsApp number sheet Book opens for a signed-out visitor: the number, then the code. */
-async function signInAtBook(page) {
-  const sheet = page.getByRole('dialog', { name: /WhatsApp number/ });
-  await expect(sheet).toBeVisible();
-  await scanScreen(page, 'Booking · number check', { include: '[role="dialog"]' });
-  await sheet.getByRole('textbox', { name: /WhatsApp number/ }).fill(LOGIN_PHONE);
-  await sheet.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByRole('textbox', { name: 'Digit 1 of 6' })).toBeVisible();
-  await page.getByRole('textbox', { name: 'Digit 1 of 6' }).pressSequentially(LOGIN_CODE);
-  await expect(sheet).toBeHidden();
-}
+/** From booking's first question to the plan: kind, today 3:00 PM, a single session. */
+const chooseSession = (page) => test.step('kind, time, plan', async () => {
+  await pickKind(page);
+  await pickTime(page);
+  await pickPlan(page);
+});
 
-/**
- * From booking's first step to Pay, Session booked and the session's page. A card's
- * Book now opens the type step; the profile's Book opens the date step for the
- * therapist's type (D3.3, `fromDate`), and the plan is asked after the time.
- */
-async function bookAndPay(page, { api, checkout }, { fromDate = false } = {}) {
-  const pickTime = async () => {
-    await expect(page.getByRole('heading', { name: 'Select slot' })).toBeVisible();
-    await page.getByRole('group', { name: 'Free start times' }).getByRole('button', { name: '3:00 PM' }).click();
-  };
-  const pickPlan = async () => {
-    await expect(page.getByRole('heading', { name: 'Select session plan' })).toBeVisible();
-    await page.getByRole('tab', { name: 'Single' }).click();
-    await page.getByRole('button', { name: /^1 session\b.*₹1,500/ }).click();
-  };
-  await test.step(fromDate ? 'slot, plan' : 'type, plan, slot', async () => {
-    if (fromDate) {
-      await pickTime();
-      await pickPlan();
-      return;
-    }
-    await expect(page.getByRole('heading', { name: 'What kind of session are you looking for?' })).toBeVisible();
-    await page.getByRole('button', { name: 'Individual therapy' }).click();
-    await pickPlan();
-    await pickTime();
-  });
+/** From Review to Pay, the ticket and the session's page. */
+async function reviewAndPay(page, { api, checkout }) {
+  await test.step('Review', () => expectReview(page));
 
-  await test.step('mode, Booking for, Review', async () => {
-    await expect(page.getByRole('heading', { name: 'How would you like to talk?' })).toBeVisible();
-    await page.getByRole('tab', { name: 'Online' }).click();
-    await page.getByRole('button', { name: 'Video call' }).click();
-    await expect(page.getByRole('heading', { name: 'Booking for' })).toBeVisible();
-    await page.getByRole('button', { name: 'Continue' }).click();
-    await expect(page.getByRole('heading', { name: 'Review and pay' })).toBeVisible();
-  });
-
-  await test.step('Pay, Session booked, then the session page by itself', async () => {
+  await test.step('Pay, the ticket, then View my session', async () => {
     await page.getByRole('button', { name: 'Pay ₹1,500' }).click();
     await expect.poll(() => checkout.opened()).toHaveLength(1);
     const order = api.requests.find((r) => r.path === '/payment/create-order');
     expect(order?.body).toMatchObject({ psychologistId: THERAPIST.id, scheduledDate: '2026-12-08', scheduledTime: '15:00:00', amount: 1500 });
-    await expect(page.getByText('Session booked', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'View my booking' })).toHaveCount(0);
+    await expectTicket(page);
+    await page.getByRole('button', { name: 'View my session' }).click();
     await expect(page).toHaveURL(new RegExp(`/profile/sessions/${BOOKED_SESSION_ID}$`));
     await expect(page.getByText('Meera Nair').first()).toBeVisible();
   });
 }
 
-test('UJ-1: Home → listing → profile → Book signed out → Session booked, the funnel once each', async ({ context, baseURL }) => {
-  const { api, checkout } = await startJourney(context, { baseURL });
+test('UJ-1: Home → listing → profile → Book signed out → booked, the funnel once each', async ({ context, baseURL }) => {
+  const { api, checkout } = await startJourney(context, { baseURL, pack: false });
   await consentToAnalytics(context);
   const page = await context.newPage();
 
@@ -125,22 +89,28 @@ test('UJ-1: Home → listing → profile → Book signed out → Session booked,
     await expect(card(page, THERAPIST_SLUG)).toBeVisible();
   });
 
-  await test.step('a card → the profile → Book a session, signed out', async () => {
+  await test.step('a card → the profile → Book now, signed out: nothing is asked first', async () => {
     await card(page, THERAPIST_SLUG).locator(`a[href="${PROFILE}"]`).first().click();
     await expect(page).toHaveURL((u) => u.pathname === PROFILE);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Meera Nair');
-    // Signed out, Book opens the number check in place (Q6); the flow follows the code.
-    await page.getByRole('button', { name: 'Book a session' }).first().click();
-    await signInAtBook(page);
+    await page.getByRole('button', { name: 'Book now' }).first().click();
     await expect(page).toHaveURL((u) => u.pathname === BOOK);
-    // The fixture number has an account: booking greets it, then goes on.
+    await expect(page.getByRole('heading', { name: 'What kind of session?' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Where should we send your link?' })).toHaveCount(0);
+  });
+
+  await chooseSession(page);
+
+  await test.step('after the plan, the WhatsApp number and its code; the account found is greeted', async () => {
+    expect(api.requests.filter((r) => r.path === '/payment/hold-slot'), 'nothing is held for nobody').toEqual([]);
+    await giveNumber(page, { phone: LOGIN_PHONE, code: LOGIN_CODE, scan: (p, name) => scanScreen(p, name, { include: '[role="dialog"]' }) });
     const welcome = page.getByRole('dialog', { name: 'We found your account' });
     await expect(welcome).toBeVisible();
     await welcome.getByRole('button', { name: 'Continue booking' }).click();
     await expect(welcome).toBeHidden();
   });
 
-  await bookAndPay(page, { api, checkout }, { fromDate: true });
+  await reviewAndPay(page, { api, checkout });
 
   await test.step('the funnel, once each, list view first and payment opened last', async () => {
     await expect.poll(() => sentEvents(api).filter((e) => e.name === 'payment_opened').length, { timeout: 20_000 }).toBe(1);
@@ -157,11 +127,12 @@ test('UJ-1: Home → listing → profile → Book signed out → Session booked,
     expect(new Set(steps).size, `booking_step_viewed once per step: ${steps.join(', ')}`).toBe(steps.length);
   });
 
-  await test.step('a second tab, signed in, opens Book with no login sheet', async () => {
+  await test.step('a second tab, signed in, goes from the plan to Review with no number asked', async () => {
     const tab = await context.newPage();
     await tab.goto(BOOK);
-    await expect(tab.getByRole('heading', { name: 'What kind of session are you looking for?' })).toBeVisible();
-    await expect(tab.getByRole('dialog', { name: /WhatsApp number/ })).toHaveCount(0);
+    await chooseSession(tab);
+    await expectReview(tab);
+    await expect(tab.getByRole('dialog')).toHaveCount(0);
     await tab.close();
   });
 
@@ -169,22 +140,24 @@ test('UJ-1: Home → listing → profile → Book signed out → Session booked,
   expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
 });
 
-test('from the listing\'s card straight to Book: Session booked', async ({ page, baseURL }) => {
-  const { api, checkout } = await startJourney(page, { baseURL, signedIn: true });
+test('from the listing\'s card straight to Book, and booked', async ({ page, baseURL }) => {
+  const { api, checkout } = await startJourney(page, { baseURL, signedIn: true, pack: false });
   await page.goto(LISTING);
   await card(page, THERAPIST_SLUG).getByRole('link', { name: 'Book now' }).click();
   await expect(page).toHaveURL((u) => u.pathname === BOOK);
-  await bookAndPay(page, { api, checkout });
+  await chooseSession(page);
+  await reviewAndPay(page, { api, checkout });
   expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
 });
 
-test('from Home\'s card straight to Book: Session booked', async ({ page, baseURL }) => {
-  const { api, checkout } = await startJourney(page, { baseURL, signedIn: true });
+test('from Home\'s card straight to Book, and booked', async ({ page, baseURL }) => {
+  const { api, checkout } = await startJourney(page, { baseURL, signedIn: true, pack: false });
   await page.goto('/');
   await expect(page.locator('[data-therapist-card]')).toHaveCount(6);
   await card(page, THERAPIST_SLUG).getByRole('link', { name: 'Book now' }).click();
   await expect(page).toHaveURL((u) => u.pathname === BOOK);
-  await bookAndPay(page, { api, checkout });
+  await chooseSession(page);
+  await reviewAndPay(page, { api, checkout });
   expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
 });
 
@@ -201,7 +174,7 @@ test('/therapist-profile is one 308: to the profile for a known id, else the lis
   expect((await request.get(`/service-page/${THERAPIST_SLUG}`, { maxRedirects: 0 })).status()).toBe(200);
 });
 
-test('/payment/success: a confirmed order is Booked, then its session; an unknown order never shows a success', async ({ page, baseURL }) => {
+test('/payment/success: a confirmed order is Booked, then the ticket; an unknown order never shows a success', async ({ page, baseURL }) => {
   test.setTimeout(150_000);
   const confirmed = {
     orderId: ORDER_ID, status: 'COMPLETED', message: 'Booking confirmed', failureReason: null,
@@ -209,13 +182,15 @@ test('/payment/success: a confirmed order is Booked, then its session; an unknow
     session: { id: SESSION_ID, status: 'booked' },
     slotDetails: { psychologistId: THERAPIST.id },
   };
-  const { api } = await startJourney(page, { baseURL, signedIn: true, overrides: { [`GET /payment/booking-status/${ORDER_ID}`]: confirmed } });
+  const { api } = await startJourney(page, { baseURL, signedIn: true, pack: false, overrides: { [`GET /payment/booking-status/${ORDER_ID}`]: confirmed } });
 
-  await test.step('a confirmed order: Session booked, then the session page untapped', async () => {
+  await test.step('a confirmed order: Booked, then the ticket, whose button opens the session', async () => {
     await page.goto(`/payment/success?razorpay_order_id=${ORDER_ID}&razorpay_payment_id=pay_1&razorpay_signature=sig`);
-    await expect(page.getByText('Session booked', { exact: true })).toBeVisible();
+    await expect(page.getByText('Booked', { exact: true })).toBeVisible();
     await expect(page.getByText(/Payment Successful/i)).toHaveCount(0);
+    await expectTicket(page);
     await scanScreen(page, 'Payment success · Session booked');
+    await page.getByRole('button', { name: 'View my session' }).click();
     await expect(page).toHaveURL(new RegExp(`/profile/sessions/${SESSION_ID}$`));
   });
 
@@ -227,7 +202,8 @@ test('/payment/success: a confirmed order is Booked, then its session; an unknow
     await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible({ timeout: 40_000 });
     // The mock's 404 reaches the page as a thrown read, so it is today's catch branch's line.
     await expect(page.getByText(/Could not verify booking status|Error checking booking status/)).toBeVisible();
-    await expect(page.getByText('Session booked', { exact: true })).toHaveCount(0);
+    await expect(page.locator('[data-booking-state="booked"]')).toHaveCount(0);
+    await expect(page.getByText(/^(Booked|You’re booked)$/)).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'View my sessions' })).toBeVisible();
     await scanScreen(page, 'Payment success · could not verify');
   });
@@ -243,21 +219,23 @@ test('/payment/failure: one "Try again", to the therapist\'s booking when the or
 
   await test.step('with an order that names the therapist', async () => {
     await page.goto(`/payment/failure?razorpay_order_id=${ORDER_ID}&error_description=Card%20declined`);
-    await expect(page.getByRole('heading', { name: 'Payment didn’t go through' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Let’s try that once more' })).toBeVisible();
     await expect(tryAgain).toHaveAttribute('href', BOOK);
     const result = page.locator('[data-payment-result="failure"]');
     await expect(result.getByRole('button')).toHaveCount(0);
-    await expect(result.getByRole('link')).toHaveCount(1);
-    await expect(page.getByText(/automatically released|holding your slot/i)).toHaveCount(0);
+    // Try again, and the care team beside it.
+    await expect(result.getByRole('link')).toHaveText(['Try again', 'Chat with our care team']);
+    await expect(page.getByText(/automatically released|holding your slot|still yours/i)).toHaveCount(0);
     await scanScreen(page, 'Payment failure');
-    // Signed out, a Book link opens the number check in place (Q6), as every Book link does.
+    // Signed out, a Book link opens booking; the number is asked after the plan.
     await tryAgain.click();
-    await expect(page.getByRole('dialog', { name: /WhatsApp number/ })).toBeVisible();
+    await expect(page).toHaveURL((u) => u.pathname === BOOK);
+    await expect(page.getByRole('heading', { name: 'What kind of session?' })).toBeVisible();
   });
 
   await test.step('with no order id', async () => {
     await page.goto('/payment/failure');
-    await expect(page.getByRole('heading', { name: 'Payment didn’t go through' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Let’s try that once more' })).toBeVisible();
     await expect(tryAgain).toHaveAttribute('href', LISTING);
   });
 

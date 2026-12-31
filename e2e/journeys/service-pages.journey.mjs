@@ -5,7 +5,7 @@
 // count and phones, at zero differences outside the fixture's held items; a
 // condition page's HTML also holds a therapist from the mock.
 // Then, at 390 and 1280: the anxiety page (the checklist, a FAQ, a card's Book
-// → the login sheet, "View Therapist" → the listing with ?concern=anxiety),
+// → booking, "View Therapist" → the listing with ?concern=anxiety),
 // Kochi's therapists, and Dubai's hospital accordion, each scanned with axe.
 
 import fs from 'node:fs';
@@ -52,7 +52,7 @@ for (const width of [390, 1280]) {
   test.describe(`service pages at ${width}`, () => {
     test.use({ viewport: { width, height: width === 390 ? 844 : 900 } });
 
-    test(`anxiety: checklist, FAQ, Book → login sheet, View Therapist → the listing at ${width}`, async ({ page, baseURL }) => {
+    test(`anxiety: checklist, FAQ, Book → booking, View Therapist → the listing at ${width}`, async ({ page, baseURL }) => {
       const { api } = await startJourney(page, { baseURL });
 
       await test.step('the page: one h1, the breadcrumb, the therapists in booking order', async () => {
@@ -90,13 +90,16 @@ for (const width of [390, 1280]) {
         await expect(link).toHaveAttribute('href', '/book-malayali-psychologists?concern=anxiety');
       });
 
-      await test.step('a card\'s Book now, signed out, opens the login sheet in place', async () => {
+      await test.step('a card\'s Book now, signed out, opens booking with nothing asked first; Back returns', async () => {
         const book = page.locator('[data-therapist-card]').first().getByRole('link', { name: 'Book now' });
+        const href = await book.getAttribute('href');
         await book.scrollIntoViewIfNeeded();
         await book.click();
-        await expect(page.getByRole('dialog', { name: /WhatsApp number/ })).toBeVisible();
-        await page.keyboard.press('Escape');
-        await expect(page.getByRole('dialog', { name: /WhatsApp number/ })).toBeHidden();
+        await expect(page).toHaveURL((u) => u.pathname === new URL(href, u).pathname && u.pathname.startsWith('/book/'));
+        await expect(page.getByRole('heading', { name: 'What kind of session?' })).toBeVisible();
+        await expect(page.getByRole('dialog')).toHaveCount(0); // the number comes after the plan (31 Dec)
+        await page.goBack();
+        await expect(page).toHaveURL((u) => u.pathname === '/anxiety-treatment');
       });
 
       await test.step('View Therapist reaches the listing', async () => {

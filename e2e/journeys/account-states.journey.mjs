@@ -31,7 +31,7 @@ test('a failed read shows the error block, never the empty one; Try again reads 
   for (const [path, heading, empty, name] of [
     ['/profile/packages', 'My Packages', 'No packages purchased yet', 'Packages · error'],
     ['/profile/receipts', 'Payment Receipts', 'No receipts found', 'Receipts · error'],
-    ['/profile/reports', 'Session Reports', 'No reports available', 'Reports · error'],
+    ['/profile/reports', 'Reports and prescription', 'No reports available', 'Reports · error'],
   ]) {
     await test.step(`${heading}: the error block`, async () => {
       await page.goto(path);
@@ -45,11 +45,11 @@ test('a failed read shows the error block, never the empty one; Try again reads 
     });
   }
 
-  await test.step('Account: the sessions read fails, so one error block, not "No session booked yet"', async () => {
+  await test.step('Account: the sessions read fails, so one error block, not "Nothing booked yet"', async () => {
     await page.goto('/profile');
     await expect(errorBlock).toContainText(ERROR);
-    await expect(page.getByText('No session booked yet.')).toHaveCount(0);
-    await expect(page.locator('[data-pack-card]')).toHaveCount(0);
+    await expect(page.getByText('Nothing booked yet')).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Next session' })).toHaveCount(0);
     await expect(page.getByRole('heading', { level: 1, name: 'Asha Menon' })).toBeVisible();
     await scanScreen(page, 'Account · error');
   });
@@ -57,7 +57,7 @@ test('a failed read shows the error block, never the empty one; Try again reads 
   await test.step('koott-b is back: Try again reads again and shows the page', async () => {
     broken = false;
     await errorBlock.getByRole('button', { name: 'Try again' }).click();
-    await expect(page.locator('[data-pack-card]')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Next session' })).toContainText('With Meera');
     await expect(errorBlock).toHaveCount(0);
     await page.goto('/profile/packages');
     await expect(page.getByRole('article').first()).toContainText('Meera Nair');

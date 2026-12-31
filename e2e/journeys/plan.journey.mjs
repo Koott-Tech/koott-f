@@ -7,8 +7,8 @@
 // Buy Now → the login sheet → the checkout sheet with no second tap → Pay at the
 // server's price (create-order names the plan, sends its price only as the check
 // value, no coupon; Razorpay opens with the answer's order, amount and key) →
-// "Your plan is ready" → See my plans → the plan's row → Book → the plan offered on
-// the plan step → a time → Confirm booking (nothing to pay) → Session booked → the
+// "Your plan is ready" → See my plans → the plan's row → Book → a time → the
+// plan offered on the plan step → Book session (nothing to pay) → the ticket → the
 // row says one fewer and the therapist. plan_selected, checkout_started and
 // payment_opened are sent once each, item kind plan, value 4500.
 //
@@ -32,6 +32,7 @@ import { LOGIN_CODE, LOGIN_PHONE } from '../support/mock/fixtures/auth.mjs';
 import { PLAN_PURCHASE_ID, PLAN_ORDER_ID, PRICE_MISMATCH_MESSAGE } from '../support/mock/fixtures/payments.mjs';
 import { THERAPIST, THERAPISTS, THERAPIST_SLUG } from '../support/mock/fixtures/therapists.mjs';
 import { scanScreen } from './support/axe.mjs';
+import { expectTicket, pickKind, pickTime } from './support/book.mjs';
 import { startJourney, unexpectedMisses } from './support/journey.mjs';
 
 const PRICING = '/plans-pricing';
@@ -84,16 +85,15 @@ const purchase = (over = {}) => {
   };
 };
 
-/** On Book, signed in: Individual → the plan step → the plan → 3:00 PM → Review. */
-async function toReviewWithPlan(page, label) {
-  await expect(page.getByRole('heading', { name: 'What kind of session are you looking for?' })).toBeVisible();
-  await page.getByRole('button', { name: 'Individual therapy' }).click();
-  await expect(page.getByRole('heading', { name: 'Select session plan' })).toBeVisible();
-  await page.getByRole('button', { name: label }).click();
-  await expect(page.getByRole('heading', { name: 'Select slot' })).toBeVisible();
-  await page.getByRole('group', { name: 'Free start times' }).getByRole('button', { name: '3:00 PM' }).click();
-  await expect(page.getByRole('heading', { name: 'Review', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Confirm booking' })).toBeVisible();
+const owned = (page, name) => page.locator('[data-owned-plan]').and(page.getByRole('region', { name }));
+
+/** On the plan step, "Use your pack": the plan held, and one session of it. */
+async function useOwned(page, name, left) {
+  await expect(page.getByRole('heading', { name: 'Use your pack' })).toBeVisible();
+  await expect(owned(page, name)).toContainText(left);
+  await owned(page, name).getByRole('button', { name: 'Use 1 session' }).click();
+  await expect(page.getByRole('heading', { name: 'Review and book', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Book session' })).toBeVisible();
 }
 
 for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
@@ -174,9 +174,12 @@ for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) 
 
     await test.step('Book with Meera from the plan: nothing to pay', async () => {
       await page.goto(BOOK);
-      await toReviewWithPlan(page, `${CARE} · 3 left`);
-      await page.getByRole('button', { name: 'Confirm booking' }).click();
-      await expect(page.getByText('Session booked', { exact: true })).toBeVisible();
+      await pickKind(page);
+      await pickTime(page);
+      await useOwned(page, CARE, '3');
+      await expect(page.locator('[data-bill]')).toContainText(/To pay\s*₹0/);
+      await page.getByRole('button', { name: 'Book session' }).click();
+      await expectTicket(page);
       const booked = api.requests.filter((r) => r.path === '/clients/book-remaining-session');
       expect(booked).toHaveLength(1);
       expect(booked[0].body).toMatchObject({ package_id: PLAN_PURCHASE_ID, psychologist_id: THERAPIST.id, scheduled_date: '2026-12-08' });
@@ -290,22 +293,22 @@ test('booking refusals from koott-b are shown as it words them; an ended plan sa
     await expect(ended.getByRole('link', { name: 'Book a session' })).toHaveCount(0);
   });
 
-  await test.step('Book: only the plan that covers Meera is offered', async () => {
+  await test.step('Book: of her plans only the one that covers Meera is offered, beside her pack with Meera', async () => {
     await page.goto(BOOK);
-    await page.getByRole('button', { name: 'Individual therapy' }).click();
-    await expect(page.getByRole('heading', { name: 'Select session plan' })).toBeVisible();
-    await expect(page.locator('[data-owned-plan]')).toHaveCount(1);
-    await expect(page.getByRole('button', { name: `${CARE} · 3 left` })).toBeVisible();
+    await pickKind(page);
+    await pickTime(page);
+    await expect(page.getByRole('heading', { name: 'Use your pack' })).toBeVisible();
+    await expect(page.locator('[data-owned-plan]')).toHaveCount(2);
+    await expect(owned(page, '3 of 6 sessions left')).toBeVisible();
+    await expect(owned(page, CARE)).toBeVisible();
     await scanScreen(page, 'Booking · plan step with a plan');
-    await page.getByRole('button', { name: `${CARE} · 3 left` }).click();
-    await page.getByRole('group', { name: 'Free start times' }).getByRole('button', { name: '3:00 PM' }).click();
-    await expect(page.getByRole('button', { name: 'Confirm booking' })).toBeVisible();
+    await useOwned(page, CARE, '3');
   });
 
   const confirmRefused = async (message) => {
-    await page.getByRole('button', { name: 'Confirm booking' }).click();
+    await page.getByRole('button', { name: 'Book session' }).click();
     await expect(page.getByText(message, { exact: true })).toBeVisible();
-    await expect(page.getByText('Session booked', { exact: true })).toHaveCount(0);
+    await expect(page.locator('[data-booking-state="booked"]')).toHaveCount(0);
   };
 
   await test.step('PLAN_NOT_FOR_THERAPIST: bound to another therapist meanwhile', async () => {

@@ -661,7 +661,8 @@ for (const width of [390, 1280]) {
         const ring = avatar.locator('xpath=..');
         expect(Math.round((await ring.boundingBox()).width)).toBe(52);
         expect(await ring.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('2px');
-        await expect(story.getByText('A short hello')).toBeVisible();
+        await expect(story.getByText('Meera Nair')).toBeVisible();
+        await expect(story.getByText('A short hello')).toHaveCount(0); // the name alone (31 Dec; Figma 10945:12194)
         await story.getByRole('button', { name: 'Book a session' }).click();
         await expect(story).toBeHidden();
         await expect(demo.getByTestId('story-viewer-booked')).toBeVisible();
@@ -898,7 +899,7 @@ for (const width of [390, 1280]) {
       await kit.scrollIntoViewIfNeeded();
       await expect(kit.getByRole('heading', { level: 2, name: 'StepHeader' })).toBeVisible();
 
-      await test.step('StepHeader: 56 tall, a 40 px Back, the pill centred, the label only when asked', async () => {
+      await test.step('StepHeader: 56 tall, a 40 px Back, the photo and name centred, the step ring only when asked', async () => {
         const headers = page.getByTestId('step-header-demo').locator('[data-step-header]');
         await expect(headers).toHaveCount(2);
         const first = headers.first();
@@ -909,11 +910,11 @@ for (const width of [390, 1280]) {
         await backBtn.click();
         await expect(page.getByTestId('step-header-backs')).toHaveText('Back pressed 1 times');
         const bar = await first.boundingBox();
-        const pill = await first.getByText('Meera Nair').locator('..').boundingBox();
-        expect(Math.abs((pill.x + pill.width / 2) - (bar.x + bar.width / 2))).toBeLessThan(2);
-        expect(pill.height).toBe(38);
+        const who = await first.getByText('Meera Nair').locator('..').boundingBox();
+        expect(Math.abs((who.x + who.width / 2) - (bar.x + bar.width / 2))).toBeLessThan(2);
+        expect(who.height).toBe(28); // the photo (31 Dec: no pill round it; Figma 10901:6990)
         await expect(first.getByText(/^Step /)).toHaveCount(0);
-        await expect(headers.nth(1).getByText('Step 2 of 5')).toBeVisible();
+        await expect(headers.nth(1).getByText('Step 2 of 3')).toBeVisible();
         await expect(headers.nth(1).getByText('MN')).toBeVisible();
       });
 
@@ -1039,35 +1040,40 @@ for (const width of [390, 1280]) {
       const cards = page.getByTestId('session-card-demo').locator('[data-session-card]');
       await expect(cards).toHaveCount(5);
 
-      await test.step('compact: status in words, the India day, the reference; the footers', async () => {
+      await test.step('past: its chip, the India day, the reference or what was refunded; the stars; Details', async () => {
         const rate = cards.nth(0);
         await rate.scrollIntoViewIfNeeded();
-        for (const t of ['Meera Nair', 'Video call · 50 min', 'Completed', 'Thu 26 Nov · 6:00 PM', 'C81F2A90', 'Rate session']) {
-          await expect(rate.getByText(t, { exact: true })).toBeVisible();
-        }
+        for (const t of ['Meera Nair', 'Done', 'Thu, 26 Nov, 6:00 PM']) await expect(rate.getByText(t, { exact: true })).toBeVisible();
         // A tap on the fourth star's glyph (its label: the input itself is visually hidden).
-        await rate.locator('label').filter({ has: page.getByRole('radio', { name: '4 stars' }) }).click();
-        await expect(rate.getByText('Your rating', { exact: true })).toBeVisible();
-        await expect(rate.getByRole('radio', { name: '4 stars' })).toBeChecked();
+        const stars = rate.getByRole('radiogroup', { name: 'Rate your session with Meera Nair' });
+        await stars.locator('label').filter({ has: page.getByRole('radio', { name: '4 stars' }) }).click();
+        await expect(stars.getByRole('radio', { name: '4 stars' })).toBeChecked();
+        await expect(cards.nth(1).getByText('Cancelled', { exact: true })).toBeVisible();
         await expect(cards.nth(1).getByText('₹1,200 refunded')).toBeVisible();
-        await expect(cards.nth(2).getByText('No Show', { exact: true })).toBeVisible();
-        await expect(cards.nth(2).getByText(/Rate session|refunded/)).toHaveCount(0);
+        await expect(cards.nth(2).getByText('Missed', { exact: true })).toBeVisible();
+        await expect(cards.nth(2).getByText('ID C81F2A90')).toBeVisible();
+        await expect(cards.nth(2).getByText(/refunded/)).toHaveCount(0);
+        await expect(cards.nth(2).getByRole('radio')).toHaveCount(0);
         const box = await rate.boundingBox();
         expect(box.width).toBeLessThanOrEqual(370);
-        await rate.getByRole('button', { name: 'View Details' }).click();
+        await rate.getByRole('button', { name: 'Details of your session with Meera Nair' }).click();
         await expect(page.getByTestId('session-card-opened')).toHaveText('Opened 1 times');
       });
 
-      await test.step('next: IST first; the client zone after it only abroad; the lime Join', async () => {
+      await test.step('next: IST first; the client zone after it only abroad, the old time struck; the lime Join, or when it opens', async () => {
         const india = cards.nth(3);
         const abroad = cards.nth(4);
         await india.scrollIntoViewIfNeeded();
-        await expect(india.locator('[data-session-clock]')).toHaveText(/^Thu 10 Dec, 6:00 PM\s*IST$/);
-        await expect(abroad.locator('[data-session-clock]')).toHaveText(/^Thu 10 Dec, 6:00 PM\s*IST\s*or 12:30 PM\s*GMT$/);
-        const join = india.getByRole('button', { name: 'Join Session' });
-        await expect(join).toHaveCSS('color', 'rgb(3, 43, 34)'); // text-on-brand in the 12 Dec scope (forest)
-        await expect(india.getByText('IST', { exact: true })).toHaveCSS('background-color', 'rgb(242, 255, 227)'); // lime-50
-        await expect(india.getByRole('link', { name: 'https://meet.google.com/kot-tegt-abc' })).toHaveCSS('border-bottom-style', 'dashed');
+        await expect(india.locator('[data-session-clock]')).toHaveText(/^Thu, 10 Dec, 6:00 PM\s*IST$/);
+        await expect(abroad.locator('[data-session-clock]')).toHaveText(/^Thu, 10 Dec, 6:00 PM\s*IST\s*or 12:30 PM\s*GMT$/);
+        await expect(abroad.locator('s')).toHaveText(/Wed, 9 Dec, 6:00 PM/);
+        await expect(india.locator('s')).toHaveCount(0);
+        await expect(india.getByRole('link', { name: 'meet.google.com/kot-tegt-abc' })).toHaveAttribute('href', 'https://meet.google.com/kot-tegt-abc');
+        await expect(india.getByRole('button', { name: 'Copy the meeting link' })).toBeVisible();
+        await india.getByRole('button', { name: 'Join session' }).click();
+        await expect(page.getByTestId('session-card-opened')).toHaveText('Opened 2 times');
+        await expect(abroad.getByRole('button', { name: 'Join session' })).toHaveCount(0);
+        await expect(abroad.getByText('Join opens at 5:45 PM IST')).toBeVisible();
       });
 
       await test.step('PackCard: Session Pack, Validity only when given, the pips and "n/N left", Book Follow-up only while any are left', async () => {

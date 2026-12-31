@@ -19,14 +19,14 @@ test('get a receipt: Account → session → Receipts → download → Back to A
 
   await test.step('Account → My sessions → the next session', async () => {
     await page.goto('/profile');
-    await page.getByRole('button', { name: /My\s*Sessions/ }).click();
+    await page.getByRole('navigation', { name: 'Your account' }).getByRole('link', { name: 'My sessions' }).click();
     await expect(page).toHaveURL(/\/profile\/sessions$/);
-    await page.getByRole('button', { name: 'View Details' }).first().click();
+    await page.getByRole('button', { name: /^Session with Meera Nair.*, details$/ }).first().click();
     await expect(page).toHaveURL(new RegExp(`/profile/sessions/${SESSION_ID}$`));
   });
 
   await test.step('Its invoice is with the pack\'s first booking: the row opens Receipts', async () => {
-    const row = page.getByRole('button', { name: /Invoice is with your pack’s first booking/ });
+    const row = page.getByRole('button', { name: /^Invoice\s*With your pack’s first booking$/ });
     await expect(row).toBeVisible();
     await row.click();
     await expect(page).toHaveURL(/\/profile\/receipts$/);
@@ -58,7 +58,7 @@ test('get a receipt: Account → session → Receipts → download → Back to A
   await test.step('Back, Back, Back: the session, My sessions, Account', async () => {
     await page.getByRole('button', { name: 'Back', exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/profile/sessions/${SESSION_ID}$`));
-    await page.getByRole('button', { name: 'Close' }).click(); // an upcoming session's ✕
+    await page.getByRole('button', { name: 'Go back' }).click();
     await expect(page).toHaveURL(/\/profile\/sessions$/);
     await page.getByRole('button', { name: 'Go back' }).click();
     await expect(page).toHaveURL((u) => u.pathname === '/profile');
@@ -72,8 +72,8 @@ test('Packages, Reports and Personal details read and save on the mock backend',
   const { api } = await startJourney(page, { baseURL, signedIn: true });
 
   await test.step('Packages: the 6-session pack, India\'s purchase day', async () => {
-    await page.goto('/profile');
-    await page.getByRole('button', { name: /Book Follow-up/ }).click();
+    await page.goto('/profile/sessions');
+    await page.getByRole('region', { name: 'Session pack' }).getByRole('button', { name: 'Book next' }).click();
     await expect(page).toHaveURL(/\/profile\/packages$/);
     await expect(page.getByRole('heading', { level: 1, name: 'My Packages' })).toBeVisible();
     const pack = page.getByRole('article').first();
@@ -83,21 +83,26 @@ test('Packages, Reports and Personal details read and save on the mock backend',
     await scanScreen(page, 'Packages');
   });
 
-  const row = (text) => page.locator('[data-report-card]').filter({ hasText: text });
+  // One row for each session: "Session summary", its day and the therapist's first name (31 Dec).
+  const row = page.locator('[data-report-card]').filter({ hasText: 'Arjun' });
 
   await test.step('Reports: the completed sessions, newest first', async () => {
     await page.goto('/profile');
-    await page.getByRole('button', { name: /Reports\s*&\s*Prescription/ }).click();
+    await page.getByRole('link', { name: 'Reports and prescription' }).click();
     await expect(page).toHaveURL(/\/profile\/reports$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Session Reports' })).toBeVisible();
-    await expect(row('Arjun Varma')).toContainText('October 14, 2026 at 7:30 PM');
+    await expect(page.getByRole('heading', { level: 1, name: 'Reports and prescription' })).toBeVisible();
+    await expect(row).toContainText('Session summary');
+    await expect(row).toContainText('Wed, 14 Oct, from Arjun');
     expect(api.requests.some((r) => r.path === '/clients/sessions' && r.query?.status === 'completed')).toBe(true);
     await scanScreen(page, 'Reports');
   });
 
   await test.step('The full report opens in a sheet; Escape closes it', async () => {
-    await row('Arjun Varma').getByRole('button', { name: 'View Complete Report' }).click();
+    await row.click();
     const sheet = page.getByRole('dialog', { name: 'Complete Session Report' });
+    // The day and time are India's, and the therapist's whole name is here.
+    await expect(sheet).toContainText('Arjun Varma');
+    await expect(sheet).toContainText('7:30 PM');
     await expect(sheet).toContainText('We talked about sleep and the week ahead');
     // The mock still sends the report, which is for other therapists: the page shows none of it.
     await expect(sheet).not.toContainText(/Session Report$|sleep diary/);
@@ -106,8 +111,9 @@ test('Packages, Reports and Personal details read and save on the mock backend',
     await expect(sheet).toBeHidden();
   });
 
-  await test.step('Give Feedback: both needed; then sent, and the row says so', async () => {
-    await row('Arjun Varma').getByRole('button', { name: 'Give Feedback' }).click();
+  await test.step('Give Feedback: both needed; then sent, and the report says so', async () => {
+    await row.click();
+    await page.getByRole('dialog', { name: 'Complete Session Report' }).getByRole('button', { name: 'Give Feedback' }).click();
     const sheet = page.getByRole('dialog', { name: 'Session Feedback' });
     await expect(page.getByRole('dialog')).toHaveCount(1);
     await sheet.getByRole('button', { name: 'Submit Feedback' }).click();
@@ -118,31 +124,36 @@ test('Packages, Reports and Personal details read and save on the mock backend',
     await sheet.getByRole('textbox', { name: 'Session Feedback' }).fill('Thank you, it helped.');
     await sheet.getByRole('button', { name: 'Submit Feedback' }).click();
     await expect(sheet).toBeHidden();
-    await expect(row('Arjun Varma')).toContainText('Feedback Submitted');
+    await row.click();
+    const report = page.getByRole('dialog', { name: 'Complete Session Report' });
+    await expect(report).toContainText('Feedback Submitted');
+    await expect(report.getByRole('button', { name: 'Give Feedback' })).toHaveCount(0);
     const sent = api.requests.find((r) => r.method === 'POST' && r.path === `/clients/sessions/${SINGLE_SESSION_ID}/feedback`);
     expect(sent?.body).toEqual({ feedback: 'Thank you, it helped.', rating: 5 });
   });
 
-  await test.step('Personal details: today\'s fields, a save with today\'s body, a toast', async () => {
+  await test.step('Personal details: the fields shown, a save with only those, a toast', async () => {
     await page.goto('/profile');
-    await page.getByRole('button', { name: 'Personal details' }).click();
+    await page.getByRole('button', { name: 'Account options' }).click();
+    await page.getByRole('menuitem', { name: 'Personal Details' }).click();
     await expect(page).toHaveURL(/\/profile\/profile$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible();
-    const first = page.getByRole('textbox', { name: 'First Name' });
-    await expect(first).toHaveValue('Asha');
+    await expect(page.getByRole('heading', { level: 1, name: 'Personal details' })).toBeVisible();
+    const name = page.getByRole('textbox', { name: 'Name' });
+    await expect(name).toHaveValue('Asha Menon');
+    await expect(page.getByRole('textbox', { name: 'Email id' })).toHaveAttribute('readonly', '');
     await scanScreen(page, 'Personal details');
-    await first.fill('');
-    await page.getByRole('button', { name: 'Save Profile' }).click();
-    await expect(page.getByText('Please fill in all required fields: First Name and Phone Number.')).toBeVisible();
-    await expect(first).toBeFocused();
+    await name.fill('');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('Enter your name.')).toBeVisible();
+    await expect(name).toBeFocused();
     await scanScreen(page, 'Personal details · required');
-    await first.fill('Asha');
-    await page.getByRole('textbox', { name: 'Last Name' }).fill('Menon K');
-    await page.getByRole('button', { name: 'Save Profile' }).click();
+    await name.fill('Asha Menon K');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByText('Profile saved successfully.')).toBeVisible();
     const put = api.requests.filter((r) => r.method === 'PUT' && r.path === '/clients/profile');
     expect(put).toHaveLength(1);
-    expect(Object.keys(put[0].body)).toEqual(['first_name', 'phone_number', 'last_name', 'child_name', 'child_age']);
+    // Only what the screen shows: what is kept elsewhere (a child's name and age) is never blanked.
+    expect(Object.keys(put[0].body).filter((k) => k !== 'phone_number').sort()).toEqual(['first_name', 'last_name']);
     expect(put[0].body).toMatchObject({ first_name: 'Asha', last_name: 'Menon K' });
   });
 

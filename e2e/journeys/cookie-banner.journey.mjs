@@ -13,6 +13,7 @@ import { expect, test } from '@playwright/test';
 import { THERAPIST_SLUG } from '../support/mock/fixtures/therapists.mjs';
 import { PERSON, button as named, intro } from './support/assessments.mjs';
 import { scanScreen, settled } from './support/axe.mjs';
+import { expectReview, expectTicket, pickKind, pickPlan, pickTime } from './support/book.mjs';
 import { startJourney } from './support/journey.mjs';
 import { onScreenKeyboard } from './support/keyboard.mjs';
 
@@ -79,20 +80,10 @@ async function expectEndInView(page, where) {
 
 /** The bar's own button, wholly in the window without scrolling. */
 const inSight = (page, name) => expect(page.locator('[data-k-kb-bar]').getByRole('button', { name })).toBeInViewport({ ratio: 1 });
-async function pickTime(page) {
-  await page.goto(`/book/${THERAPIST_SLUG}`);
-  await page.getByRole('button', { name: 'Individual therapy' }).click();
-  await page.getByRole('tab', { name: 'Single' }).click();
-  await page.getByRole('button', { name: /^1 session\b.*₹1,500/ }).click();
-  await page.getByRole('group', { name: 'Free start times' }).getByRole('button', { name: '3:00 PM' }).click();
-  await page.getByRole('tab', { name: 'Online' }).click();
-  await page.getByRole('button', { name: 'Video call' }).click();
-  await expect(page.getByRole('heading', { name: 'Booking for' })).toBeVisible();
-}
 const PLACES = [
-  ['a therapist\'s page', async (page) => { await page.goto(PROFILE); await expect(page.getByRole('button', { name: 'Book a session' })).toBeVisible(); }],
+  ['a therapist\'s page', async (page) => { await page.goto(PROFILE); await expect(page.getByRole('button', { name: 'Book now' })).toBeVisible(); }],
   ['a condition page', async (page) => { await page.goto('/anxiety-treatment'); }],
-  ['booking, the first step', async (page) => { await page.goto(`/book/${THERAPIST_SLUG}`); await expect(page.getByRole('button', { name: 'Individual therapy' })).toBeVisible(); }],
+  ['booking, the first step', async (page) => { await page.goto(`/book/${THERAPIST_SLUG}`); await expect(page.getByRole('button', { name: /^Individual/ })).toBeVisible(); }],
   ['an assessment', async (page) => { await page.goto('/assessments/dass-21'); }],
   ['the login page', async (page) => { await page.goto('/login'); await expect(page.getByRole('button', { name: 'Try another way' })).toBeVisible(); }],
   ['a job\'s page', async (page) => { await page.goto('/jobs/e2e-clinical-psychologist-rci'); }],
@@ -104,7 +95,7 @@ for (const [width, height] of SIZES) {
 
     for (const [place, open] of PLACES) {
       test(`${place}: above the bar, clear of the contact button, and the end can be reached`, async ({ page, baseURL }) => {
-        await startJourney(page, { baseURL, signedIn: !/login/.test(place), newVisitor: true });
+        await startJourney(page, { baseURL, signedIn: !/login/.test(place), pack: false, newVisitor: true });
         await open(page);
         await expectClear(page, place);
         await inBanner(page, 'Choose').click();
@@ -131,20 +122,27 @@ for (const [width, height] of SIZES) {
       });
     }
 
-    test('booking for and paying with the banner up: Continue and Pay take the tap', async ({ page, baseURL }) => {
-      await startJourney(page, { baseURL, signedIn: true, newVisitor: true });
+    test('a time picked before and paying with the banner up: Continue and Pay take the tap', async ({ page, baseURL }) => {
+      await startJourney(page, { baseURL, signedIn: true, pack: false, newVisitor: true });
+      await page.goto(`/book/${THERAPIST_SLUG}`);
+      await pickKind(page);
       await pickTime(page);
+      // Back on the time step with a time already picked, the bar at the foot has Continue.
+      await expect(page.getByRole('heading', { name: 'Choose a plan' })).toBeVisible();
+      await page.getByRole('button', { name: 'Back', exact: true }).click();
+      await expect(page.getByRole('heading', { name: 'Pick a time' })).toBeVisible();
       await page.evaluate(() => window.scrollTo(0, 0));
-      await expectClear(page, 'booking for');
+      await expectClear(page, 'pick a time');
       await inSight(page, 'Continue');
-      await expectEndInView(page, 'booking for');
+      await expectEndInView(page, 'pick a time');
       await page.getByRole('button', { name: 'Continue' }).click();
-      await expect(page.getByRole('heading', { name: 'Review and pay' })).toBeVisible();
+      await pickPlan(page);
+      await expectReview(page);
       await expectClear(page, 'review and pay');
       await inSight(page, /^Pay/);
       await expectEndInView(page, 'review and pay');
       await page.getByRole('button', { name: 'Pay ₹1,500' }).click();
-      await expect(page.getByText('Session booked', { exact: true })).toBeVisible();
+      await expectTicket(page);
       expect(await choice(page)).toBeNull();
     });
   });

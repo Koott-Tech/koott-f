@@ -65,10 +65,14 @@ const ROUTES = [
   { path: `/service-page/${THERAPIST_SLUG}`, header: 'md', footer: true, whatsapp: false },
   { path: `/book/${THERAPIST_SLUG}`, client: true, header: 'md', footer: false, whatsapp: false },
   { path: '/conditions/anxiety', ...PUBLIC },
-  ...['/profile', '/profile/sessions', `/profile/sessions/${SESSION_ID}`, '/profile/payments', '/profile/refunds',
-    `/profile/refunds/${REFUND_ID}`].map((path) => ({ path, ...ACCOUNT })),
+  // 31 Dec: Account has no floating button (Help is a row on the page), nor has Personal
+  // details while its Save bar is there. These screens draw their own back button.
+  ...['/profile', '/profile/profile'].map((path) => ({ path, ...ACCOUNT, whatsapp: false, ownBack: true })),
+  ...['/profile/sessions', `/profile/sessions/${SESSION_ID}`, '/profile/refunds', `/profile/refunds/${REFUND_ID}`,
+    '/profile/reports', '/profile/help'].map((path) => ({ path, ...ACCOUNT, ownBack: true })),
+  { path: '/profile/payments', ...ACCOUNT },
   // Requirement 12.
-  ...['/profile/profile', '/profile/packages', '/profile/reports', '/profile/receipts']
+  ...['/profile/packages', '/profile/receipts']
     .map((path) => ({ path, ...ACCOUNT, backBar: true })),
   ...['/payment/success', '/payment/failure', '/auth/callback'].map((path) => ({ path, client: true, ...APP })),
   // Requirement 13.
@@ -95,6 +99,7 @@ const frameOf = (page) => page.evaluate(({ old, name }) => {
     shell: main.length,
     // A named WhatsApp button that is not hidden (aria-hidden while a dialog is open).
     whatsapp: all(`button[aria-label="${name}"]`).filter((a) => !a.closest('[aria-hidden="true"]')).length,
+    ownBack: all('main button[aria-label="Go back"]').filter(shown).length,
     backBar: shown(main[0]?.previousElementSibling?.querySelector('button[aria-label="Back"]')),
   };
 }, { old: OLD_FRAME, name: WHATSAPP.name });
@@ -155,6 +160,8 @@ for (const width of [390, 1280]) {
               f.footers !== (r.footer ? 1 : 0) && `${f.footers} SiteFooters`,
               f.whatsapp !== (r.whatsapp ? 1 : 0) && `${f.whatsapp} WhatsApp buttons`,
               r.backBar && f.backBar !== (width < 768) && `BackBar ${f.backBar ? 'shown' : 'not shown'}`,
+              r.ownBack && f.ownBack !== 1 && `${f.ownBack} back buttons of its own`,
+              r.ownBack && f.backBar && 'a BackBar too',
               api.unmatched.length !== before && `no fixture: ${api.unmatched.slice(before).join(', ')}`,
               at !== (r.at || r.path) && `ended on ${at}`,
             ].filter(Boolean);

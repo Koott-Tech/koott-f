@@ -6,12 +6,13 @@
 import { expect, test } from '@playwright/test';
 import { FIXED_NOW_MS } from '../support/mock/clock.mjs';
 import { THERAPIST_SLUG } from '../support/mock/fixtures/therapists.mjs';
+import { expectReview, expectTicket, pickKind, pickPlan, pickTime } from './support/book.mjs';
 import { startJourney, unexpectedMisses } from './support/journey.mjs';
 
 const VENDOR = /googletagmanager|google-analytics|googleadservices|googlesyndication|doubleclick|google\.com|google\.co\.in|facebook/;
 
 test('no ids set: every cookie accepted, booked and paid, and Google and Meta are never contacted', async ({ page, baseURL }) => {
-  const { api } = await startJourney(page, { baseURL, signedIn: true });
+  const { api } = await startJourney(page, { baseURL, signedIn: true, pack: false });
   await page.addInitScript((at) => {
     localStorage.setItem('koott_consent', JSON.stringify({ analytics: true, advertising: true, version: 'v2', at }));
   }, FIXED_NOW_MS);
@@ -27,16 +28,13 @@ test('no ids set: every cookie accepted, booked and paid, and Google and Meta ar
   });
 
   await test.step('book and pay', async () => {
-    await page.getByRole('button', { name: 'Individual therapy' }).click();
-    await page.getByRole('tab', { name: 'Single' }).click();
-    await page.getByRole('button', { name: /^1 session\b.*₹1,500/ }).click();
-    await page.getByRole('group', { name: 'Free start times' }).getByRole('button', { name: '3:00 PM' }).click();
-    await page.getByRole('tab', { name: 'Online' }).click();
-    await page.getByRole('button', { name: 'Video call' }).click();
-    await expect(page.getByRole('heading', { name: 'Booking for' })).toBeVisible();
-    await page.getByRole('button', { name: 'Continue' }).click();
+    await pickKind(page);
+    await pickTime(page);
+    await pickPlan(page);
+    await expectReview(page);
     await page.getByRole('button', { name: 'Pay ₹1,500' }).click();
-    await expect(page.getByText('Session booked', { exact: true })).toBeVisible();
+    await expectTicket(page);
+    await page.getByRole('button', { name: 'View my session' }).click();
     await expect(page).toHaveURL(/\/profile\/sessions\//);
   });
 

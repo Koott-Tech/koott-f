@@ -16,7 +16,7 @@ import { startJourney, unexpectedMisses } from './support/journey.mjs';
 const RESCHEDULE = `/clients/sessions/${SESSION_ID}/reschedule`;
 const sheetOf = (page) => page.getByRole('dialog');
 const pickFriday730 = async (sheet) => {
-  await sheet.getByRole('button', { name: /^Fri\s*11 December/i }).click();
+  await sheet.locator('[data-day="2026-12-11"]').click();
   await sheet.getByRole('button', { name: '7:30 PM', exact: true }).click();
   await expect(sheet.getByRole('heading', { name: 'Move your session?' })).toBeVisible();
   await expect(sheet).toContainText('Fri, 11 Dec, 7:30 PM');
@@ -30,12 +30,12 @@ test('reschedule a session', async ({ page, baseURL }) => {
   await test.step('My sessions lists the upcoming session', async () => {
     await page.goto('/profile/sessions');
     await expect(page.getByRole('heading', { name: 'My sessions', level: 1 })).toBeVisible();
-    await expect(card('Thu 10 Dec, 6:00 PM')).toBeVisible();
+    await expect(card('Thu, 10 Dec, 6:00 PM')).toBeVisible();
     await scanScreen(page, 'My sessions');
   });
 
-  await test.step('View Details opens the session', async () => {
-    await card('Thu 10 Dec, 6:00 PM').getByRole('button', { name: 'View Details' }).click();
+  await test.step('The card opens the session', async () => {
+    await card('Thu, 10 Dec, 6:00 PM').getByRole('button', { name: /^Session with Meera Nair.*, details$/ }).click();
     await expect(page).toHaveURL(new RegExp(`/profile/sessions/${SESSION_ID}$`));
     await expect(page.getByRole('button', { name: 'Reschedule or cancel' })).toBeVisible();
     await scanScreen(page, 'Session details');
@@ -68,7 +68,7 @@ test('reschedule a session', async ({ page, baseURL }) => {
   });
 
   await test.step('Session details shows the new time; My sessions too', async () => {
-    await expect(page.locator('[data-session-clock]').first()).toContainText('Fri 11 Dec, 7:30 PM');
+    await expect(page.locator('[data-session-clock]').first()).toContainText('Fri, 11 Dec, 7:30 PM');
     await expect(page).toHaveURL(new RegExp(`/profile/sessions/${SESSION_ID}$`));
     // react-aria's Button announces its loading state through its live announcer, by
     // the button's id; that node outlives the closed sheet for 7 s and axe reads it as
@@ -76,8 +76,9 @@ test('reschedule a session', async ({ page, baseURL }) => {
     await expect.poll(() => page.locator('[data-live-announcer] [role="img"]').count(), { timeout: 12_000 }).toBe(0);
     await scanScreen(page, 'Session details · moved');
     await page.goto('/profile/sessions');
-    await expect(card('Fri 11 Dec, 7:30 PM')).toBeVisible();
-    await expect(card('Thu 10 Dec, 6:00 PM')).toHaveCount(0);
+    await expect(card('Fri, 11 Dec, 7:30 PM')).toBeVisible();
+    // The old time is only there struck through, as the time it was moved from.
+    await expect(card('Thu, 10 Dec, 6:00 PM').locator('[data-session-clock]').filter({ hasText: 'Thu, 10 Dec' })).toHaveCount(0);
   });
 
   expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
