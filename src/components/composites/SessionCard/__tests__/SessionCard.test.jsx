@@ -83,7 +83,9 @@ describe('next', () => {
     expect(screen.getByText('note slot')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'More' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Join session' })).toBeEnabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Session with Meera Nair, details' }));
+    // Named by its own text, so the name holds what is seen (WCAG 2.5.3).
+    expect(screen.getByRole('button', { name: /^Session with/ })).not.toHaveAttribute('aria-label');
+    fireEvent.click(screen.getByRole('button', { name: /^Session with Meera Nair.*, details$/ }));
     expect(onOpen).toHaveBeenCalled();
   });
 

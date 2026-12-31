@@ -145,9 +145,10 @@ export function SessionCard({
       <>
         {photo}
         <span className={styles.whoText}>
-          <span className={styles.name}>{name}</span>
+          <span className={styles.name}>{onOpen ? <span className={styles.srOnly}>Session with </span> : null}{name}</span>
           {therapist?.role ? <span className={styles.role}>{therapist.role}</span> : null}
         </span>
+        {onOpen ? <span className={styles.srOnly}>, details</span> : null}
       </>
     );
     const bar = primary ? (
@@ -161,7 +162,7 @@ export function SessionCard({
       <article className={clsx(styles.card, ready && styles.ready, className)} data-session-card="next" data-ready={ready || undefined} {...rest}>
         <div className={styles.nextHead}>
           {onOpen
-            ? <button type="button" className={clsx(styles.who, styles.whoButton)} onClick={onOpen} aria-label={`Session with ${name}, details`}>{who}</button>
+            ? <button type="button" className={clsx(styles.who, styles.whoButton)} onClick={onOpen}>{who}</button>
             : <div className={styles.who}>{who}</div>}
           {menu}
         </div>
