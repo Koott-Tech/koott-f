@@ -99,7 +99,8 @@ test('bookings shut while Razorpay is open: the paid client is told that it is b
   await page.getByRole('button', { name: 'Pay ₹1,500' }).click();
   await expect.poll(() => checkout.opened()).toHaveLength(1);
   await expect.poll(() => door.refused).toContain('/payment/success');
-  await expect(page.locator('[data-booking-state="confirming"]')).toContainText('Keep this page open');
+  // For a moment both Booking and the result page it hands over to are drawn, saying the same.
+  await expect(page.locator('[data-booking-state="confirming"]').first()).toContainText('Keep this page open');
   await page.clock.runFor(5 * 60 * 1000);
   await expect(page.getByRole('heading', { name: 'Your bank is taking a while' })).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText(/didn’t go through|try that once more/)).toHaveCount(0);
