@@ -38,9 +38,9 @@ describe('openHttps', () => {
 
 describe('the client screens open links only through it', () => {
   const SCREENS = [
-    'components/features/account/MySessions.jsx',
+    'components/features/account/sessionData.js',
+    'components/features/account/UpcomingCard.jsx',
     'components/features/account/SessionDetails.jsx',
-    'components/features/account/Account.jsx',
     'components/features/account/Receipts.jsx',
   ];
   it.each(SCREENS)('%s: no window.open of its own; the meeting link is checked where it is read', (file) => {
@@ -49,5 +49,12 @@ describe('the client screens open links only through it', () => {
     expect(text).not.toMatch(/window\.open\(/);
     // Every meeting-link read (google_meet_link …) is wrapped in httpsOnly(…).
     for (const line of text.split('\n').filter((l) => /google_meet_link/.test(l))) expect(line).toMatch(/httpsOnly\(/);
+  });
+
+  // 31 Dec: these draw UpcomingCard and NextSessionPill, and read the link through sessionData's meetOf.
+  it.each(['MySessions', 'Account', 'NextSession'])('%s opens nothing itself and reads no meeting link of its own', (name) => {
+    const text = fs.readFileSync(path.join(__dirname, '../../components/features/account', `${name}.jsx`), 'utf8');
+    expect(text).not.toMatch(/window\.open\(/);
+    expect(text).not.toMatch(/google_meet_link|google_meet_join_url|meeting_link/);
   });
 });
