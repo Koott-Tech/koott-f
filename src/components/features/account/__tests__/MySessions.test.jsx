@@ -89,7 +89,7 @@ test('the ⋮ menu: three rows; Reschedule opens the sheet over the page', async
   await act(async () => { fireEvent.click(within(menu).getByRole('menuitem', { name: 'Reschedule' })); });
   await act(async () => { jest.advanceTimersByTime(20); });
   const sheet = screen.getByRole('dialog');
-  expect(within(sheet).getByRole('heading', { name: 'Reschedule Session' })).toBeInTheDocument();
+  expect(within(sheet).getByRole('heading', { name: 'Move to' })).toBeInTheDocument();
   expect(within(sheet).getByText('Meera Nair · Thu, 10 Dec 2026 · 6:00 pm')).toBeInTheDocument();
   expect(mockPush).not.toHaveBeenCalled();
 });
