@@ -1,0 +1,50 @@
+/* PromiseCards (31 Dec design; Figma 10901:7329): 82 tall, a picture at the right, dots below. */
+
+.promises { font-family: var(--font-k-sans); }
+.rail {
+  display: flex;
+  gap: var(--spacing-k-10);
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border-radius: 22px;
+  corner-shape: var(--k-corner);
+  list-style: none;
+}
+.rail::-webkit-scrollbar { display: none; }
+.rail:focus-visible { outline: var(--k-stroke-focus) solid var(--color-k-focus-outline); outline-offset: 2px; }
+
+.card {
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 0 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-k-8);
+  height: 82px;
+  padding: 0 var(--spacing-k-12) 0 18px;
+  scroll-snap-align: start;
+  border-radius: 22px;
+  corner-shape: var(--k-corner);
+  background: linear-gradient(180deg, var(--k-ref-bk-sky-a), var(--k-ref-bk-sky-b));
+}
+.card[data-promise='move'] { background: linear-gradient(180deg, var(--k-ref-bk-lime-a), var(--k-ref-bk-lime-b)); }
+.card[data-promise='lock'] { background: linear-gradient(180deg, var(--k-ref-bk-mist-a), var(--k-ref-bk-mist-b)); }
+.words { min-width: 0; }
+.title { display: block; color: var(--k-ref-bk-ink); font-size: 16px; line-height: 23px; font-weight: 600; }
+.text { display: block; color: var(--k-ref-bk-body); font-size: 13.5px; line-height: 19px; }
+.art { flex: none; mix-blend-mode: multiply; }
+
+.dots { display: flex; justify-content: center; gap: 5px; margin-top: var(--spacing-k-10); }
+.dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: var(--radius-k-full);
+  background: var(--k-ref-bk-dot);
+  transition: width var(--km-dur-swap) var(--km-ease-out);
+}
+.dots i[data-on] { width: 16px; background: var(--k-ref-bk-ink); }
+@media (prefers-reduced-motion: reduce) { .dots i { transition: none; } }
