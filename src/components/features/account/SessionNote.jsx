@@ -1,38 +1,26 @@
 'use client';
 
 /**
- * The note to the therapist on an upcoming session card (S6). Account's next-session card
- * and Session details draw the same card, so both use this.
+ * The client's note on an upcoming session (Figma 10946:9917's row, 10946:10126's saved
+ * note, 10946:10654 the sheet; 31 Dec). On the card: "Write a note for Irene", or the
+ * saved note under "Your note for Irene"; tapping either opens the sheet to write it.
+ * Saving an empty note clears it. A failed save keeps the sheet open with the text and
+ * says why. Kept on the session: PUT /clients/sessions/:id/note.
  *
- * On the card: "Send a note..." when there is none, or the NOTES block (Figma 8080:31500),
- * one handwritten line, when there is. Tapping either opens the bottom sheet (Figma
- * 8074:13727) to write it. Saving an empty note clears it. A failed save keeps the sheet
- * open with the text and says why underneath.
- * Kept on the session: PUT /clients/sessions/:id/note.
- *
- * Story 3.6 moved it here (from account2/) onto SessionNote.module.css, in the 12 Dec look
- * (Figma 8074:13727 and 8080:31729): warm paper and NOTES block, the amber-600 label; inside a
- * dec12 root the lime Send and the black-60 scrim come from the scope's roles. Since Account
- * moved (story 3.5) it is the only look: My sessions, Session details and Account use it.
+ * Figma's "Only Irene can read this." is not true of koott-b (staff who read a session
+ * read its whole row), so the sheet says where the note is kept instead.
  *
  *   <SessionNote session={s} onSaved={…} />
- *
- * The sheet portals to the nearest react-aria UNSAFE_PortalProvider container (a dec12 page
- * root), else to <body>.
  */
 
-import clsx from 'clsx';
+import { SizedIcon } from '@/components/composites/SessionCard';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { useUNSAFE_PortalContext } from 'react-aria';
-import { useModalDialog } from '@/components/primitives/Sheet';
-import { Gochi_Hand as GochiHand } from 'next/font/google';
 import { clientApi } from '@/lib/api/client';
+import { Sheet } from '@/components/primitives/Sheet';
+import { Button } from '@/components/primitives/Button';
+import { firstNameOf } from './sessionData';
+import { Art } from './Screen';
 import styles from './SessionNote.module.css';
-
-/* The saved note is written in a hand (Figma 8080:31729, "Notes — Minimal mono"). Only that
-   one line uses it, so it is loaded here rather than with the site's fonts. */
-const handFont = GochiHand({ weight: '400', subsets: ['latin'], display: 'swap' });
 
 /* What a failed note save says: the server's own reason for a 4xx (too long, session
    over, not yours), and a plain retry line for a network error or a 5xx. */
@@ -40,19 +28,20 @@ export const NOTE_RETRY = "Couldn't save your note. Try again.";
 export const noteErrorText = (err) =>
   (err?.status && err.status < 500 && err.message ? err.message : NOTE_RETRY);
 
-const CLOSE = (
-  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 4 4 12M4 4l8 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
-);
+export const NOTE_KEPT = 'It stays with your session.';
+/** The two ways to begin (10946:10654); a tap writes the words into the note. */
+export const NOTE_STARTERS = ['What brings me here', 'What I hope for'];
+const MAX = 1000;
 
-/** "Irene" from the session's therapist, for the sheet's title. */
-const firstNameOf = (s) => {
-  const p = s?.psychologist || s?.therapist || {};
-  return (p.first_name || String(p.name || '').split(/\s+/)[0] || '').trim();
-};
+/* Untitled UI's pencil-01, which the Icon primitive does not carry. */
+const PENCIL = (
+  <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+    <path d="M3 21l.6-4.2c.1-.5.1-.7.2-.9.1-.2.2-.4.3-.6.1-.2.3-.4.6-.7L16.4 2.9a2.1 2.1 0 0 1 3 0l1.7 1.7a2.1 2.1 0 0 1 0 3L9.4 19.3c-.3.3-.5.5-.7.6-.2.1-.4.2-.6.3-.2.1-.4.1-.9.2L3 21Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
 
 /** `session` needs `id` and `client_note`; `onSaved(value)` gets the stored note (or null). */
 export default function SessionNote({ session, onSaved }) {
-  const { getContainer } = useUNSAFE_PortalContext();
   const savedNote = session?.client_note || '';
   const [note, setNote] = useState(savedNote);
   const [open, setOpen] = useState(false);
@@ -60,7 +49,6 @@ export default function SessionNote({ session, onSaved }) {
   const [error, setError] = useState('');
   const inputRef = useRef(null);
   const errorId = useId();
-  const titleId = useId();
 
   // Another session (or a note saved elsewhere) resets the input to what is stored.
   useEffect(() => {
@@ -70,7 +58,7 @@ export default function SessionNote({ session, onSaved }) {
   }, [session?.id, session?.client_note]);
 
   const changed = note.trim() !== savedNote;
-  const who = firstNameOf(session);
+  const who = firstNameOf(session?.psychologist || session?.therapist) || 'your therapist';
 
   const close = useCallback(() => {
     if (saving) return;
@@ -79,7 +67,7 @@ export default function SessionNote({ session, onSaved }) {
     setError('');
   }, [saving, savedNote]);
 
-  const save = useCallback(async (e) => {
+  const save = async (e) => {
     e.preventDefault();
     if (!session?.id || saving || !changed) return;
     setSaving(true);
@@ -95,81 +83,63 @@ export default function SessionNote({ session, onSaved }) {
     } finally {
       setSaving(false);
     }
-  }, [session?.id, note, saving, changed, onSaved]);
+  };
 
-  const start = useCallback(() => {
-    setNote(savedNote);
+  const start = () => { setNote(savedNote); setError(''); setOpen(true); };
+
+  /* The cursor goes to the end of the note when the sheet opens. */
+  const setInput = useCallback((el) => {
+    inputRef.current = el;
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, []);
+
+  /* A starter writes its words on a line of their own, then the client goes on. */
+  const begin = (words) => {
+    setNote((n) => `${n.trimEnd()}${n.trim() ? '\n' : ''}${words}: `.slice(0, MAX));
     setError('');
-    setOpen(true);
-  }, [savedNote]);
-
-  // Story 3.11: Tab stays inside the sheet (its ✕, the note, Send), Escape closes it,
-  // the page behind is hidden from screen readers, it is the only open sheet, the
-  // WhatsApp button steps aside (story 2.1), and focus goes back to the note on the
-  // card when it closes.
-  const scrimRef = useRef(null);
-  useModalDialog(scrimRef, { isOpen: open, onClose: close, autoFocus: false });
-
-  // While the sheet is up: the cursor goes to the end of the note, and the page
-  // behind it does not scroll.
-  useEffect(() => {
-    if (!open) return undefined;
-    const el = inputRef.current;
-    if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = prev; };
-    // `close` changes after a save: the cursor comes back to the note then too.
-  }, [open, close]);
-
-  const trigger = savedNote ? (
-    /* Figma 8080:31500: the saved note, one line. Tapping it opens the sheet to edit it. */
-    <button type="button" className={clsx(styles.trigger, styles.noted)} onClick={start} aria-label={`Your note to your therapist: ${savedNote}. Tap to edit.`}>
-      <span className={styles.notedLabel}>Notes</span>
-      <span className={clsx(styles.notedText, handFont.className)}>{savedNote}</span>
-    </button>
-  ) : (
-    <button type="button" className={clsx(styles.trigger, styles.note)} onClick={start}>
-      <span className={styles.row}><span className={styles.ph}>Send a note...</span></span>
-    </button>
-  );
-
-  const sheet = open && typeof document !== 'undefined' ? createPortal(
-    <div ref={scrimRef} className={styles.scrim} data-session-note-sheet="" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
-      {/* The dialog is the ✕ and the sheet together (story 3.11), so Tab and screen
-          readers stay inside both. */}
-      <div className={styles.wrap} role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <button type="button" className={styles.close} onClick={close} aria-label="Close">{CLOSE}</button>
-        <form className={styles.sheet} onSubmit={save} aria-busy={saving}>
-          <span className={styles.handle} aria-hidden="true" />
-          <div className={styles.body}>
-            <h2 className={styles.title} id={titleId}>{who ? `Notes to ${who}` : 'Notes to your therapist'}</h2>
-            <div className={styles.paper}>
-              <textarea ref={inputRef} value={note} maxLength={1000} className={clsx(styles.textarea, handFont.className)}
-                onChange={(e) => { setNote(e.target.value); if (error) setError(''); }}
-                placeholder="Anything you'd like them to know before the session…"
-                aria-label="Send a note to your therapist"
-                aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined}
-                readOnly={saving} />
-            </div>
-            {error && <p className={styles.error} id={errorId} role="alert">{error}</p>}
-          </div>
-          <div className={styles.foot}>
-            <button type="submit" className={styles.send} disabled={saving || !changed}
-              aria-label={saving ? 'Saving your note' : undefined}>
-              {saving ? <span className={styles.spin} aria-hidden="true" /> : 'Send'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>,
-    getContainer?.() || document.body,
-  ) : null;
+    inputRef.current?.focus();
+  };
 
   return (
     <>
-      {trigger}
-      {sheet}
+      {savedNote ? (
+        <button type="button" className={styles.saved} onClick={start} aria-label={`Your note for ${who}: ${savedNote}. Tap to edit.`}>
+          <span className={styles.savedLabel}>{`Your note for ${who}`}<SizedIcon name="edit-02" size={15} /></span>
+          <span className={styles.savedText}>{savedNote}</span>
+        </button>
+      ) : (
+        <button type="button" className={styles.row} onClick={start}>
+          <span className={styles.tile} aria-hidden="true">{PENCIL}</span>
+          <span className={styles.rowText}>{`Write a note for ${who}`}</span>
+          <SizedIcon name="chevron-right" size={17} />
+        </button>
+      )}
+      <Sheet
+        isOpen={open}
+        onOpenChange={(v) => { if (!v) close(); }}
+        title={`Note for ${who}`}
+        description={NOTE_KEPT}
+        className={styles.sheet}
+        headEnd={<Art name="notes" size={60} className={styles.art} />}
+        fillOverKeyboard
+      >
+        <form className={styles.form} onSubmit={save} aria-busy={saving}>
+          <textarea ref={setInput} value={note} maxLength={MAX} className={styles.textarea}
+            onChange={(e) => { setNote(e.target.value); if (error) setError(''); }}
+            aria-label={`Note for ${who}`}
+            aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined}
+            readOnly={saving} />
+          {error && <p className={styles.error} id={errorId} role="alert">{error}</p>}
+          <div className={styles.chips}>
+            {NOTE_STARTERS.map((words) => (
+              <button key={words} type="button" className={styles.chip} onClick={() => begin(words)} disabled={saving}>{words}</button>
+            ))}
+          </div>
+          <Button type="submit" size="lg" fullWidth className={styles.save} loading={saving} isDisabled={!changed}>Save note</Button>
+        </form>
+      </Sheet>
     </>
   );
 }

@@ -6,7 +6,6 @@ import '@testing-library/jest-dom';
 // 10:00 IST) and the times are India's, so it reads the same under TZ=UTC and
 // TZ=America/Los_Angeles.
 
-jest.mock('next/font/google', () => ({ Gochi_Hand: () => ({ className: 'hand' }) }));
 const mockPush = jest.fn();
 // Story 3.12: Back with no in-app history (jsdom) replaces the page with its fallback.
 const mockReplace = jest.fn();
@@ -72,29 +71,25 @@ afterAll(() => jest.useRealTimers());
 beforeEach(() => { Object.values(api).forEach((f) => f.mockReset()); mockPush.mockReset(); mockReplace.mockReset(); });
 
 describe('a completed single session', () => {
-  test('no Plan row and no pack card; Book a follow-up goes to the therapist', async () => {
+  test('who, when in India and how long; Book again goes to the therapist', async () => {
     await open(single);
-    expect(screen.getByRole('heading', { level: 1, name: 'Session completed' })).toBeInTheDocument();
-    const info = screen.getByRole('region', { name: 'Session' });
-    expect(within(info).getByText('Date')).toBeInTheDocument();
-    expect(within(info).getByText('Session')).toBeInTheDocument();
-    expect(within(info).queryByText('Plan')).not.toBeInTheDocument();
-    expect(within(info).queryByText('Status')).not.toBeInTheDocument();
-    expect(screen.queryByText('Session Pack')).not.toBeInTheDocument();
-    fireEvent.click(within(info).getByRole('button', { name: 'Book a follow-up' }));
-    expect(mockPush).toHaveBeenCalledWith('/service-page/arjun-menon');
-    expect(mockPush).not.toHaveBeenCalledWith('/profile/packages');
+    expect(screen.getByRole('heading', { level: 1, name: 'Session with Arjun' })).toBeInTheDocument();
+    expect(screen.getByText(/^Tue, 1 Dec, 6:00 PM( IST)?, 50 minutes$/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Book again' })).toHaveAttribute('href', '/service-page/arjun-menon');
+    expect(screen.getByText('Booked 20 Nov 2026')).toBeInTheDocument();
+    expect(screen.queryByText('Cancelled')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reschedule or cancel' })).not.toBeInTheDocument();
   });
 
-  test('the date reads in India', async () => {
+  test('its invoice downloads once it is ready, and says so while it is not', async () => {
     await open(single);
-    expect(screen.getByText(/^Tue,? 01 Dec 2026 · 6:00 PM$/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Invoice.*Not ready yet/ })).toBeDisabled();
   });
 
-  test('no follow-up for a cancelled session, and Back goes to My sessions', async () => {
+  test('a cancelled one: its chip, nothing to book or change, and Back goes to My sessions', async () => {
     await open({ ...single, status: 'cancelled' });
-    expect(screen.getByRole('heading', { level: 1, name: 'Session cancelled' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Book a follow-up' })).not.toBeInTheDocument();
+    expect(screen.getByText('Cancelled')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Book again' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reschedule or cancel' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
     expect(mockReplace).toHaveBeenCalledWith('/profile/sessions');
@@ -102,29 +97,20 @@ describe('a completed single session', () => {
 });
 
 describe('a completed session from a pack', () => {
-  test('Plan row, the pack card with validity and Book Follow-up, and the coupon', async () => {
+  test('the bill with its coupon; Book again uses the pack while it has sessions left', async () => {
     await open(fromPack, { packs: [PACK] });
-    const info = screen.getByRole('region', { name: 'Session' });
-    expect(within(info).getByText('3 session pack · 2 left')).toBeInTheDocument();
-    expect(within(info).queryByRole('button', { name: 'Book a follow-up' })).not.toBeInTheDocument();
-    expect(screen.getByText('3 Months')).toBeInTheDocument();
-    expect(screen.getByText('2/3 left')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Book Follow-up' }));
-    expect(mockPush).toHaveBeenCalledWith('/profile/packages');
-    expect(screen.getByText('Coupon FIRSTSTEP')).toBeInTheDocument();
-    expect(screen.getByText('Total paid')).toBeInTheDocument();
-    expect(screen.getByText(/You saved .*200 on this booking/)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Bill' })).toHaveTextContent('Session fee₹1,300FIRSTSTEP− ₹200Paid₹1,100');
+    expect(screen.getByRole('link', { name: 'Book again' })).toHaveAttribute('href', '/profile/packages');
   });
 
-  test('a pack with nothing left: no Book Follow-up', async () => {
+  test('a pack with nothing left: Book again goes to the therapist', async () => {
     await open(fromPack, { packs: [{ ...PACK, remaining_sessions: 0 }] });
-    expect(screen.getByText('0/3 left')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Book Follow-up' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Book again' })).toHaveAttribute('href', '/service-page/meera-nair');
   });
 
   test('a later pack session points the invoice row at the receipts list', async () => {
     await open(fromPack, { packs: [PACK] });
-    fireEvent.click(screen.getByRole('button', { name: 'Invoice is with your pack’s first booking' }));
+    fireEvent.click(screen.getByRole('button', { name: /With your pack’s first booking/ }));
     expect(mockPush).toHaveBeenCalledWith('/profile/receipts');
   });
 });
@@ -133,8 +119,8 @@ describe('a completed session from a pack', () => {
 describe('a cancelled session', () => {
   const later = { ...fromPack, status: 'cancelled', price: 0, amount: null, discount_amount: 0, coupon_code: null };
   const refund = { id: 'r1', session_id: later.id, status: 'approved', amount_suggested: 1300, reason: null };
-  const lines = () => ['Session fee', 'Total paid'].filter((x) => screen.queryByText(x));
-  const BOTH = ['Session fee', 'Total paid'];
+  const lines = () => ['Session fee', 'Paid'].filter((x) => screen.queryByText(x));
+  const BOTH = ['Session fee', 'Paid'];
 
   test.each([
     ['of a pack, refund on its way', later, [refund], []],
@@ -148,9 +134,9 @@ describe('a cancelled session', () => {
     if (refunds) api.getRefunds.mockResolvedValue({ data: { refunds } });
     else api.getRefunds.mockRejectedValue(new Error('down'));
     await open(session, { packs: [PACK] });
-    expect(screen.getByRole('heading', { level: 1, name: 'Session cancelled' })).toBeInTheDocument();
+    expect(screen.getByText('Cancelled')).toBeInTheDocument();
     expect(lines()).toEqual(shown);
-    expect(Boolean(screen.queryByText('Billing details'))).toBe(shown.length > 0); // no heading over nothing
+    expect(Boolean(screen.queryByRole('region', { name: 'Bill' }))).toBe(shown.length > 0); // no empty card
     expect(document.body.textContent).not.toMatch(/refund|expected by/i);
   });
 
@@ -186,17 +172,15 @@ describe('rating', () => {
 describe('an upcoming session', () => {
   const booked = { ...fromPack, status: 'booked', scheduled_date: '2026-12-10', scheduled_time: '18:00:00', rating: null, google_meet_link: 'https://meet.google.com/abc-defg-hij' };
 
-  test('the sentence says the length of the consultation booked, not 50 minutes', async () => {
+  test('the line under the title says the length of the consultation booked, not 50 minutes', async () => {
     await open({ ...booked, package: { id: 'pk1', package_type: 'psychiatry_15', session_count: 1 } });
-    expect(screen.getByText(/minutes with/)).toHaveTextContent('15 minutes with Meera Nair on');
+    expect(screen.getByText(/, 15 minutes$/)).toBeInTheDocument();
   });
 
-  test('✕ closes to My sessions; no rate block; Reschedule or cancel opens the change sheet here (story 5.2)', async () => {
+  test('its card with the way in, no rate card; Reschedule or cancel opens the change sheet here (story 5.2)', async () => {
     await open(booked, { packs: [PACK] });
-    expect(screen.getByRole('heading', { level: 1, name: 'Session Booked' })).toBeInTheDocument();
-    expect(screen.queryByText('How was your session?')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(mockReplace).toHaveBeenCalledWith('/profile/sessions');
+    expect(document.querySelector('[data-session-card="next"]')).toBeInTheDocument();
+    expect(screen.queryByText(/^How was it/)).not.toBeInTheDocument();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Reschedule or cancel' })); });
     const sheet = screen.getByRole('dialog');
     expect(within(sheet).getByRole('heading', { name: 'Manage your session' })).toBeInTheDocument();
@@ -204,14 +188,14 @@ describe('an upcoming session', () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  test('the ⋮ menu lists the four actions, and Cancel Booking opens the sheet at cancelling', async () => {
+  test('the ⋮ menu lists its actions, and Cancel booking opens the sheet at cancelling', async () => {
     await open(booked, { packs: [PACK] });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Session options' })); });
     const menu = screen.getByRole('menu', { name: 'Session options' });
-    expect(within(menu).getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Add to calendar', 'Reschedule', 'Change therapist', 'Cancel Booking']);
-    await act(async () => { fireEvent.click(within(menu).getByRole('menuitem', { name: 'Cancel Booking' })); });
+    expect(within(menu).getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Add to calendar', 'Reschedule', 'Cancel booking']);
+    await act(async () => { fireEvent.click(within(menu).getByRole('menuitem', { name: 'Cancel booking' })); });
     await act(async () => { jest.advanceTimersByTime(20); });
-    expect(within(screen.getByRole('dialog')).getByRole('heading', { name: 'Update your session' })).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog')).getByRole('heading', { name: 'Would another time help?' })).toBeInTheDocument();
     expect(mockPush).not.toHaveBeenCalled();
   });
 
@@ -221,7 +205,7 @@ describe('an upcoming session', () => {
     expect(api.getSession).toHaveBeenCalledTimes(1);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Reschedule or cancel' })); });
     await act(async () => { fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel this session' })); });
-    await act(async () => { fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel this session' })); });
+    await act(async () => { fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel and get a refund' })); });
     await act(async () => { fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Yes, cancel' })); });
     expect(api.cancelSession).toHaveBeenCalledWith(booked.id);
     expect(api.getSession).toHaveBeenCalledTimes(2);
@@ -232,15 +216,15 @@ describe('an upcoming session', () => {
   // 'canceled' as koott-b cancels it, 'refunded' once the money went back, 'refund_request' by staff.
   test.each(['canceled', 'Cancelled', 'refunded', 'refund_request'])('%s: cancelled, with nothing to do to it', async (status) => {
     await open({ ...booked, status });
-    expect(screen.getByRole('heading', { level: 1, name: 'Session cancelled' })).toBeInTheDocument();
-    expect(screen.getByText(/^Your session with/)).toHaveTextContent(/^Your session with Meera Nair on Thu,? 10 Dec was cancelled\.$/);
-    for (const name of ['Reschedule or cancel', 'Session options', 'Book a follow-up', /Join/]) expect(screen.queryByRole('button', { name })).toBeNull();
-    expect(screen.queryByText('How was your session?')).toBeNull();
+    expect(screen.getByText('Cancelled')).toBeInTheDocument();
+    for (const name of ['Reschedule or cancel', 'Session options', /Join/]) expect(screen.queryByRole('button', { name })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Book again' })).toBeNull();
+    expect(screen.queryByText(/^How was it/)).toBeNull();
   });
 
-  test('no follow-up and no private notes on an upcoming session', async () => {
+  test('no Book again and no private notes on an upcoming session', async () => {
     await open({ ...booked, notes: 'private therapist note', private_notes: 'private' }, { packs: [PACK] });
-    expect(screen.queryByRole('button', { name: 'Book a follow-up' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Book again' })).not.toBeInTheDocument();
     expect(screen.queryByText('private therapist note')).not.toBeInTheDocument();
     expect(screen.queryByText('private')).not.toBeInTheDocument();
   });
@@ -280,7 +264,6 @@ describe('a session that is on right now (10:00 in India)', () => {
     ['50 minutes, begun 55 minutes ago', at('09:05:00'), true],
   ])('%s: the way in is still there, %#', async (_label, session, on) => {
     await open(session);
-    expect(screen.queryAllByRole('button', { name: 'Close' })).toHaveLength(on ? 1 : 0); // the upcoming page's own
     expect(screen.queryAllByText(/Join/).length > 0).toBe(on);
   });
 });

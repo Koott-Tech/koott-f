@@ -1,68 +1,67 @@
-/* The ⋮ menu (story 3.7; Figma 10229:16659 "More"): a white 16-radius card with
-   the md shadow, rows of 12 padding split by hairlines, 16 icons, 14/20 medium in
-   text-body. Cancel Booking sits on surface-quiet, as drawn (in text-secondary, so it
-   still reads: it works, through the change sheet's 24-hour rules). Tokens only. The rule
-   that restyles IconButton carries two classes (Turbopack loads primitives' CSS later). */
+/* The ⋮ menu (Figma 10946:10014; the account's 10930:17098): 206 wide, white, radius 18,
+   48 rows with 18 marks, hairlines between them. The rule that restyles IconButton carries
+   two classes (Turbopack loads primitives' CSS later). */
 
 .trigger.trigger {
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   background: transparent;
-  color: var(--color-k-icon-default);
+  color: var(--k-ses-ink);
 }
 .trigger.trigger[data-pressed],
-.trigger.trigger[data-hovered] { background: var(--color-k-surface-quiet); }
+.trigger.trigger[data-hovered] { background: var(--k-ses-quiet); }
 
 .popover {
-  min-width: 193px;
+  width: 206px;
   overflow: hidden;
-  border: var(--k-stroke-default) solid var(--color-k-border-default);
-  border-radius: var(--radius-k-card);
+  border: 1px solid var(--k-ses-pip-off);
+  border-radius: 18px;
   corner-shape: var(--k-corner);
-  background: var(--color-k-surface-card);
-  box-shadow: var(--shadow-k-md);
+  background: var(--k-ses-white);
+  box-shadow: var(--k-ses-shadow-menu);
   font-family: var(--font-k-sans);
   outline: none;
 }
 .popover[data-entering] { animation: popIn var(--km-dur-popover) var(--km-ease-out); }
 .popover[data-exiting] { animation: popOut var(--km-dur-exit) var(--km-ease-out) forwards; }
-@keyframes popIn { from { opacity: 0; transform: translateY(calc(-1 * var(--spacing-k-4))); } }
+@keyframes popIn { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes popOut { to { opacity: 0; } }
 @keyframes popFadeIn { from { opacity: 0; } }
 
-.menu {
-  display: flex;
-  flex-direction: column;
-  outline: none;
-}
+.menu { display: flex; flex-direction: column; outline: none; }
 
 .item {
   display: flex;
   align-items: center;
-  gap: 14px;
-  min-height: var(--spacing-k-tap-min);
-  padding: var(--spacing-k-12);
-  color: var(--color-k-text-body);
-  font-size: var(--text-k-body-medium);
-  line-height: var(--text-k-body-medium--line-height);
-  font-weight: var(--text-k-body-medium--font-weight);
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 14px;
+  color: var(--k-ses-ink);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 21px;
   cursor: pointer;
   outline: none;
 }
-.item + .item { border-top: var(--k-stroke-default) solid var(--color-k-border-default); }
+.item + .item { border-top: 1px solid var(--k-ses-line); }
 .item[data-hovered],
 .item[data-focused],
-.item[data-open] { background: var(--color-k-surface-hover); }
+.item[data-open] { background: var(--k-ses-panel); }
 .item[data-focus-visible] {
   outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
   outline-offset: -2px;
 }
 .text { flex: 1; min-width: 0; }
-.more { color: var(--color-k-icon-muted); }
+.quiet { color: var(--k-ses-faint); }
+.item[data-disabled] { color: var(--k-ses-off); cursor: default; }
 
-.quiet {
-  background: var(--color-k-surface-quiet);
-  color: var(--color-k-text-secondary);
+.note {
+  margin: 0;
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--k-ses-line);
+  color: var(--k-ses-soft);
+  font-size: 13px;
+  line-height: 18px;
 }
 
 @media (prefers-reduced-motion: reduce) {

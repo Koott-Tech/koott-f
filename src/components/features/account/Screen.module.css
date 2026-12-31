@@ -1,0 +1,161 @@
+/* The account and session screens' page (Figma 10946:9917 at 402: content 370, the title 20
+   from the edge). The phone first; from 768 the same cards laid out wide, as the account was. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--k-ses-white);
+  color: var(--k-ses-ink);
+  font-family: var(--font-k-sans);
+  -webkit-font-smoothing: antialiased;
+}
+/* Sheets inside these screens: the design's lighter dim and 28 corners. Two classes, so they win
+   over the dec12 scope's own values on the same element. */
+.page.page { --color-k-veil: var(--k-ses-veil); --radius-k-sheet: 28px; }
+.page *,
+.page *::before,
+.page *::after { box-sizing: border-box; }
+.shell { display: flex; flex: 1; flex-direction: column; width: 100%; max-width: 640px; margin: 0 auto; }
+
+.top { display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 8px 16px; }
+.back,
+.help {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: var(--k-ses-quiet);
+  color: var(--k-ses-ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+.back { width: 40px; height: 40px; padding: 0; border-radius: 50%; }
+.help { gap: 6px; height: 34px; padding: 0 13px 0 10px; border-radius: 17px; font-size: 14px; font-weight: 500; line-height: 20px; }
+.back::after { content: ''; position: absolute; inset: -2px; }
+.help::after { content: ''; position: absolute; inset: -5px; }
+
+.titleRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px 0; }
+.titleText { min-width: 0; }
+.title { margin: 0; color: inherit; font-family: inherit; font-size: 24px; font-weight: 600; line-height: 29px; letter-spacing: -.36px; overflow-wrap: anywhere; }
+.line { margin: 4px 0 0; color: var(--k-ses-soft); font-size: 15px; line-height: 21px; }
+.blend,
+.art { flex: none; mix-blend-mode: multiply; }
+
+.body { display: flex; flex: 1; flex-direction: column; gap: 14px; padding: 17px 16px 40px; }
+.body16 { gap: 16px; }
+
+.main {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 52px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 26px;
+  background: var(--k-ses-lime);
+  color: var(--k-ses-ink);
+  font: 600 15.5px/22px var(--font-k-sans);
+  text-decoration: none;
+  cursor: pointer;
+}
+.main:disabled,
+.main[aria-disabled='true'] { opacity: .6; cursor: default; }
+
+/* The bar at the foot of a screen with one thing to do. */
+.foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  padding: 16px 16px max(34px, env(safe-area-inset-bottom));
+  background: var(--k-ses-white);
+  box-shadow: var(--k-ses-shadow-bar);
+}
+.footIn { max-width: 608px; margin: 0 auto; }
+
+.plain { margin: 0; padding: 20px; border-radius: 24px; corner-shape: var(--k-corner); background: var(--k-ses-panel); color: var(--k-ses-soft); font-size: 14px; line-height: 20px; }
+
+/* ── cards ── */
+.card {
+  overflow: hidden;
+  border: 1px solid var(--k-ses-edge);
+  border-radius: 24px;
+  corner-shape: var(--k-corner);
+  background: var(--k-ses-white);
+  box-shadow: var(--k-ses-shadow-card);
+}
+/* A card that is one tap: a picture, its words, a chevron. */
+.tapRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 0 16px 0 12px;
+  border: 1px solid var(--k-ses-edge);
+  border-radius: 24px;
+  corner-shape: var(--k-corner);
+  background: var(--k-ses-white);
+  box-shadow: var(--k-ses-shadow-card);
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.tapRow:disabled { cursor: default; }
+.tapText { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.tapTitle { font-size: 15.5px; font-weight: 600; line-height: 22px; }
+.tapSub { color: var(--k-ses-soft); font-size: 13.5px; line-height: 19px; }
+/* Rows inside one card. */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 16px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 500 15.5px/22px var(--font-k-sans);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.row + .row { border-top: 1px solid var(--k-ses-line); }
+.row > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+/* The small print under a screen: the reference, and what goes with it. */
+.small { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding: 4px 6px; color: var(--k-ses-faint); font-size: 13.5px; line-height: 19px; }
+.small > span { display: inline-flex; align-items: center; gap: 6px; }
+.error { margin: 0; color: var(--color-k-text-error); font-size: 14px; line-height: 20px; }
+.skeleton.skeleton { height: 207px; border-radius: 24px; }
+.list { display: flex; flex-direction: column; gap: 14px; }
+
+.back:focus-visible,
+.help:focus-visible,
+.main:focus-visible,
+.tapRow:focus-visible { outline: var(--k-stroke-focus) solid var(--color-k-focus-outline); outline-offset: 2px; }
+.row:focus-visible { outline: var(--k-stroke-focus) solid var(--color-k-focus-outline); outline-offset: -3px; }
+
+@media (hover: hover) {
+  .row:hover { background: var(--k-ses-panel); }
+}
+
+/* ── tablet: two cards across ── */
+@media (min-width: 768px) and (max-width: 899px) {
+  .shell { max-width: 720px; }
+  .list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+/* ── laptop and desktop: the same design laid out wide ── */
+@media (min-width: 900px) {
+  .shell { max-width: 1100px; padding: 0 32px; }
+  .top { height: 72px; padding: 16px 0; }
+  .titleRow { padding: 12px 0 0; }
+  .body { padding: 24px 0 72px; }
+  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 20px; align-items: start; }
+}

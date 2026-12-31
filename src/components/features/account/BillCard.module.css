@@ -1,0 +1,10 @@
+.bill { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.row,
+.total { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; }
+.row { font-size: 14.5px; line-height: 21px; }
+.row span { color: var(--k-ses-soft); }
+.row b { font-weight: 500; }
+.off b { color: var(--k-ses-good); }
+.rule { height: 1px; background: var(--k-ses-line); }
+.total { font-size: 16px; font-weight: 600; line-height: 23px; }
+.total b { font-size: 17px; font-weight: 600; line-height: 24px; }

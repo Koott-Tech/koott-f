@@ -1,0 +1,19 @@
+/* My sessions' own parts: the tabs (46 track, 38 thumb) and the empty screen. Rules that
+   restyle Segmented carry two classes. */
+.tabs.tabs { gap: 14px; }
+.tabList.tabList { gap: 0; padding: 4px; border-radius: 23px; background: var(--k-ses-track); }
+.tab.tab { height: 38px; border-radius: 19px; color: var(--k-ses-soft); font-size: 14px; font-weight: 500; line-height: 20px; }
+.tab.tab[data-selected] { color: var(--k-ses-ink); font-weight: 600; }
+.thumb.thumb { border-radius: 19px; box-shadow: var(--k-ses-shadow-tab); }
+.past { display: flex; flex-direction: column; gap: 14px; }
+
+.emptyWrap { display: flex; flex-direction: column; gap: 38px; }
+.empty { display: flex; flex-direction: column; align-items: center; padding-top: 24px; text-align: center; }
+.emptyTitle { margin: 14px 0 0; font-size: 18px; font-weight: 600; line-height: 26px; }
+.emptyText { margin: 2px 0 0; color: var(--k-ses-soft); font-size: 14px; line-height: 20px; }
+
+@media (min-width: 900px) {
+  .tabList.tabList,
+  .past > button,
+  .emptyWrap > section { width: 100%; max-width: 560px; }
+}
