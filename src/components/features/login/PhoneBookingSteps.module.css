@@ -1,0 +1,190 @@
+/* Booking's phone check (31 Dec design; Figma 10902:7410 to 10902:8273, at 402). The
+   sheet, the buttons and the small print are booking/look; these are the fields and
+   the lines. Colours: --k-ref-pay-*. */
+
+.step { display: flex; flex-direction: column; gap: 18px; }
+.phoneStep { gap: 16px; }
+
+.note {
+  margin: 0;
+  color: var(--k-ref-pay-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+.problem {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  color: var(--k-ref-pay-ink);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.problem > :first-child { flex: none; margin-top: 2px; }
+.centred { justify-content: center; }
+
+/* ── The number: the country (98×54) and the box, radius 18 ── */
+.row { display: flex; gap: 10px; }
+.country,
+.number {
+  box-sizing: border-box;
+  height: 54px;
+  border: 1px solid var(--k-ref-pay-line);
+  border-radius: 18px;
+  corner-shape: var(--k-corner);
+  background: var(--k-neutral-0);
+  color: var(--k-ref-pay-ink);
+}
+.country {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 98px;
+  padding: 0 12px;
+  font-size: 16px;
+  line-height: 23px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.flag { font-size: 18px; line-height: 20px; }
+.chevron { width: 15px; height: 15px; color: var(--k-ref-pay-ink-2); }
+/* The native picker covers the box: the phone's own list opens. */
+.country select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+.country:focus-within { border: 1.5px solid var(--k-ref-pay-ink); }
+.number {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 0 16px;
+  font-family: var(--font-k-sans);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 500;
+  outline: none;
+  appearance: none;
+}
+.number::placeholder { color: var(--k-ref-pay-ink-off); font-weight: 400; }
+.number:focus { padding: 0 15.5px; border: 1.5px solid var(--k-ref-pay-ink); }
+
+/* ── The code: six boxes 55×58, radius 18, 20/25 digits ── */
+.sentTo { display: inline-flex; align-items: center; gap: 6px; }
+.edit {
+  position: relative;
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--k-ref-pay-ink);
+  cursor: pointer;
+}
+.edit svg { width: 15px; height: 15px; }
+.edit::after { content: ''; position: absolute; inset: -15px; }
+.boxes > [role='group'] { max-width: none; }
+.boxes [role='group'] > * { flex: 1 1 0; }
+.boxes.boxes.boxes input {
+  height: 58px;
+  border: 1px solid var(--k-ref-pay-line);
+  border-radius: 18px;
+  corner-shape: var(--k-corner);
+  background: var(--k-neutral-0);
+  color: var(--k-ref-pay-ink);
+  font-size: 20px;
+  line-height: 25px;
+  font-weight: 600;
+  outline: none;
+  box-shadow: none;
+}
+.boxes.boxes.boxes input:focus { border: 1.5px solid var(--k-ref-pay-ink); }
+
+/* A wrong code: one small shake with the boxes tinted as drawn, then they empty. */
+.boxes.boxes.boxes.shake input {
+  border: 1.5px solid var(--k-lime-300);
+  background: var(--k-ref-pay-code);
+  color: var(--k-lime-600);
+}
+.shake { animation: codeShake var(--km-dur-shake) var(--km-ease-in-out); }
+@keyframes codeShake {
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shake { animation: none; }
+}
+
+.line {
+  margin: 0;
+  color: var(--k-ref-pay-ink-3);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+}
+.checking {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--k-ref-pay-ink);
+  font-weight: 500;
+}
+.checking svg { width: 18px; height: 18px; }
+.again { display: flex; flex-direction: column; gap: 12px; }
+.againLabel { color: var(--k-ref-pay-ink-2); }
+.channels { display: flex; gap: 10px; }
+.channels .channel.channel {
+  flex: 1;
+  height: 46px;
+  border-radius: var(--radius-k-full);
+  background: var(--k-ref-pay-quiet);
+  color: var(--k-ref-pay-ink);
+  font-size: 15px;
+  line-height: 21px;
+}
+
+/* ── Too many tries ── */
+.locked { gap: 20px; }
+.lockedWords { display: flex; flex-direction: column; gap: 4px; }
+.lockedTitle {
+  margin: 0;
+  color: var(--k-ref-pay-ink);
+  font-size: 20px;
+  line-height: 25px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+.lockedText { margin: 0; color: var(--k-ref-pay-ink-2); font-size: 14px; line-height: 20px; }
+
+/* ── Name and email ── */
+.fields { display: flex; flex-direction: column; gap: 18px; }
+.fields .field { gap: 6px; }
+.fields label {
+  color: var(--k-ref-pay-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+.fields .input.input {
+  height: 54px;
+  padding: 0 16px;
+  border: 1px solid var(--k-ref-pay-line);
+  border-radius: 18px;
+  background: var(--k-neutral-0);
+  color: var(--k-ref-pay-ink);
+  font-size: 17px;
+  line-height: 24px;
+  outline: none;
+  box-shadow: none;
+}
+.fields .input.input::placeholder { color: var(--k-ref-pay-ink-off); }
+.fields .input.input[data-focused] { padding: 0 15.5px; border: 1.5px solid var(--k-ref-pay-ink); }

@@ -28,6 +28,11 @@
  * (`onBack`), the koott logo over the phone step, the OTP icon over the code step,
  * the buttons straight after the content. The page puts the dec12 scope on its root.
  *
+ * look="booking" (the 31 Dec design, Figma 10902:7410 to 8273; the sheet variant only):
+ * the same calls, drawn by PhoneBookingSteps. The last digit submits (no button); a wrong
+ * code shakes once and clears; too many tries is its own step ("locked"); a new person
+ * gives a name and an email. The login keeps the look above.
+ *
  * onDone({ auth?, phone, token, name?, found?, created?, attached? }) when the flow ends.
  */
 
@@ -44,7 +49,11 @@ import { Sheet } from '@/components/primitives/Sheet';
 import { checkoutApi } from '@/lib/api/client';
 import { useKeyboardInset } from '@/lib/useKeyboardInset';
 import { useFormErrors } from '@/components/primitives/Field';
-import AboutYouForm, { EMPTY_ABOUT, aboutFieldErrors, aboutProblem, aboutValid } from './AboutYouForm';
+import AboutYouForm, { EMPTY_ABOUT, aboutFieldErrors, aboutProblem, aboutValid, contactProblem } from './AboutYouForm';
+import { DIAL_COUNTRIES } from './dialCountries';
+import { PhoneBookingSteps, SHAKE_MS } from './PhoneBookingSteps';
+import { lockedFor, parseTypedNumber } from './phoneNumber';
+import { useWebOtp } from './useWebOtp';
 import styles from './PhoneOtpFlow.module.css';
 
 // SMS has a backend channel now: test mode takes the test code; real mode answers
@@ -55,14 +64,6 @@ export const WRONG_CODE = 'That code does not match. Retry again.';
 export const SHEET_NAME = 'Sign in to Koott';
 export const TITLE_WHATSAPP = 'Enter your WhatsApp number';
 export const TITLE_SMS = 'Enter your phone number';
-
-/** Country picker (flag, ISO code, chevron). The list is unchanged (E1 question 5). */
-export const DIAL_COUNTRIES = [
-  ['IN', '+91', '🇮🇳'], ['AE', '+971', '🇦🇪'], ['SA', '+966', '🇸🇦'], ['QA', '+974', '🇶🇦'],
-  ['KW', '+965', '🇰🇼'], ['OM', '+968', '🇴🇲'], ['BH', '+973', '🇧🇭'], ['US', '+1', '🇺🇸'],
-  ['GB', '+44', '🇬🇧'], ['CA', '+1', '🇨🇦'], ['AU', '+61', '🇦🇺'], ['SG', '+65', '🇸🇬'],
-  ['MY', '+60', '🇲🇾'], ['NZ', '+64', '🇳🇿'], ['DE', '+49', '🇩🇪'], ['IE', '+353', '🇮🇪'],
-];
 
 const digitsOnly = (v, max) => String(v || '').replace(/\D/g, '').slice(0, max);
 const spaced = (v, iso) => (iso === 'IN' && v.length > 5 ? `${v.slice(0, 5)} ${v.slice(5)}` : v);
@@ -110,10 +111,13 @@ export default function PhoneOtpFlow({
   createExtras,          // extra fields for /create-account (psychologistId)
   variant = 'sheet',     // 'sheet' | 'page'
   onBack,                // the page's round Back
+  look = 'login',        // 'login' | 'booking'
+  firstName = '',        // booking: whose session it is ("What should Irene call you?")
 }) {
+  const booking = look === 'booking';
   const isPage = variant === 'page';
   const live = isPage || Boolean(open);
-  const [step, setStep] = useState('phone'); // phone | code | about
+  const [step, setStep] = useState('phone'); // phone | code | about, and booking's locked
   const [channel, setChannel] = useState('whatsapp');
   const [country, setCountry] = useState('IN');
   const [phone, setPhone] = useState('');
@@ -127,6 +131,8 @@ export default function PhoneOtpFlow({
   const [left, setLeft] = useState(0);
   const [verified, setVerified] = useState(null); // the /verify answer for a new number
   const [about, setAbout] = useState(EMPTY_ABOUT);
+  const [shaking, setShaking] = useState(false); // booking: the wrong code's one shake
+  const [locked, setLocked] = useState(null); // booking: too many tries, { minutes }
   // D4.1 (B1): the sheet's foot rides above the iOS keyboard while the sheet is open.
   useKeyboardInset({ enabled: live && !isPage });
   // D4.2 (B3): "A little about you" shows each field's error under it.
@@ -141,12 +147,23 @@ export default function PhoneOtpFlow({
   const phoneOk = country === 'IN' ? phone.length === 10 : phone.length >= 6;
   const e164 = `${dial}${phone}`;
 
+  // The shake ends: the boxes empty and take the code again, the message stays.
+  useEffect(() => {
+    if (!shaking) return undefined;
+    const t = setTimeout(() => {
+      setShaking(false); setCode('');
+      setTimeout(() => firstBox.current?.focus(), 0);
+    }, SHAKE_MS);
+    return () => clearTimeout(t);
+  }, [shaking]);
+
   /* each opening starts on the phone step, WhatsApp first */
   useEffect(() => {
     if (!live) return;
     setStep('phone'); setChannel('whatsapp'); setLen(CODE_LEN); setCode('');
     setErr(''); setWrong(false); setChoosing(false); setNote(''); setBusy(false);
     setVerified(null); setAbout(EMPTY_ABOUT); sent.current = false;
+    setShaking(false); setLocked(null);
     resetAboutErrors();
   }, [live, resetAboutErrors]);
 
@@ -194,6 +211,8 @@ export default function PhoneOtpFlow({
       // No SMS provider in real mode: say so, and the next try goes on WhatsApp again
       // (on the code step the WhatsApp chip stays usable).
       if (e.code === 'SMS_UNAVAILABLE') setChannel('whatsapp');
+      const wait = booking && lockedFor(e);
+      if (wait) { setLocked(wait); setStep('locked'); return; }
       setErr(e.message);
       if (e.retryAfter) { setChoosing(false); setLeft(e.retryAfter); }
     } finally { setBusy(false); }
@@ -212,9 +231,19 @@ export default function PhoneOtpFlow({
     } catch (e) {
       // The wrong code stays on screen in red, as the design draws it; the next
       // digit typed starts a fresh code (OtpField restartOnType).
+      onCodeFailed?.(e);
+      if (booking) {
+        const wait = lockedFor(e);
+        if (wait) { setLocked(wait); setStep('locked'); return; }
+        // A code that does not match is said in the design's words; anything else (an
+        // expired code, no connection) in the server's.
+        const mismatch = /^That code does not match/i.test(e.message || '');
+        setErr(mismatch ? 'That code doesn’t match. Try again' : e.message);
+        setShaking(true);
+        return;
+      }
       setErr(fixMessage(e.message));
       setWrong(true);
-      onCodeFailed?.(e);
       firstBox.current?.focus();
     } finally { setBusy(false); }
   };
@@ -226,7 +255,7 @@ export default function PhoneOtpFlow({
   };
 
   const createAccount = async () => {
-    const problem = aboutProblem(about);
+    const problem = booking ? contactProblem(about) : aboutProblem(about);
     if (problem) { setErr(problem); return; }
     setBusy(true); setErr('');
     try {
@@ -234,8 +263,7 @@ export default function PhoneOtpFlow({
         phoneToken: verified?.token,
         name: about.name.trim(),
         email: about.email.trim(),
-        yearOfBirth: Number(about.year),
-        gender: about.gender || undefined,
+        ...(booking ? {} : { yearOfBirth: Number(about.year), gender: about.gender || undefined }),
         ...(createExtras || {}),
       });
       if (d.auth?.user) onDone?.({ ...verified, auth: d.auth, created: d.created, about });
@@ -246,6 +274,13 @@ export default function PhoneOtpFlow({
         : e.message);
     } finally { setBusy(false); }
   };
+
+  // A code texted to this phone fills itself in where the browser can read it (WebOTP).
+  useWebOtp({
+    enabled: booking && live && step === 'code' && channel === 'sms' && !busy,
+    length: len,
+    onCode: (c) => { setCode(c); verify(c); },
+  });
 
   const onWhatsapp = channel === 'whatsapp';
   const full = `${dial} ${spaced(phone, country)}`;
@@ -258,6 +293,32 @@ export default function PhoneOtpFlow({
     else if (onEmailMode) onEmailMode();
     else setChannel('whatsapp');
   };
+
+  if (booking) {
+    return (
+      <Dec12Scope active={live}>
+        <PhoneBookingSteps
+          open={live} onClose={onClose} step={step} title={title} notice={notice} firstName={firstName}
+          country={country} dial={dial} flag={flag} phone={spaced(phone, country)} phoneOk={phoneOk} full={full}
+          onCountry={(iso) => { setErr(''); setCountry(iso); setPhone((p) => p.slice(0, iso === 'IN' ? 10 : 14)); }}
+          onPhone={(text) => {
+            const typed = parseTypedNumber(text, country, DIAL_COUNTRIES);
+            setErr(''); setCountry(typed.country); setPhone(typed.phone);
+          }}
+          onSend={send} busy={busy} err={err} note={note}
+          channel={channel} code={code} length={len} left={left} choosing={choosing} shaking={shaking} firstBox={firstBox}
+          onCode={(c) => { if (!busy && !shaking) { setErr(''); setCode(c); } }}
+          onCodeFull={(c) => { if (!busy && !shaking) verify(c); }}
+          onEditNumber={() => {
+            setStep('phone'); setErr(''); setNote(''); setCode(''); setChoosing(false); setLocked(null); setShaking(false);
+          }}
+          locked={locked}
+          about={about} aboutForm={aboutForm} aboutBox={aboutBox}
+          onAbout={(v) => { setErr(''); setAbout(v); }} onCreate={createAccount}
+        />
+      </Dec12Scope>
+    );
+  }
 
   /* The country picker and the number: this flow's own markup. PhoneField draws
      "+91" in a Select and has its own country list; the frame draws the flag and

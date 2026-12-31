@@ -77,6 +77,22 @@ export function aboutFieldErrors(v, { showEmail = true, emailLocked = false } = 
   return errors;
 }
 
+/**
+ * Booking asks for the name and the email only (31 Dec design; the year of birth and the
+ * gender are optional in koott-b's create-account and create-order). The same checks and
+ * words as above, without the two.
+ */
+export function contactProblem(v) {
+  if (aboutFieldError('name', v)) return 'Please enter your name.';
+  return isEmail(v?.email) ? '' : 'Please enter an email we can send your session details to.';
+}
+export const contactValid = (v) => !contactProblem(v);
+export const contactFieldErrors = (v, { showEmail = true, emailLocked = false } = {}) => {
+  const errors = { name: aboutFieldError('name', v) };
+  if (showEmail && !emailLocked) errors.email = aboutFieldError('email', v);
+  return errors;
+};
+
 const GENDER_ITEMS = GENDERS.map((g) => ({ id: g, label: g }));
 
 /** A read-only field with the lock at its end. */
