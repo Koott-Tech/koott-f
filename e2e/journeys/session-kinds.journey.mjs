@@ -145,7 +145,7 @@ test.describe('a visitor in New York', () => {
 
     // Under 24 hours the menu's changes are grey and open the reason (1 Jan 2027).
     await openAt('09:55:00');
-    await page.getByRole('menuitem', { name: /^Cancel booking, not possible now/ }).click();
+    await page.getByRole('menuitem', { name: /^Cancel booking ?, not possible now/ }).click();
     await expect(sheet.getByRole('heading', { name: 'It’s too close to cancel' })).toBeVisible();
     await sheet.getByRole('button', { name: 'Keep my session' }).click();
     await expect(sheet).toBeHidden();

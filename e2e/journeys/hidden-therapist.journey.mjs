@@ -416,9 +416,12 @@ test('shown but switched off: no Book now, price or next time on any card, nor i
         await page.getByRole('button', { name: 'Reschedule or cancel' }).click();
         await page.getByRole('dialog').getByRole('button', { name: /^Change therapist/ }).click();
         const sheet = page.getByRole('dialog');
-        await expect(sheet.getByText(NOT_TAKING)).toBeVisible();
-        await expect(sheet.getByRole('button', { name: new RegExp(name) })).toHaveCount(0);
-        await expect(sheet.getByRole('button', { name: /Joseph Kurian/ })).toBeVisible();
+        // Since 1 Jan 2027 the list leaves him out altogether, under both of its tabs.
+        for (const tab of [/^Free at/, 'Everyone']) {
+          await sheet.getByRole('tab', { name: tab }).click();
+          await expect(sheet.getByRole('button', { name: /Joseph Kurian/ })).toBeVisible();
+          await expect(sheet.getByText(name)).toHaveCount(0);
+        }
         await scanScreen(page, `Change therapist, one switched off @${size.width}`, { include: '[role="dialog"]' });
       });
       await test.step(`booking him by an old link at ${size.width}`, async () => {
