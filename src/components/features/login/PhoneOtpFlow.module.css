@@ -63,6 +63,8 @@
   white-space: nowrap;
 }
 
+.via { white-space: nowrap; }
+
 .note {
   margin: 0;
   color: var(--color-k-text-secondary);
@@ -175,6 +177,9 @@
   outline: none;
   box-shadow: none;
 }
+/* The full page draws the six boxes across the column (Figma 10872:19460). */
+.page .otp [role='group'] { max-width: 370px; }
+
 /* A wrong code: every box red, as drawn (7858:84877); the focused one keeps a
    thicker red border as its focus mark. */
 .otp :global(input[data-focused][data-invalid]) {

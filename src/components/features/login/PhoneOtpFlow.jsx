@@ -366,7 +366,8 @@ export default function PhoneOtpFlow({
 
   /* D7a (MO2 gap 11): each step's body and buttons are keyed by the step and fade
      in with .km-swap (200 ms; a plain fade under reduced motion) instead of
-     popping. Presentation only. */
+     popping. Presentation only. The two sit side by side on the page, so their keys differ:
+     with one key for both, React left the number step on screen above the code step. */
   const swap = `${styles.content} km-swap`;
   const swapFoot = `${styles.foot} km-swap`;
   let content = null;
@@ -383,7 +384,7 @@ export default function PhoneOtpFlow({
       </div>
     );
     foot = (
-      <div key={step} className={swapFoot}>
+      <div key={`foot-${step}`} className={swapFoot}>
         <Button size="lg" fullWidth isDisabled={!phoneOk} loading={busy} onPress={() => send()}>Continue</Button>
         <Button kind="ghost" fullWidth onPress={tryAnother}>
           {onWhatsapp || onEmailMode ? 'Try another way' : 'Use WhatsApp instead'}
@@ -394,7 +395,7 @@ export default function PhoneOtpFlow({
     content = (
       <div key={step} className={swap}>
         {intro('Enter verification code', (
-          <>We’ve sent a {len}-digit code to <b className={styles.to}>{full}</b> via {onWhatsapp ? 'WhatsApp' : 'SMS'}.</>
+          <>We’ve sent a {len}-digit code to <b className={styles.to}>{full}</b> <span className={styles.via}>via {onWhatsapp ? 'WhatsApp' : 'SMS'}.</span></>
         ))}
         <OtpField
           label="Verification code"
@@ -429,7 +430,7 @@ export default function PhoneOtpFlow({
       </div>
     );
     foot = (
-      <div key={step} className={swapFoot}>
+      <div key={`foot-${step}`} className={swapFoot}>
         {wrong && !busy ? (
           <Button kind="secondary" size="lg" fullWidth onPress={openChooser}>Resend</Button>
         ) : (
@@ -463,7 +464,7 @@ export default function PhoneOtpFlow({
       </div>
     );
     foot = (
-      <div key={step} className={swapFoot}>
+      <div key={`foot-${step}`} className={swapFoot}>
         {/* D4.2 (B3): looks disabled until complete, but a press shows every error
             and focuses the first; the account is only created when none is left. */}
         <Button

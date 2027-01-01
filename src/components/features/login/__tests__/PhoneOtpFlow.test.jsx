@@ -290,4 +290,14 @@ describe('PhoneOtpFlow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(onBack).toHaveBeenCalled();
   });
+
+  it('variant="page": the code step takes the number step\'s place, it does not join it', async () => {
+    global.fetch = jest.fn().mockResolvedValue(ok({ resendAfter: 30 }));
+    render(<PhoneOtpFlow variant="page" onBack={() => {}} onDone={() => {}} />);
+    typeNumber('9876543210');
+    await pressContinue();
+    expect(screen.getByRole('heading', { name: 'Enter verification code' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Enter your WhatsApp number' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+  });
 });
