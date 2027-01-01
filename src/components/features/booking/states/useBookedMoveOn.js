@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * Booked's beats (story 4.2, B8; the 31 Dec design, Figma 10903:8038 then 8065): the badge
- * lands with its sparkle, the sparkle turns into the tick after 700 ms (`settled`), and
- * 1.4 s later the badge lifts and the ticket slides up (`leaving`). The page does not move
+ * Booked's beats (story 4.2, B8; the 1 Jan 2027 design, Figma 10903:8038 then 8065): the
+ * clover opens and its tick draws (`settled` at 700 ms, as that ends), and
+ * 1.4 s later the clover lifts and the ticket slides up (`leaving`). The page does not move
  * on by itself any more: the ticket stays until the client acts.
  *
  *   const { settled, leaving, transition } = useBookedMoveOn({ booked });
@@ -14,7 +14,7 @@
 import { useEffect, useState } from 'react';
 import { ms, prefersReducedMotion } from '@/lib/motion';
 
-/** The sparkle turns into the tick (700 ms; the sparkle's turn, --km-dur-booked-turn). */
+/** The clover is open and its tick is there (700 ms, --km-dur-booked-turn). */
 export const BOOKED_TICK_MS = ms.bookedTurn;
 /** The tick holds, then the ticket comes. */
 export const BOOKED_HOLD_MS = 1400;

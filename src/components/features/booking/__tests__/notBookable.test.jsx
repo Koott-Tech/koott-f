@@ -93,10 +93,10 @@ test('sessions already paid for: a time, Review, booked, and no price anywhere',
   await press('10:00 AM');
   expect(await screen.findByRole('heading', { name: 'Review and book' })).toBeInTheDocument();
   noPrice();
-  await press('Book session');
+  await press('Confirm booking');
   expect(clientApi.bookRemainingSession).toHaveBeenCalledWith(expect.objectContaining({ package_id: 'cp-1', scheduled_time: '10:00:00' }));
   expect(await screen.findByText('Booked')).toBeInTheDocument();
-  expect(await screen.findByRole('heading', { name: 'You’re booked' }, { timeout: 4000 })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Session booked' }, { timeout: 4000 })).toBeInTheDocument();
   noPrice();
   expect(paymentApi.createPaymentOrder).not.toHaveBeenCalled();
 });
@@ -121,10 +121,10 @@ test('koott-b refuses at the confirm (409 THERAPIST_NO_LONGER_AVAILABLE): its ow
   const words = 'Your therapist is no longer taking sessions. Please contact our team.';
   clientApi.bookRemainingSession.mockRejectedValueOnce(new ApiError(words, { status: 409, code: 'THERAPIST_NO_LONGER_AVAILABLE' }));
   await open(`package=cp-1&date=${DAY}&time=10:00:00`);
-  await press('Book session');
+  await press('Confirm booking');
   expect(await screen.findByText(words)).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Talk to our team' })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Book session' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Confirm booking' })).toBeNull();
 });
 
 test('a therapist switched off while the client was booking (create-order 404 THERAPIST_NOT_BOOKABLE): the same notice', async () => {
@@ -134,7 +134,7 @@ test('a therapist switched off while the client was booking (create-order 404 TH
   await press('10:00 AM');
   await press(/1,200/);
   await screen.findByRole('heading', { name: 'Review and pay' });
-  await press(/^Pay/);
+  await press(/^Agree & pay/);
   expect(await screen.findByText(NOT_NOW)).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Choose another therapist' })).toBeInTheDocument();
   noPrice();

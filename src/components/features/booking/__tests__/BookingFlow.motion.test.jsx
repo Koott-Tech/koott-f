@@ -65,8 +65,8 @@ test('time → Review and back: the body slides, the bar stays the same element,
   rerender(<BookingFlow slug="asha" />);
   expect(bar()).toBe(first);
   expect(first).toHaveAttribute('data-k-kb-bar');
-  const pay = screen.getByRole('button', { name: /^Pay / });
-  expect(pay.querySelector('.km-swap')).toHaveTextContent(/^Pay /);
+  const pay = screen.getByRole('button', { name: /^Agree & pay / });
+  expect(pay.querySelector('.km-swap')).toHaveTextContent(/^Agree & pay /);
   // A new body element (keyed by its step), fading in.
   expect(body()).not.toBe(timeBody);
   expect(body()).toHaveTextContent('review rows');

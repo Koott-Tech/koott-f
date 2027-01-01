@@ -154,13 +154,17 @@
   --k-ref-pay-right: #F6FDE6; /* the right code */
   --k-ref-pay-right-line: #BFE07A;
   --k-ref-pay-right-ink: #4A7612;
+  --k-ref-pay-held: #35506BB8; /* "Held 9:48" */
   --k-ref-pay-blue: #35506BF2; /* the held time's last minute */
+  --k-ref-pay-terms: #5F625D; /* the terms under Agree & pay, and their links */
+  --k-ref-pay-terms-link: #1C1D1B;
+  --k-ref-pay-glass: #FFFFFF4D; /* the ticket's Close, over the sky */
   --k-ref-pay-page: #FCFDFE; /* Review's page under the sky */
   --k-ref-pay-veil: #14120E6B; /* behind the sheets */
   --k-ref-pay-photo: linear-gradient(180deg, #EEF3EE 0%, #DDE7DF 100%); /* behind a photo */
   --k-ref-pay-sky: linear-gradient(180deg, #93C7F6 0%, #B6D9F9 30%, #DAEBFC 60%, #F2F8FD 84%, #FCFDFE 100%); /* Review */
   --k-ref-pay-sky-booked: linear-gradient(180deg, #8CC3F5 0%, #B0D5F9 28%, #D5E8FB 54%, #F0F7FE 80%, #FFFFFF 100%); /* Booked */
-  --k-ref-pay-card-shadow: 0 14px 36px #0F335C12, 0 1px 2px #0F335C08;
+  --k-ref-pay-card-shadow: 0 14px 36px #0F335C0F, 0 1px 2px #0F335C08;
   --k-ref-pay-bar-shadow: 0 -8px 28px #1C170D0F;
   --k-ref-pay-ticket-shadow: drop-shadow(0 1px 1px #23403A0D) drop-shadow(0 10px 12px #23403A14) drop-shadow(0 30px 30px #23403A1F);
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Image from 'next/image';
+import { KoottGlass } from '@/components/composites/KoottGlass';
 import { Icon } from '@/components/primitives/Icon';
 import { checkoutApi } from '@/lib/api/client';
 import { inr } from '@/lib/format';
@@ -30,7 +30,7 @@ function useOffers(open) {
 }
 
 /**
- * "Add a coupon" (31 Dec design; Figma 10902:8451, 8549): the code with Apply inside its
+ * "Add a coupon" (1 Jan 2027 design; Figma 10902:8451, 8549): the code with Apply inside its
  * box, and "For you", the client's own offers. koott-b checks every code as before (POST
  * /coupons/validate) and its words say what is wrong; once a code holds, the sheet closes
  * and the bill shows it.
@@ -40,10 +40,7 @@ export function CouponSheet({ open, onClose, text, onText, checking, error, pric
   const apply = async (code) => { if (await onApply(code)) onClose(); };
   return (
     <BookingSheet isOpen={open} onClose={onClose} title="Add a coupon">
-      <Image
-        className={s.couponArt} src="/design/objects/ticket.webp" alt="" width={64} height={64}
-        style={{ width: 64, height: 64 }} unoptimized
-      />
+      <span className={s.couponArt}><KoottGlass name="coupon" size={48} /></span>
       <form className={s.couponForm} noValidate onSubmit={(e) => { e.preventDefault(); if (text.trim()) apply(); }}>
         <div className={s.field}>
           <input

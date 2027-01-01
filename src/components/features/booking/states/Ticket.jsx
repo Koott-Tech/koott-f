@@ -5,14 +5,16 @@ import { Copy } from '@/components/composites/SessionCard';
 import { refOf } from '@/components/features/account/shared';
 import { timeLabel } from '@/lib/sessionSlots';
 import { dayText, kindText, meetText } from '../sessionWords';
+import { mapsUrl } from '../steps/ModeStep';
 import s from './Booked.module.css';
 
-function Cell({ label, value, sub }) {
+function Cell({ label, value, sub, icon = null, link = null }) {
   return (
     <div className={s.cell}>
       <dt className={s.label}>{label}</dt>
-      <dd className={s.value}>{value}</dd>
+      <dd className={icon ? `${s.value} ${s.hasIcon}` : s.value}>{icon}{value}</dd>
       {sub ? <dd className={s.sub}>{sub}</dd> : null}
+      {link ? <dd><a className={s.directions} href={link} target="_blank" rel="noopener noreferrer">Directions</a></dd> : null}
     </div>
   );
 }
@@ -20,8 +22,8 @@ function Cell({ label, value, sub }) {
 const Tear = () => <span className={s.tear} aria-hidden="true" />;
 
 /**
- * The booked session as a ticket (31 Dec design; Figma 10903:8065 a video session,
- * 10903:8124 in person). A part whose data is not given is left out: /payment/success knows
+ * The booked session as a ticket (1 Jan 2027 design; Figma 10903:8065): one for online
+ * and in person, where the place has its way there ("Directions"). A part whose data is not given is left out: /payment/success knows
  * less than the booking flow.
  *
  * The booking ID is the one Session details shows (the id's first block); the copy button
@@ -29,7 +31,7 @@ const Tear = () => <span className={s.tear} aria-hidden="true" />;
  * or "From your pack".
  */
 export function Ticket({
-  name, photo, role, startsAt, tz, zoneShort = '', minutes, place, mode, address, kind, number, total, single,
+  name, photo, role, startsAt, tz, zoneShort = '', minutes, place, mode, address, mapUrl, kind, number, total, single,
   sessionId, paid, headingRef, className = '',
 }) {
   const meet = meetText({ place, mode, address });
@@ -39,8 +41,7 @@ export function Ticket({
   return (
     <section className={`${s.ticket} ${className}`} aria-labelledby="booked-heading" data-ticket="">
       <div className={s.head}>
-        <h1 className={s.h} id="booked-heading" ref={headingRef} tabIndex={-1}>You’re booked</h1>
-        <p className={s.p}>{inPerson ? 'We’ve sent the address on WhatsApp' : 'Your link is on its way to WhatsApp'}</p>
+        <h1 className={s.h} id="booked-heading" ref={headingRef} tabIndex={-1}>Session booked</h1>
       </div>
       {startsAt || name ? (
         <>
@@ -64,7 +65,11 @@ export function Ticket({
                   <Cell label="Time" value={`${timeLabel(startsAt, tz)} ${zoneShort}`.trim()} sub={minutes ? `${minutes} minutes` : ''} />
                 </>
               ) : null}
-              <Cell label={inPerson ? 'Place' : meet.label} value={meet.value} sub={meet.detail} />
+              <Cell
+                label={inPerson ? 'Place' : meet.label} value={meet.value} sub={inPerson && address ? '' : meet.detail}
+                link={inPerson && address ? mapsUrl(address, mapUrl) : null}
+                icon={meet.icon === 'meet' ? <Image src="/design/booking4/google-meet.svg" alt="" width={20} height={16} style={{ width: 20, height: 16 }} unoptimized /> : null}
+              />
               {kind ? <Cell label="Session" value={kindText(kind, minutes).value} sub={count} /> : null}
             </dl>
           </div>

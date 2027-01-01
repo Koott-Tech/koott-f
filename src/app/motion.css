@@ -61,10 +61,11 @@
   --km-dur-booked-turn: 700ms;
   --km-dur-booked-morph: 400ms;
   /* Booking's 31 Dec design: its sheets rise in 260 ms, a wrong code shakes once, the
-     Booked badge lands, the ticket slides up as it lifts, and a cloud's drift one way. */
+     Booked clover opens and its tick draws, the ticket slides up as it lifts, and a cloud's drift one way. */
   --km-dur-sheet-rise: 260ms;
   --km-dur-shake: 320ms;
-  --km-dur-booked-land: 500ms;
+  --km-dur-booked-land: 520ms;
+  --km-dur-booked-tick: 260ms;
   --km-dur-ticket: 600ms;
   --km-dur-cloud: 40000ms;
   /* Home's hero: the turning line's crossfade (D2.5; on a token in D7b). */

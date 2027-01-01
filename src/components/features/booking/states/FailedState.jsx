@@ -14,7 +14,7 @@ export const AGAIN_TITLE = 'Let’s try that once more';
 export const againText = (heldLeft) => `The payment didn’t go through${heldLeft ? `, but your time is still yours for ${heldLeft} more` : ''}. Any money taken comes back in 5 to 7 working days.`;
 
 /**
- * The payment did not go through (31 Dec design; Figma 10903:8183). The way back to Review is
+ * The payment did not go through (1 Jan 2027 design; Figma 10903:8183). The way back to Review is
  * the header's Back (and Esc, useFailedWayBack).
  *
  *   flow   <FailedState card={{ photo, initials, when, line, price }} heldLeft paying onRetry headingRef />
@@ -24,7 +24,7 @@ export const againText = (heldLeft) => `The payment didn’t go through${heldLef
  */
 export function FailedState({ card = null, heldLeft = '', paying = false, onRetry, retryHref, headingRef }) {
   return (
-    <PayOutcome state="failed" art="/design/objects/card.webp" title={AGAIN_TITLE} text={againText(heldLeft)} card={card} headingRef={headingRef}>
+    <PayOutcome state="failed" art="card" title={AGAIN_TITLE} text={againText(heldLeft)} card={card} headingRef={headingRef}>
       {retryHref
         ? <Button kind="book" size="lg" fullWidth className={look.main} href={retryHref}>Try again</Button>
         : <Button kind="book" size="lg" fullWidth className={look.main} loading={paying} onPress={onRetry}>Try again</Button>}

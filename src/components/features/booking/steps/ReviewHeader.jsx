@@ -1,16 +1,14 @@
 'use client';
 
-import { Icon } from '@/components/primitives/Icon';
 import { IconButton } from '@/components/primitives/IconButton';
 import s from './Review.module.css';
 
-/** "Held 9:48": blue in its last minute; nothing blinks. No hold, no pill. */
+/** "Held 9:48", plain words: a little darker in its last minute; nothing blinks. No hold, no words. */
 export function HeldPill({ left }) {
   if (!left) return null;
   return (
     <span className={s.held} role="timer" aria-label={`Your time is held for ${left}`} data-held={/^0:/.test(left) ? 'ending' : ''}>
-      <Icon name="clock" size={16} tone="current" />
-      <span>Held <span className={s.heldTime}>{left}</span></span>
+      Held <span className={s.heldTime}>{left}</span>
     </span>
   );
 }

@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 /**
- * Booked and its ticket (story 4.2's beats; the 31 Dec design), on a fake clock: the tick at
+ * Booked and its ticket (story 4.2's beats; the 1 Jan 2027 design), on a fake clock: the tick at
  * 700 ms, the ticket 1.4 s later, and then nothing by itself: the client opens the session
  * or closes it. Reduced motion keeps the beats.
  */
@@ -68,30 +68,30 @@ test('the moment, then the ticket, which stays until the client acts', () => {
   const booked = { at: 1 };
   const { container } = render(<BookedState booked={booked} ticket={TICKET} onSession={onSession} onClose={onClose} />);
   expect(screen.getByRole('status')).toHaveTextContent(/^Booked$/);
-  expect(container.querySelectorAll('[data-booked-glyph]')).toHaveLength(2);
+  expect(container.querySelectorAll('[data-booked-glyph]')).toHaveLength(1);
   expect(screen.queryByRole('button')).toBeNull();
   toTicket();
-  expect(screen.getByRole('heading', { level: 1, name: 'You’re booked' })).toHaveFocus();
+  expect(screen.getByRole('heading', { level: 1, name: 'Session booked' })).toHaveFocus();
   const text = container.querySelector('[data-ticket]').textContent;
-  for (const part of ['Your link is on its way to WhatsApp', 'DateFri, 1 Jan', 'Time7:00 PM IST50 minutes', 'Meet onGoogle MeetVideo call', 'SessionIndividual1 of 3 sessions', 'Paid₹3,499']) {
+  for (const part of ['DateFri, 1 Jan', 'Time7:00 PM IST50 minutes', 'Meet onGoogle MeetVideo call', 'SessionIndividual1 of 3 sessions', 'Paid₹3,499']) {
     expect(text).toContain(part);
   }
   expect(screen.getByRole('button', { name: 'Copy the booking id' })).toBeInTheDocument();
   pass(600_000);
   expect(onSession).not.toHaveBeenCalled();
   expect(onClose).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'View my session' }));
+  fireEvent.click(screen.getByRole('button', { name: 'View session' }));
   expect(onSession).toHaveBeenCalledTimes(1);
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
-test('in person: the place, and the address on WhatsApp', () => {
+test('in person: the place, with the way there', () => {
   const booked = {};
   const { container } = render(<BookedState booked={booked} ticket={{ ...TICKET, place: 'in_person', mode: null, address: '12 Beach Road, Calicut' }} />);
   toTicket();
-  expect(container).toHaveTextContent('We’ve sent the address on WhatsApp');
-  expect(container).toHaveTextContent('PlaceKoott, CalicutIn person');
+  expect(container).toHaveTextContent('PlaceKoott, CalicutDirections');
+  expect(screen.getByRole('link', { name: 'Directions' })).toHaveAttribute('href', expect.stringContaining('12%20Beach%20Road'));
 });
 
 test('only an id known: the ticket leaves the rest out', () => {
@@ -114,15 +114,15 @@ test('a session of a pack: another one while some are left', () => {
   expect(screen.queryByRole('button', { name: /another session/ })).toBeNull();
 });
 
-test('where "View my session" goes', () => {
+test('where "View session" goes', () => {
   expect(bookedSessionPath('s-1')).toBe('/profile/sessions/s-1');
   expect(bookedSessionPath(null)).toBe('/profile/sessions');
 });
 
-test('the CSS moves only transform and opacity, and reduced motion only fades', () => {
+test('the CSS moves only transform and opacity (and draws the tick), and reduced motion only fades', () => {
   const css = fs.readFileSync(path.join(__dirname, '../Booked.module.css'), 'utf8');
   for (const [, name, frames] of css.matchAll(/@keyframes (\w+) \{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)) {
-    const moved = [...frames.matchAll(/([a-z-]+)\s*:/g)].map((m) => m[1]).filter((p) => !['opacity', 'transform'].includes(p));
+    const moved = [...frames.matchAll(/([a-z-]+)\s*:/g)].map((m) => m[1]).filter((p) => !['opacity', 'transform', 'stroke-dashoffset'].includes(p));
     expect([name, moved]).toEqual([name, []]);
   }
   expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*\.ticketIn \{ animation: bookedWord/);

@@ -42,7 +42,7 @@ const Line = ({ label, value, saving = false }) => (
 );
 
 /**
- * Review and pay (31 Dec design; Figma 10902:8371, 8451 to 9243): one card with the
+ * Review and pay (1 Jan 2027 design; Figma 10902:8371, 8451 to 9243): one card with the
  * therapist and four parts (When, Session, Meet on or Where, Plan), each with a pencil that
  * opens its sheet; then the bill, with the "You're saving" band; then "Add a coupon".
  *
@@ -50,13 +50,14 @@ const Line = ({ label, value, saving = false }) => (
  * there is no coupon, and only the time can still change (koott-b takes no other choice
  * for it). GST keeps its line when it applies. `coupon` is the code kept; while it is
  * checked again for another plan (H89) its line says so and the bill carries none.
+ * `onChangeTherapist` opens the list of therapists (11001:10342); left out, no pencil by the name.
  * `pack` is { number, total, left } of a held package, `left` after this session.
  */
 export function ReviewStep({
   name, photo, role, initials,
   kind, minutes = SESSION_MINUTES[kind] || 50, plan, pkgMode, pack,
   slot, tz, zone, sessionPlace, sessionMode, clinicAddress,
-  bill, coupon, couponNote = '', onCoupon, onRemoveCoupon, onEdit,
+  bill, coupon, couponNote = '', onCoupon, onRemoveCoupon, onEdit, onChangeTherapist,
 }) {
   const [now] = useState(() => Date.now());
   const sessions = bill.sessions;
@@ -78,6 +79,11 @@ export function ReviewStep({
             <span className={s.name}>{name}</span>
             {role ? <span className={s.role}>{role}</span> : null}
           </span>
+          {onChangeTherapist ? (
+            <button type="button" className={s.change} aria-label="Change therapist" onClick={onChangeTherapist}>
+              <Icon name="pencil-01" size={16} tone="current" className={s.pencil} />
+            </button>
+          ) : null}
         </div>
         <span className={s.dashes} aria-hidden="true" />
         <div className={s.parts}>

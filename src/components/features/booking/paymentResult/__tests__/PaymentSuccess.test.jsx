@@ -81,13 +81,13 @@ test('a confirmed session: Confirming, then Booked, then its ticket, which stays
   await flush(1400);
   // The ticket: what koott-b says of the session, and what was charged for the order.
   await flush();
-  expect(screen.getByRole('heading', { name: 'You’re booked' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Session booked' })).toBeInTheDocument();
   expect(container.querySelector('[data-ticket]')).toHaveTextContent('Fri, 1 Jan');
   expect(container.querySelector('[data-ticket]')).toHaveTextContent('7:00 PM IST');
   expect(container.querySelector('[data-ticket]')).toHaveTextContent('Paid₹3,499');
   await flush(60_000);
   expect(replace).not.toHaveBeenCalled(); // it stays until the client acts
-  fireEvent.click(screen.getByRole('button', { name: 'View my session' }));
+  fireEvent.click(screen.getByRole('button', { name: 'View session' }));
   expect(replace).toHaveBeenCalledWith('/profile/sessions/s-9');
 });
 
@@ -122,7 +122,7 @@ test('the time was taken: today\'s words and exits, no success', async () => {
   expect(screen.getByRole('heading', { name: 'That time was just taken' })).toBeInTheDocument();
   expect(screen.queryByText('Booked')).toBeNull();
   expect(screen.getByText(ORDER)).toBeInTheDocument();
-  screen.getByRole('button', { name: 'View my sessions' }).click();
+  screen.getByRole('button', { name: 'View sessions' }).click();
   expect(push).toHaveBeenCalledWith('/profile/sessions');
 });
 

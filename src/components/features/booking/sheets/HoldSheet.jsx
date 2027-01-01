@@ -5,7 +5,7 @@ import { BookingSheet } from './BookingSheet';
 import look from '../look/Look.module.css';
 
 /**
- * "Still want 7:00 PM?" (31 Dec design; Figma 10902:9080): the time held on Review ran out.
+ * "Still want 7:00 PM?" (1 Jan 2027 design; Figma 10902:9080): the time held on Review ran out.
  * Keep holds it again (someone else's by now: back to the times, usePayment's onTaken);
  * closing the sheet leaves Review as it is, and paying still works.
  */

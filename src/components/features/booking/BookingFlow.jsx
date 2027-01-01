@@ -128,7 +128,7 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
   const openBooked = (id) => f.router.replace(bookedSessionPath(id));
   const closeBooked = () => f.router.replace('/');
   const ticket = {
-    name, photo, role, tz, zoneShort: zone.short, minutes: f.minutes, kind, address: clinicAddress,
+    name, photo, role, tz, zoneShort: zone.short, minutes: f.minutes, kind, address: clinicAddress, mapUrl: therapist.office_maps_url,
     place: f.sessionPlace, mode: f.sessionMode,
   };
 
@@ -283,16 +283,16 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
     );
     if (pkgMode) {
       bar = (
-        <PayBar startsAt={slot?.startsAt} tz={tz} terms={false}>
+        <PayBar startsAt={slot?.startsAt} tz={tz} terms="Confirm booking">
           <Button kind="book" size="lg" fullWidth className={look.main} isDisabled={!slot || f.slotUnchecked} loading={f.confirming} onPress={f.confirmPackageSession}>
-            <span key="confirm" className="km-swap">Book session</span>
+            <span key="confirm" className="km-swap">Confirm booking</span>
           </Button>
         </PayBar>
       );
     } else if (f.payBlocked) {
       /* create-order said PRICE_NOT_SET (story 12.1): no Pay to retry; the way on is chat. */
       bar = (
-        <PayBar startsAt={slot?.startsAt} tz={tz} terms={false}>
+        <PayBar startsAt={slot?.startsAt} tz={tz}>
           <Button
             kind="book" size="lg" fullWidth className={look.main} iconStart="message-circle-01"
             href={whatsappUrl(chatToBookText(name))} target="_blank" rel="noopener noreferrer"
@@ -303,9 +303,9 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
       );
     } else {
       bar = (
-        <PayBar startsAt={slot?.startsAt} tz={tz}>
+        <PayBar startsAt={slot?.startsAt} tz={tz} terms="Agree & pay">
           <Button kind="book" size="lg" fullWidth className={look.main} isDisabled={!payReady || f.couponChecking} loading={f.paying} onPress={f.pay}>
-            <span key="pay" className="km-swap">{`Pay ${inr(bill.total)}`}</span>
+            <span key="pay" className="km-swap">{`Agree & pay ${inr(bill.total)}`}</span>
             <span className={`${b.sheen} km-loop-sheen`} aria-hidden="true" />
           </Button>
         </PayBar>

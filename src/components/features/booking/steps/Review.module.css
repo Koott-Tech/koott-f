@@ -1,4 +1,4 @@
-/* Review and pay (31 Dec design; Figma 10902:8371 and on, at 402). The sky behind it, the
+/* Review and pay (1 Jan 2027 design; Figma 10902:8371 and on, at 402). The sky behind it, the
    buttons and the foot bar are look/Look.module.css. Colours: --k-ref-pay-*. */
 
 /* ── The top bar: 56, back 40, the title in the middle, the held time ── */
@@ -23,20 +23,13 @@
 .topEnd { justify-self: end; }
 .held {
   display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  box-sizing: border-box;
-  height: 32px;
-  padding: 0 12px 0 10px;
-  border-radius: var(--radius-k-full);
-  background: var(--k-neutral-0);
-  color: var(--k-ref-pay-ink);
+  gap: 4px;
+  color: var(--k-ref-pay-held);
   font-size: 13px;
   line-height: 18px;
   font-weight: 500;
   white-space: nowrap;
 }
-.held svg { width: 15px; height: 15px; }
 .held[data-held='ending'] { color: var(--k-ref-pay-blue); }
 .heldTime { font-variant-numeric: tabular-nums; }
 
@@ -49,6 +42,19 @@
   background: var(--k-neutral-0);
   box-shadow: var(--k-ref-pay-card-shadow);
 }
+/* The pencil by the name: 15, with room around it to press. */
+.change {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-self: flex-start;
+  margin: 4px 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.change::after { content: ''; position: absolute; inset: -14px; }
 .who { display: flex; align-items: center; gap: 14px; padding: 16px 16px 14px; }
 .photo {
   flex: none;
@@ -205,16 +211,16 @@ button.part:focus-visible {
   gap: 12px;
   box-sizing: border-box;
   width: 100%;
-  height: 54px;
+  height: 46px;
   padding: 0 16px;
-  border: 1px solid var(--k-ref-pay-line-card);
+  border: 0;
   border-radius: 20px;
-  corner-shape: var(--k-corner);
-  background: var(--k-neutral-0);
-  color: var(--k-ref-pay-ink);
+  background: none;
+  color: var(--k-ref-pay-ink-3);
   font-family: inherit;
   cursor: pointer;
 }
 .couponRow > svg:first-child { width: 19px; height: 19px; }
-.couponText { flex: 1; font-size: 15px; line-height: 21px; font-weight: 500; text-align: left; }
+.couponRow:focus-visible { outline: var(--k-stroke-focus) solid var(--color-k-focus-outline); outline-offset: -2px; }
+.couponText { flex: 1; font-size: 14.5px; line-height: 21px; text-align: left; }
 .couponNote { margin: 0; color: var(--k-ref-pay-ink); font-size: 13px; line-height: 18px; font-weight: 500; }

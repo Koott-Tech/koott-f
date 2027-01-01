@@ -1,4 +1,4 @@
-/* The states around a payment (31 Dec design; Figma 10903:8013, 8183, 8229, at 402):
+/* The states around a payment (1 Jan 2027 design; Figma 10903:8013, 8183, 8229, at 402):
    confirming, failed and pending. Colours: --k-ref-pay-*. */
 
 /* ── Confirming ── */
@@ -38,9 +38,9 @@
 
 /* ── Failed and pending ── */
 .outcome { display: flex; flex: 1; flex-direction: column; align-items: center; color: var(--k-ref-pay-ink); }
-.art { margin-top: 22px; mix-blend-mode: multiply; }
+.art { margin-top: 116px; }
 .outcomeH {
-  margin: 20px 0 0;
+  margin: 22px 0 0;
   font-size: 25px;
   line-height: 32px;
   font-weight: 600;

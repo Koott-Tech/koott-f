@@ -1,20 +1,21 @@
 'use client';
 
 import Image from 'next/image';
+import { KoottGlass } from '@/components/composites/KoottGlass';
 import { inr } from '@/lib/format';
 import look from '../look/Look.module.css';
 import s from './Pay.module.css';
 
 /**
- * What Failed and "Your bank is taking a while" share (31 Dec design; Figma 10903:8183, 8229):
- * the object, a heading and a line under it, the booking's own card when it is known, and
+ * What Failed and "Your bank is taking a while" share (1 Jan 2027 design; Figma 10903:8183, 8229):
+ * the picture (`art`, a KoottGlass name), a heading and a line under it, the booking's own card when it is known, and
  * the two buttons in the white bar at the foot (`children`).
  * `card` is { photo, initials, when, line, price } or null.
  */
 export function PayOutcome({ state, art, title, text, card, headingRef, children }) {
   return (
     <div className={s.outcome} data-booking-state={state}>
-      <Image className={s.art} src={art} alt="" width={168} height={168} style={{ width: 168, height: 168 }} unoptimized />
+      <KoottGlass name={art} size={72} className={s.art} priority />
       <h1 ref={headingRef} tabIndex={-1} className={s.outcomeH}>{title}</h1>
       <p className={s.outcomeP}>{text}</p>
       {card?.when ? (

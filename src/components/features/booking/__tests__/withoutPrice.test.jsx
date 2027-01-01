@@ -91,14 +91,14 @@ test('an old link to a plan that has no price now: back to the plans, never to P
   mockPlans = [{ ...SINGLE, price: 0 }];
   await open(`type=individual&date=${DAY}&time=09:00:00&plan=k-one`);
   expect(await screen.findByText(NONE)).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /^Pay/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Agree & pay/ })).toBeNull();
 });
 
 test('a session of a package that is paid stands at 0 and is booked as before', async () => {
   mockPlans = [{ ...SINGLE, price: 0 }];
   await open('package=cp-1');
   await press('10:00 AM');
-  await press('Book session');
+  await press('Confirm booking');
   expect(clientApi.bookRemainingSession).toHaveBeenCalledWith(expect.objectContaining({ package_id: 'cp-1', scheduled_time: '10:00:00' }));
   expect(await screen.findByText('Booked')).toBeInTheDocument();
   expect(paymentApi.createPaymentOrder).not.toHaveBeenCalled();

@@ -1,9 +1,9 @@
-/* Booked and its ticket (31 Dec design; Figma 10903:8038, 8065, 8124, at 402 × 874; the 54
-   of the phone's own status bar are left out). The badge is story 4.4's, drawn at 184 and
-   scaled: 300 to 184 as it lands, 128 on the ticket. Transform and opacity only. */
+/* Booked and its ticket (1 Jan 2027 design; Figma 10903:8038, 8065, at 402 × 874; the 54 of
+   the phone's own status bar are left out). The clover is drawn at 189 and scaled: it opens
+   from the photo's size, and is 121 on the ticket. Transform and opacity only, and the tick's line. */
 
 .screen {
-  --booked-mid: calc(50dvh - 88px); /* the badge's centre in the moment */
+  --booked-mid: calc(50dvh - 88px); /* the clover's centre in the moment */
   position: fixed;
   inset: 0;
   z-index: 60;
@@ -25,61 +25,53 @@
   max-width: 402px;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: 132px 16px max(34px, env(safe-area-inset-bottom));
+  padding: 146px 16px max(34px, env(safe-area-inset-bottom));
 }
 
-/* ── The badge ── */
-/* Its box is 184 with its centre at 122, where the ticket wants it. */
-.badgeSpot {
+/* ── The clover ── */
+/* Its box is 189.2 with its centre at 132.5, where the ticket wants it. */
+.markSpot {
   position: absolute;
   z-index: 1;
-  top: 30px;
-  left: calc(50% - 92px);
-  width: 184px;
-  height: 184px;
+  top: 38px;
+  left: calc(50% - 94.6px);
+  width: 189.2px;
+  height: 189.2px;
   pointer-events: none;
-  transform: translateY(calc(var(--booked-mid) - 122px));
+  transform: translateY(calc(var(--booked-mid) - 132.5px));
 }
-.lifted .badgeSpot {
-  transform: scale(0.696);
+.lifted .markSpot {
+  transform: scale(0.64);
   transition: transform var(--km-dur-ticket) var(--km-ease-in-out);
 }
-.badge {
+.mark {
   position: absolute;
   inset: 0;
-  border-radius: var(--radius-k-full);
-  background: linear-gradient(180deg, var(--k-lime-400) 0%, var(--k-lime-500) 100%);
-  box-shadow: var(--shadow-k-md);
   color: var(--k-neutral-0);
   animation: bookedLand var(--km-dur-booked-land) var(--km-ease-out) both;
 }
-@keyframes bookedLand { from { opacity: 0; transform: scale(1.63); } }
-
-/* The sparkle turns in, then turns on into the tick (story 4.4, X6). The turn-in is a
-   keyframe on the inner span; the settle is a transition on the outer one, so the two add
-   up and the turn carries on without a jump. */
-.glyph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
-.sparkTurn { display: flex; animation: bookedSpark var(--km-dur-booked-turn) var(--km-ease-in-out) both; }
-.spark { opacity: 1; transform: none; }
-.tick { opacity: 0; transform: rotate(-90deg) scale(0.4); }
-.settled .spark {
-  opacity: 0;
-  transform: rotate(90deg) scale(0.4);
-  transition: opacity var(--km-dur-enter) var(--km-ease-out), transform var(--km-dur-booked-morph) var(--km-ease-out);
+@keyframes bookedLand { from { opacity: 0; transform: scale(0.55); } }
+/* Confirming's photo, where it stood, going as the clover opens. */
+.face {
+  position: absolute;
+  top: 49.6px;
+  left: 42.6px;
+  border-radius: var(--radius-k-full);
+  background: var(--k-ref-pay-photo);
+  object-fit: cover;
+  animation: bookedFace var(--km-dur-booked-land) var(--km-ease-out) both;
 }
-.settled .tick {
-  opacity: 1;
-  transform: none;
-  transition: opacity var(--km-dur-enter) var(--km-ease-out), transform var(--km-dur-booked-morph) var(--km-ease-out);
+@keyframes bookedFace { to { opacity: 0; } }
+.tick { position: absolute; overflow: visible; }
+.tick path {
+  stroke-dasharray: 1 2;
+  animation: bookedTick var(--km-dur-booked-tick) var(--km-ease-out) var(--km-dur-booked-land) both;
 }
-@keyframes bookedSpark {
-  from { opacity: 0; transform: rotate(-90deg) scale(0.6); }
-  to { opacity: 1; transform: rotate(90deg) scale(1); }
-}
+@keyframes bookedTick { from { opacity: 0; stroke-dashoffset: 1; } 1% { opacity: 1; } }
 
 .word {
   position: absolute;
-  top: calc(var(--booked-mid) + 116px);
+  top: calc(var(--booked-mid) + 114px);
   left: 0;
   right: 0;
   margin: 0;
@@ -98,7 +90,7 @@
   top: 16px;
   right: 16px;
   z-index: 2;
-  background: var(--k-neutral-0);
+  background: var(--k-ref-pay-glass);
   color: var(--k-ref-pay-ink);
 }
 .close.close svg { width: 18px; height: 18px; }
@@ -113,16 +105,12 @@
 .mid,
 .end { background: var(--k-neutral-0); }
 .head {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 74px 20px 23px;
+  padding: 68px 20px 20px;
   border-radius: 30px 30px 0 0;
   text-align: center;
 }
-.h { margin: 0; font-size: 26px; line-height: 31px; font-weight: 600; letter-spacing: -0.015em; }
+.h { margin: 0; font-size: 23px; line-height: 31px; font-weight: 600; letter-spacing: -0.015em; }
 .h:focus { outline: none; }
-.p { margin: 0; color: var(--k-ref-pay-ink-2); font-size: 14.5px; line-height: 21px; }
 /* A tear line: 24 tall, a half circle out of each edge, dots between. */
 .tear {
   position: relative;
@@ -141,7 +129,7 @@
   height: 1.5px;
   background: repeating-linear-gradient(90deg, var(--k-ref-pay-tear) 0 3px, transparent 3px 9px);
 }
-.mid { padding: 12px 28px 10px; }
+.mid { padding: 13px 28px 9px; }
 .who { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
 .photo {
   flex: none;
@@ -168,6 +156,9 @@
 .cell dd { margin: 0; }
 .label { color: var(--k-ref-pay-ink-3); font-size: 13px; line-height: 18px; }
 .value { font-size: 15.5px; line-height: 22px; font-weight: 600; letter-spacing: -0.004em; }
+.value.hasIcon { display: flex; align-items: center; gap: 6px; }
+.value.hasIcon > * { flex: none; }
+.directions { color: var(--k-ref-pay-ink); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
 .sub { color: var(--k-ref-pay-ink-2); font-size: 13px; line-height: 18px; }
 .end {
   display: flex;
@@ -197,10 +188,8 @@
 
 /* Reduced motion: everything fades where it stands. */
 @media (prefers-reduced-motion: reduce) {
-  .badge { animation-name: bookedWord; }
-  .spark, .settled .spark { display: none; }
-  .sparkTurn { animation: none; }
-  .tick, .settled .tick { opacity: 1; transform: none; transition: none; }
-  .lifted .badgeSpot { transition: none; }
+  .mark { animation-name: bookedWord; }
+  .tick path { animation: none; }
+  .lifted .markSpot { transition: none; }
   .ticketIn { animation: bookedWord var(--km-dur-page) var(--km-ease-out) both; }
 }

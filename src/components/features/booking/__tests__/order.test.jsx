@@ -106,7 +106,7 @@ test('kind, time, plan, the number, Review; the order is for the person paying, 
   expect(await heading('Review and pay')).toBeInTheDocument();
   expect(steps()).toEqual(['type', 'time', 'plan', 'phone', 'plan', 'phone', 'review']);
   expect(track.mock.calls.filter(([e]) => e === 'details_completed')).toHaveLength(1);
-  await press(/^Pay /);
+  await press(/^Agree & pay /);
   const order = paymentApi.createPaymentOrder.mock.calls[0][0];
   expect(order).toMatchObject({ packageId: 'three', scheduledTime: '19:00:00', sessionPlace: 'online', sessionMode: 'video', clientName: 'New Person' });
   expect(order.bookingFor).toBeUndefined();
@@ -159,7 +159,7 @@ test('a psychiatrist: no kind to choose; 15 minutes first, and 30 asks for the t
   expect(await heading('Pick a time')).toBeInTheDocument();
   await press('10:00 AM');
   expect(await heading('Review and pay')).toBeInTheDocument();
-  await press(/^Pay /);
+  await press(/^Agree & pay /);
   expect(paymentApi.createPaymentOrder).toHaveBeenCalledWith(expect.objectContaining({ packageId: 'p30', scheduledTime: '10:00:00' }));
 });
 
@@ -171,7 +171,7 @@ test('a therapist who meets in person: the switch, the place, and no call mode i
   expect(await screen.findByText(/Koott, Calicut/)).toBeInTheDocument();
   await press('10:00 AM');
   await press(/^1 session/);
-  await press(/^Pay /);
+  await press(/^Agree & pay /);
   expect(paymentApi.createPaymentOrder).toHaveBeenCalledWith(expect.objectContaining({ sessionPlace: 'in_person', sessionMode: null }));
 });
 
@@ -225,7 +225,7 @@ test('a pack held with this therapist: one press, and a session of it is booked'
   await press('10:00 AM');
   expect(await heading('Use your pack')).toBeInTheDocument();
   await press('Use 1 session');
-  await press('Book session');
+  await press('Confirm booking');
   expect(clientApi.bookRemainingSession).toHaveBeenCalledWith(expect.objectContaining({ package_id: 'cp-1', scheduled_time: '10:00:00' }));
 });
 
@@ -250,5 +250,5 @@ test('signed in with no email on the account: it is asked over Review, and Pay f
   fireEvent.change(within(sheet).getByLabelText('Email'), { target: { value: 'asha@example.com' } });
   fireEvent.click(within(sheet).getByRole('button', { name: 'Continue' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  expect(screen.getByRole('button', { name: /^Pay/ })).toBeEnabled();
+  expect(screen.getByRole('button', { name: /^Agree & pay/ })).toBeEnabled();
 });

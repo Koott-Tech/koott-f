@@ -84,7 +84,7 @@ test('the next session of a held package: picked, reviewed and booked at 90 minu
   await press('10:40 AM');
   expect(await screen.findByRole('heading', { name: 'Review and book' })).toBeInTheDocument(); // nothing to pay (story 2.4)
   expect(screen.getByRole('button', { name: /^When: .*10:40 AM, IST, 90 minutes/ })).toBeInTheDocument();
-  await press('Book session');
+  await press('Confirm booking');
   expect(clientApi.bookRemainingSession).toHaveBeenCalledWith(expect.objectContaining({ scheduled_date: DAY, scheduled_time: '10:40:00' }));
 });
 
@@ -190,7 +190,7 @@ describe('a first purchase', () => {
 
   /* The plan is chosen after the time, and the times of its length cannot be read just then. */
   describe('the free times not read when the plan is chosen', () => {
-    const pay = () => screen.getByRole('button', { name: /^Pay / });
+    const pay = () => screen.getByRole('button', { name: /^Agree & pay / });
     /** To Review with a time and then a plan; `fails` says which reads fail from then on. Answers their end. */
     const reviewWith = async (time, planPrice, fails) => {
       await open('type=individual&step=date');
@@ -214,7 +214,7 @@ describe('a first purchase', () => {
       await waitFor(() => expect(pay()).toBeEnabled());
       expect(screen.queryByText(NOT_READ)).toBeNull();
       expect(screen.getByRole('button', { name: /^When: .*9:00 AM, IST, 90 minutes/ })).toBeInTheDocument();
-      await press(/^Pay /);
+      await press(/^Agree & pay /);
       expect(paymentApi.createPaymentOrder).toHaveBeenCalledWith(expect.objectContaining({ scheduledTime: '09:00:00' }));
     });
 

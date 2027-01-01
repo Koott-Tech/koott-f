@@ -1,8 +1,8 @@
-/* The coupon and "How would you like to meet?" sheets of Review and pay (31 Dec design;
+/* The coupon and "How would you like to meet?" sheets of Review and pay (1 Jan 2027 design;
    Figma 10902:8451, 8549, 8733, at 402). The sheet itself is look/. */
 
 /* ── Add a coupon ── */
-.couponArt { position: absolute; top: 14px; right: 20px; mix-blend-mode: multiply; pointer-events: none; }
+.couponArt { position: absolute; top: 14px; right: 36px; pointer-events: none; }
 .couponForm { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; }
 .field {
   display: flex;
@@ -16,7 +16,7 @@
   background: var(--k-neutral-0);
 }
 .field:focus-within,
-.field:has([aria-invalid]) { padding: 0 3.5px 0 15.5px; border: 1.5px solid var(--k-ref-pay-ink); }
+.field:has([aria-invalid]) { padding: 0 3.4px 0 15.4px; border: 1.6px solid var(--k-neutral-400); }
 .input {
   flex: 1;
   min-width: 0;
@@ -29,9 +29,10 @@
   font-family: inherit;
   font-size: 16px;
   line-height: 23px;
+  font-weight: 500;
   text-transform: uppercase;
 }
-.input::placeholder { color: var(--k-ref-pay-ink-off); text-transform: none; }
+.input::placeholder { color: var(--k-ref-pay-ink-off); font-weight: 400; text-transform: none; }
 .apply {
   height: 44px;
   padding: 0 14px;
@@ -66,16 +67,17 @@
 .use {
   position: relative;
   flex: none;
-  height: 34px;
-  padding: 0 16px;
-  border: 0;
+  min-width: 54px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--k-ref-pay-line);
   border-radius: var(--radius-k-full);
   background: var(--k-neutral-0);
   box-shadow: var(--shadow-k-xs);
   color: var(--k-ref-pay-ink);
   font-family: inherit;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 15px;
+  line-height: 21px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -101,8 +103,10 @@
   box-shadow: inset 0 0 0 1px var(--k-ref-pay-line);
   transition: box-shadow var(--km-dur-press) var(--km-ease-out);
 }
-.way[aria-pressed='true'] { box-shadow: inset 0 0 0 1.5px var(--k-ref-pay-ink); }
-.way > svg { flex: none; }
+.way[aria-pressed='true'] { box-shadow: inset 0 0 0 1.6px var(--k-neutral-400), var(--k-ref-picked-glow); }
+.way > svg,
+.way > img { flex: none; }
+.way > svg:first-child { width: 21px; height: 21px; }
 .wayText { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .wayLabel { font-size: 15px; line-height: 21px; font-weight: 600; letter-spacing: -0.004em; }
 .waySub { color: var(--k-ref-pay-ink-2); font-size: 13px; line-height: 18px; }
