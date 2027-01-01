@@ -418,7 +418,7 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
                 )}
                 {fullyBooked && (
                   <div className={clsx(styles.note, styles.full, 'km-swap')} data-fully-booked="">
-                    <img src="/design/koott/glass-fully-booked.svg" alt="" style={{ width: 41.766, height: 42.679 }} />
+                    <img src="/design/koott/glass-fully-booked-small.svg" alt="" style={{ width: 41.766, height: 42.679 }} />
                     <span className={styles.noteText}>
                       <span className={styles.noteTitle}>Fully booked right now</span>
                       <span className={styles.noteSub}>We’ll WhatsApp you when a time opens</span>

@@ -56,7 +56,7 @@
 .places .track { gap: 0; background: var(--k-ref-bk-track); }
 .places .segment { height: 38px; color: var(--k-ref-bk-body); font-size: 14px; line-height: 20px; }
 .places .segment[data-selected] { color: var(--k-ref-bk-ink); }
-.places .thumb { box-shadow: var(--k-ref-bk-thumb-shadow); }
+.places .thumb { box-shadow: var(--k-ref-toggle-shadow); }
 
 .place {
   display: flex;
@@ -74,8 +74,9 @@
 .days {
   display: flex;
   gap: 7px;
-  margin: 0 calc(-1 * var(--spacing-k-16));
-  padding: 0 var(--spacing-k-16);
+  /* 6 above and below, taken back by the margin: room for the glow of the day picked. */
+  margin: -6px calc(-1 * var(--spacing-k-16));
+  padding: 6px var(--spacing-k-16);
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
@@ -117,8 +118,9 @@
 }
 .dayNumber { margin-top: 3px; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.01em; }
 .dayCount { color: var(--k-ref-bk-count); font-size: 11px; line-height: 16px; font-weight: 500; }
-/* Picked: the black 2 px outline (the ring makes up what the border lacks, so nothing moves). */
-.day[aria-pressed='true'] { border-color: var(--k-ref-bk-ink); box-shadow: inset 0 0 0 0.8px var(--k-ref-bk-ink); }
+.dayCount[data-few] { color: var(--k-ref-bk-few); }
+/* Picked: a 1.6 px line (the ring makes up what the border lacks, so nothing moves) and its glow. */
+.day[aria-pressed='true'] { border-color: var(--k-neutral-400); box-shadow: inset 0 0 0 0.4px var(--k-neutral-400), var(--k-ref-picked-glow); }
 .day:disabled { border-color: transparent; background: var(--k-neutral-50); cursor: default; }
 .day:disabled > * { color: var(--k-neutral-400); }
 .day.more {
@@ -143,7 +145,6 @@
   line-height: 18px;
 }
 .groups { display: flex; flex-direction: column; gap: 22px; padding-top: var(--spacing-k-16); }
-.zoneLine + .groups { padding-top: 0; }
 .group { display: flex; flex-direction: column; gap: var(--spacing-k-10); }
 .groupName {
   display: flex;
@@ -172,7 +173,7 @@
   cursor: pointer;
   transition: border-color var(--km-dur-press) var(--km-ease-out), box-shadow var(--km-dur-press) var(--km-ease-out);
 }
-.time[aria-pressed='true'] { border-color: var(--k-ref-bk-ink); box-shadow: inset 0 0 0 1px var(--k-ref-bk-ink); }
+.time[aria-pressed='true'] { border-color: var(--k-neutral-400); box-shadow: inset 0 0 0 0.6px var(--k-neutral-400), var(--k-ref-picked-glow); }
 .time[data-taken] {
   border-color: transparent;
   background: var(--k-ref-bk-quiet);
@@ -182,7 +183,7 @@
 }
 @media (hover: hover) {
   .time:not(:disabled):hover,
-  .day:not(:disabled):hover { border-color: var(--k-ref-bk-ink); }
+  .day:not(:disabled):hover { border-color: var(--k-neutral-400); }
 }
 .zone:focus-visible,
 .day:focus-visible,
@@ -195,10 +196,9 @@
 .retry { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-k-12); }
 
 /* ── No free time at all (10901:8281) ── */
-.nothing { display: flex; flex-direction: column; align-items: center; padding-top: var(--spacing-k-32); text-align: center; }
-.nothingArt { mix-blend-mode: multiply; }
-.nothingTitle { margin: var(--spacing-k-12) 0 0; color: var(--k-ref-bk-ink); font-size: 18px; line-height: 26px; font-weight: 600; }
-.nothingText { margin: var(--spacing-k-4) 0 0; color: var(--k-ref-bk-body); font-size: 14px; line-height: 20px; }
+.nothing { display: flex; flex-direction: column; align-items: center; padding-top: 56px; text-align: center; }
+.nothingTitle { margin: var(--spacing-k-20) 0 0; color: var(--k-ref-bk-ink); font-size: 18px; line-height: 26px; font-weight: 600; }
+.nothingText { margin: var(--spacing-k-8) 0 0; color: var(--k-ref-bk-body); font-size: 14px; line-height: 20px; }
 
 /* ── The month (10901:7766) ── */
 .month { display: flex; flex-direction: column; gap: var(--spacing-k-16); }
@@ -219,7 +219,7 @@
   cursor: pointer;
 }
 .monthMove:disabled { color: var(--k-ref-bk-off); cursor: default; }
-.monthGrid { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; row-gap: 2px; }
+.monthGrid { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; row-gap: var(--spacing-k-4); }
 .monthGrid[data-busy] { opacity: 0.55; }
 .weekday { color: var(--k-ref-bk-mute); font-size: 13px; line-height: 26px; font-weight: 500; }
 .monthDay {
@@ -228,13 +228,13 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--spacing-k-4);
+  gap: 1px;
   width: 100%;
   max-width: 50px;
   height: 50px;
   margin: 0;
   padding: 0;
-  border: 2px solid transparent;
+  border: 1.6px solid transparent;
   border-radius: var(--radius-k-16);
   corner-shape: var(--k-corner);
   background: none;
@@ -245,20 +245,12 @@
   font-weight: 600;
   cursor: pointer;
 }
-.monthDay:disabled { color: var(--k-ref-bk-off); font-weight: 400; cursor: default; }
-.monthDay[aria-pressed='true'] { border-color: var(--k-ref-bk-ink); }
-.meter {
-  position: relative;
-  display: block;
-  width: 20px;
-  height: 3.5px;
-  overflow: hidden;
-  border-radius: 2px;
-  background: var(--k-ref-bk-bar);
-}
-.meter[data-few] { background: linear-gradient(90deg, var(--k-ref-bk-bar) 7px, var(--k-ref-bk-bar-track) 7px); }
-.key { display: flex; gap: var(--spacing-k-20); color: var(--k-ref-bk-body); font-size: 13.5px; line-height: 19px; }
-.key span { display: inline-flex; align-items: center; gap: var(--spacing-k-8); }
+.monthDay:disabled { color: var(--k-ref-bk-closed); font-weight: 400; cursor: default; }
+.monthDay[data-full] { color: var(--k-ref-bk-off); }
+.monthDay[aria-pressed='true'] { border-color: var(--k-neutral-400); box-shadow: var(--k-ref-picked-glow); }
+.monthNote { display: block; height: 13px; font-size: 11.5px; line-height: 13px; font-weight: 500; }
+.monthNote[data-few] { color: var(--k-ref-bk-few); }
+.meter { display: block; width: 16px; height: 3.5px; margin-top: 4px; border-radius: 2px; background: var(--k-ref-bk-bar); }
 
 /* ── Loading (10901:7283) ── */
 .bone.bone { flex: none; background: var(--k-ref-bk-track); }

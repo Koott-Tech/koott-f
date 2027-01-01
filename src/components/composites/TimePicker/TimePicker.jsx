@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Pick a day and a start time with a therapist (31 Dec design, Figma 10901:7329 to
+ * Pick a day and a start time with a therapist (1 Jan 2027 design, Figma 10901:7329 to
  * 10901:8281; Reschedule 10904:10702 is the same screen). It draws and reports; it
  * reads nothing and knows nothing of booking, so any page with free times can use it.
  *
@@ -41,6 +41,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import clsx from 'clsx';
+import { KoottGlass } from '@/components/composites/KoottGlass';
 import { Button } from '@/components/primitives/Button';
 import { Icon } from '@/components/primitives/Icon';
 import { Segment, Segmented, SegmentedList } from '@/components/primitives/Segmented';
@@ -48,21 +49,23 @@ import { Sheet } from '@/components/primitives/Sheet';
 import { Skeleton } from '@/components/primitives/Skeleton';
 import { TabPanel } from '@/components/primitives/Tabs';
 import { IST, dayKey, fromYmd, periodOf, timeLabel } from '@/lib/sessionSlots';
-import { MonthPanel } from './MonthPanel';
+import { FEW_LEFT, MonthPanel } from './MonthPanel';
 import { zoneLine } from './zoneLine';
 import styles from './TimePicker.module.css';
 
 const PERIODS = [['morning', 'Morning', 'sunrise'], ['afternoon', 'Afternoon', 'sun'], ['evening', 'Evening', 'moon']];
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const at = (s) => new Date(s.startsAt).getTime();
-const countText = (n) => (n === 1 ? '1 slot' : `${n} slots`);
+const countText = (n) => (n <= FEW_LEFT ? `${n} left` : `${n} slots`);
+/** The flags Figma draws beside a zone; any other zone has the globe. */
+const FLAGS = { [IST]: '/design/booking4/flag-india.svg', 'Asia/Dubai': '/design/koott/flag-uae.svg' };
 
 function ZoneChip({ zone, onZone, small = false }) {
   return (
     <button type="button" className={clsx(styles.zone, small && styles.isSmall)} onClick={onZone}>
       <span className={styles.sr}>Time zone </span>
-      {zone.tz === IST
-        ? <Image src="/design/booking4/flag-india.svg" alt="" width={22} height={16} style={{ width: 22, height: 16 }} />
+      {FLAGS[zone.tz]
+        ? <Image src={FLAGS[zone.tz]} alt="" width={22} height={16} style={{ width: 22, height: 16 }} />
         : <Icon name="globe-01" size={16} tone="current" />}
       {zone.abbr || zone.short}
       <span className={styles.sr}>, change</span>
@@ -79,7 +82,7 @@ function DayCard({ dayKey: key, todayKey, on, free, emptyWord, onPick }) {
         {d.getDate()}
         <span className={styles.sr}> {d.toLocaleDateString('en-GB', { month: 'long' })}</span>
       </span>
-      <span className={styles.dayCount}>{free ? countText(free) : emptyWord}</span>
+      <span className={styles.dayCount} data-few={(free > 0 && free <= FEW_LEFT) || undefined}>{free ? countText(free) : emptyWord}</span>
     </button>
   );
 }
@@ -188,7 +191,7 @@ export function TimePicker({
   const panel = (
     <MonthPanel
       month={month} onMonth={onMonth} freeByDay={monthFree || {}} busy={monthBusy} error={monthError}
-      todayKey={todayKey} day={day} onPick={pickMonthDay}
+      todayKey={todayKey} day={day} emptyWord={emptyWord} onPick={pickMonthDay}
     />
   );
 
@@ -216,7 +219,7 @@ export function TimePicker({
   else if (fullyBooked) {
     times = (
       <div className={styles.nothing}>
-        <Image className={styles.nothingArt} src="/design/objects/full.webp" alt="" width={150} height={150} style={{ width: 150, height: 150 }} />
+        <KoottGlass name="fully-booked" size={72} />
         <h2 className={styles.nothingTitle}>{firstName || 'Your therapist'} is fully booked</h2>
         <p className={styles.nothingText}>We&apos;ll WhatsApp you when a time opens.</p>
       </div>
@@ -244,10 +247,10 @@ export function TimePicker({
       ) : null}
       {strips}
       {monthIn === 'inline' && monthOpen ? panel : null}
+      {times}
       {line && !fullyBooked ? (
         <p className={styles.zoneLine}><Icon name="info-circle" size={16} tone="current" />{line}</p>
       ) : null}
-      {times}
     </>
   );
 

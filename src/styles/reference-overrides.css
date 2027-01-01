@@ -88,28 +88,33 @@
 
   /* ── Booking, the 31 Dec design (Figma 10901:6990 to 10901:8704): its first three
         steps, composites/TimePicker and composites/PromiseCards. No Figma variables. ── */
-  --k-ref-bk-ink: #1C1D1B; /* titles, the picked outline, the dark button, the toast */
-  --k-ref-bk-body: #5F625D; /* the second line of a card */
-  --k-ref-bk-mute: #85877F; /* struck prices, weekday letters, small notes */
-  --k-ref-bk-off: #B9BAB3; /* a time or date that cannot be picked */
-  --k-ref-bk-quiet: #F4F6F7; /* the back button, chips, the place card */
-  --k-ref-bk-track: #ECEFF0; /* the switch's track, the ring's track, loading shapes */
-  --k-ref-bk-line: #E6EAEC; /* card and pill borders */
-  --k-ref-bk-tile: #F4F7F7; /* the kind cards' picture tile */
+  --k-ref-bk-ink: var(--k-neutral-900); /* titles, the dark button, the toast */
+  --k-ref-bk-body: var(--k-neutral-600); /* the second line of a card */
+  --k-ref-bk-mute: var(--k-neutral-500); /* struck prices, weekday letters, small notes */
+  --k-ref-bk-off: var(--k-neutral-400); /* a time or date that cannot be picked */
+  --k-ref-bk-quiet: var(--k-neutral-50); /* the back button, chips, the place card */
+  --k-ref-bk-track: var(--k-neutral-50); /* the switch's track, the ring's track, loading shapes */
+  --k-ref-bk-line: var(--k-neutral-200); /* card and pill borders */
+  --k-ref-bk-tile: var(--k-neutral-50); /* the kind cards' picture tile */
   --k-ref-bk-count: #467A12; /* "3 slots", "Save" */
-  --k-ref-bk-save: #EFF7DF; /* the Save pill */
-  --k-ref-bk-bar: #7DB322; /* the month's plenty / few bar */
-  --k-ref-bk-bar-track: #DDE8CC;
-  --k-ref-bk-dot: #CFD5D9; /* the promise cards' resting dots */
-  --k-ref-bk-pip: #DAD8D2; /* a pack's used sessions */
-  --k-ref-bk-sky-a: #E6F2FD; /* promise card 1, and its foot */
-  --k-ref-bk-sky-b: #D3E8FB;
-  --k-ref-bk-lime-a: #F7FFE9; /* promise card 2 */
-  --k-ref-bk-lime-b: #EAF9CE;
-  --k-ref-bk-mist-a: #F4F9FD; /* promise card 3 */
-  --k-ref-bk-mist-b: #EAF5FF;
-  --k-ref-bk-chart-a: #CFE5FA; /* How many?: after 8 sessions */
-  --k-ref-bk-chart-b: #5AA4EC; /* after 26 */
+  --k-ref-bk-few: #C8660E; /* "1 left" */
+  --k-ref-bk-closed: #C3C9C5; /* a date the therapist does not work */
+  --k-ref-bk-saved: #47730F; /* the Save pill's words */
+  --k-ref-bk-save: linear-gradient(90deg, #E4FFC1 0%, #F5FFE8 45%, #FFFFFF00 100%); /* the Save pill */
+  --k-ref-bk-best: #DDD4FA; /* the recommended plan's edge */
+  --k-ref-bk-best-ink: #7C64E2; /* "Recommended" */
+  --k-ref-bk-best-pill: linear-gradient(90deg, #F3EFFF, #F9F7FF);
+  --k-ref-bk-best-text: #5E46C8; /* "Give yourself 3 sessions to settle in" */
+  --k-ref-bk-best-strip: linear-gradient(160.6deg, #F0EBFF 9.7%, #F5F2FF 51.6%, #FCFBFF 90.3%);
+  --k-ref-bk-first-a: #F5F2FE; /* Your first 3 sessions: the three columns */
+  --k-ref-bk-first-b: #EAE4FC;
+  --k-ref-bk-first-c: #DCD2FA;
+  --k-ref-bk-first-ink: #4B35A8;
+  --k-ref-bk-refund: #EDF6EC; /* the two promises */
+  --k-ref-bk-private: #E9F5F3;
+  --k-ref-bk-bar: #8CC63B; /* a date with plenty of times */
+  --k-ref-bk-dot: var(--k-neutral-300); /* the promise cards' resting dots */
+  --k-ref-bk-pip: var(--k-neutral-300); /* a pack's used sessions */
   --k-ref-bk-bar-shadow: 0 -8px 28px #1C170D0F; /* the foot bar */
   --k-ref-picked-glow: 0 0 0 3px #5C6B631A; /* around what is picked, outside its 1.6 px neutral-400 line (1 Jan 2027) */
   --k-ref-toggle-shadow: 0 2px 8px #23403A0D, 0 1px 2px #23403A0F; /* a switch's thumb on neutral-50 (1 Jan 2027) */
@@ -129,22 +134,22 @@
 
   /* ── Booking: the phone sheets, Review and pay, Booked and the ticket (31 Dec design),
         Figma n3fGuCOCEKXV8uicmX4Xso 10902:7410 to 10903:8229 ── */
-  --k-ref-pay-ink: #1C1D1B; /* text, the black outline of what is picked, the black button */
-  --k-ref-pay-ink-2: #5F625D; /* second lines */
-  --k-ref-pay-ink-3: #85877F; /* labels, the terms line */
-  --k-ref-pay-ink-off: #B9BAB3; /* placeholders, a button that cannot be pressed yet */
-  --k-ref-pay-line: #E6EAEC; /* field borders, the line between two parts */
-  --k-ref-pay-line-soft: #EDF0F2; /* the line between the two rows */
-  --k-ref-pay-line-card: #EAF0F5; /* the cards' edge */
-  --k-ref-pay-dash: #D3D9DE; /* dashed lines */
+  --k-ref-pay-ink: var(--k-neutral-900); /* text, the dark button */
+  --k-ref-pay-ink-2: var(--k-neutral-600); /* second lines */
+  --k-ref-pay-ink-3: var(--k-neutral-500); /* labels, the terms line */
+  --k-ref-pay-ink-off: var(--k-neutral-400); /* placeholders, a button that cannot be pressed yet */
+  --k-ref-pay-line: var(--k-neutral-200); /* field borders, the line between two parts */
+  --k-ref-pay-line-soft: var(--k-neutral-100); /* the line between the two rows */
+  --k-ref-pay-line-card: var(--k-neutral-200); /* the cards' edge */
+  --k-ref-pay-dash: var(--k-neutral-300); /* dashed lines */
   --k-ref-pay-tear: #C9D1D6; /* the ticket's tear lines */
-  --k-ref-pay-quiet: #F4F6F7; /* quiet buttons, the offer row */
-  --k-ref-pay-off: #ECEFF0; /* a button that cannot be pressed yet */
-  --k-ref-pay-grip: #DAD8D2; /* the sheets' grip */
+  --k-ref-pay-quiet: var(--k-neutral-50); /* quiet buttons, the offer row */
+  --k-ref-pay-off: var(--k-neutral-100); /* a button that cannot be pressed yet */
+  --k-ref-pay-grip: var(--k-neutral-300); /* the sheets' grip */
   --k-ref-pay-green: #467A12; /* what is saved */
   --k-ref-pay-band: #EAF5D4; /* the "You're saving" band */
   --k-ref-pay-code: #F7FFEE; /* the code's boxes as they shake */
-  --k-ref-pay-blue: #1D5F9F; /* the held time's last minute */
+  --k-ref-pay-blue: #35506BF2; /* the held time's last minute */
   --k-ref-pay-page: #FCFDFE; /* Review's page under the sky */
   --k-ref-pay-veil: #14120E6B; /* behind the sheets */
   --k-ref-pay-photo: linear-gradient(180deg, #EEF3EE 0%, #DDE7DF 100%); /* behind a photo */

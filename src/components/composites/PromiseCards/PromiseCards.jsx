@@ -1,16 +1,16 @@
 'use client';
 
 /**
- * Three promises under a booking step (31 Dec design, Figma 10901:7329): a full refund,
- * a free move, privacy. One shows at a time for 5 s; a swipe moves them, and any touch,
+ * Two promises under a booking step (1 Jan 2027 design, Figma 10901:7329): a full refund and
+ * privacy. One shows at a time for 5 s; a swipe moves them, and any touch,
  * scroll or key stops the turning for good. With reduced motion they only move by hand.
  *
- *   <PromiseCards firstName="Irene" />
+ *   <PromiseCards />
  */
 
 import { useEffect, useRef } from 'react';
-import Image from 'next/image';
 import clsx from 'clsx';
+import { KoottGlass } from '@/components/composites/KoottGlass';
 import { prefersReducedMotion } from '@/lib/motion';
 import { CANCEL_WINDOW_HOURS } from '@/lib/policy';
 import { useSnapRail } from '@/lib/useSnapRail';
@@ -18,14 +18,12 @@ import styles from './PromiseCards.module.css';
 
 export const PROMISE_MS = 5000;
 
-const cardsFor = (firstName) => [
-  { id: 'refund', title: '100% refund', text: `Cancel ${CANCEL_WINDOW_HOURS} hours before, get it all back.` },
-  { id: 'move', title: 'Plans changed? Move it free', text: `Pick a new time up to ${CANCEL_WINDOW_HOURS} hours before.` },
-  { id: 'lock', title: `Only you and ${firstName || 'your therapist'}`, text: 'Nothing is ever recorded.' },
+const cards = [
+  { id: 'refund', title: '100% refund', text: `No questions asked, until ${CANCEL_WINDOW_HOURS} hours before.` },
+  { id: 'private', title: 'Private, always', text: 'What you share stays with your therapist.' },
 ];
 
-export function PromiseCards({ firstName = '', className }) {
-  const cards = cardsFor(firstName);
+export function PromiseCards({ className }) {
   const { rail, active, goTo } = useSnapRail();
   const stopped = useRef(false);
   const stop = () => { stopped.current = true; };
@@ -36,7 +34,7 @@ export function PromiseCards({ firstName = '', className }) {
       if (!stopped.current && document.visibilityState === 'visible') goTo((active + 1) % cards.length);
     }, PROMISE_MS);
     return () => clearTimeout(timer);
-  }, [active, goTo, rail, cards.length]);
+  }, [active, goTo, rail]);
 
   return (
     <div className={clsx(styles.promises, className)} data-promises="">
@@ -50,7 +48,7 @@ export function PromiseCards({ firstName = '', className }) {
               <span className={styles.title}>{c.title}</span>
               <span className={styles.text}>{c.text}</span>
             </span>
-            <Image className={styles.art} src={`/design/objects/${c.id}.webp`} alt="" width={74} height={74} style={{ width: 74, height: 74 }} />
+            <KoottGlass name={c.id} size={52} />
           </li>
         ))}
       </ul>

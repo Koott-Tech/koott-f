@@ -6,11 +6,20 @@ import { fromYmd, ymd } from '@/lib/sessionSlots';
 import styles from './TimePicker.module.css';
 
 const WEEK = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-/** Up to this many free starts, a day's bar says "A few left". */
-export const FEW_LEFT = 3;
+/** Up to this many free starts, a day says "2 left" in place of its count or bar. */
+export const FEW_LEFT = 2;
 
-/** The month behind "More dates" (Figma 10901:7766): a bar under each day with a free time. */
-export function MonthPanel({ month, onMonth, freeByDay, busy, error, todayKey, day, onPick }) {
+/** The weekdays with a free time somewhere in the month: a date on any other has no word under it. */
+const workedWeekdays = (freeByDay) => new Set(
+  Object.entries(freeByDay).filter(([, list]) => list?.length).map(([key]) => fromYmd(key).getDay()),
+);
+
+/**
+ * The month behind "More dates" (Figma 10934:9712): a bar under a day with plenty of free
+ * times, "2 left" under one with few, and `emptyWord` ("Full") under one that has none left.
+ */
+export function MonthPanel({ month, onMonth, freeByDay, busy, error, todayKey, day, emptyWord = 'Full', onPick }) {
+  const worked = useMemo(() => workedWeekdays(freeByDay), [freeByDay]);
   const cells = useMemo(() => {
     const first = new Date(month.getFullYear(), month.getMonth(), 1);
     const last = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
@@ -39,24 +48,26 @@ export function MonthPanel({ month, onMonth, freeByDay, busy, error, todayKey, d
         {cells.map((key, i) => {
           if (!key) return <span key={`x${i}`} />;
           const free = key < todayKey || busy ? 0 : (freeByDay[key]?.length || 0);
-          const few = free <= FEW_LEFT;
+          const few = free > 0 && free <= FEW_LEFT;
+          const full = !free && !busy && !error && key >= todayKey && worked.has(fromYmd(key).getDay());
           const name = fromYmd(key).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
           return (
             <button
               key={key} type="button" className={styles.monthDay} disabled={!free} aria-pressed={day === key}
-              aria-label={free ? `${name}, ${few ? 'a few left' : 'plenty of times'}` : name} onClick={() => onPick(key)}
+              aria-label={free ? `${name}, ${few ? `${free} left` : 'plenty of times'}` : name}
+              data-full={full || undefined} onClick={() => onPick(key)}
             >
               {fromYmd(key).getDate()}
-              {free ? <span className={styles.meter} data-few={few || undefined} aria-hidden="true" /> : null}
+              <span className={styles.monthNote} data-few={few || undefined} aria-hidden="true">
+                {few ? `${free} left` : null}
+                {free && !few ? <i className={styles.meter} /> : null}
+                {full ? emptyWord : null}
+              </span>
             </button>
           );
         })}
       </div>
       {!busy && error ? <p className={styles.note} role="alert">We could not load the free times. Please try again.</p> : null}
-      <div className={styles.key} aria-hidden="true">
-        <span><i className={styles.meter} />Plenty of times</span>
-        <span><i className={styles.meter} data-few="" />A few left</span>
-      </div>
     </div>
   );
 }

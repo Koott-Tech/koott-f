@@ -44,8 +44,8 @@
 .ring svg { transform: rotate(-90deg); }
 .track,
 .arc { fill: none; stroke-width: 2.72; }
-.track { stroke: var(--k-ref-bk-track); }
-.arc { stroke: var(--k-ref-bk-ink); stroke-linecap: round; transition: stroke-dashoffset var(--km-dur-step) var(--km-ease-out); }
+.track { stroke: var(--k-neutral-200); }
+.arc { stroke: var(--k-neutral-500); stroke-linecap: round; transition: stroke-dashoffset var(--km-dur-step) var(--km-ease-out); }
 .count { position: absolute; color: var(--k-ref-bk-ink); font-size: 11px; line-height: 16px; font-weight: 600; }
 .sr {
   position: absolute;

@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Mark">
+<circle id="Petal 1" cx="16.8" cy="16.8" r="7.2" fill="#86C232"/>
+<circle id="Petal 2" cx="7.2" cy="16.8" r="7.2" fill="#86C232"/>
+<circle id="Petal 3" cx="7.2" cy="7.2" r="7.2" fill="#86C232"/>
+<circle id="Petal 4" cx="16.8" cy="7.2" r="7.2" fill="#86C232"/>
+<path id="Tick" d="M7.92 11.64L10.44 14.76C12.04 12.16 14 10.12 16.32 8.64" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+</g>
+</svg>

@@ -29,8 +29,8 @@ export const itemKindOf = (p) => {
 // A stored number worth using (sign-up leaves a bare "+91" when none was given).
 export const usablePhone = (p) => (String(p || '').replace(/\D/g, '').length >= 8 ? String(p).trim() : '');
 
-/* The kinds of session (Figma 10901:6990): { id, title, text, art } with the picture in
-   public/design/objects. A psychiatrist has one, so its screen is skipped; the 15 and 30
+/* The kinds of session (Figma 10901:6990): { id, title, text, art }, `art` a
+   composites/KoottGlass picture. A psychiatrist has one, so its screen is skipped; the 15 and 30
    minute consultations are plans, and times are first offered for the shorter one. */
 export const THERAPY_KINDS = [
   { id: 'individual', title: 'Individual', text: 'Just you', art: 'individual' },

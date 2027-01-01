@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Booking (/book/<slug>) on the 31 Dec design (Figma 10901:6990 on; story 3.3 before it),
+ * Booking (/book/<slug>) on the 1 Jan 2027 design (Figma 10901:6990 on; story 3.3 before it),
  * on shared parts and CSS Modules. The steps:
  *
  *   0 type       What kind of session (individual / couple; skipped for a psychiatrist)
@@ -34,12 +34,13 @@ import { zoneById } from '@/lib/bookingZones';
 import { useKeyboardInset } from '@/lib/useKeyboardInset';
 import { inr } from '@/lib/format';
 import { dateLabel, timeLabel } from '@/lib/sessionSlots';
+import { packValidity } from '@/components/composites/PackCard';
 import { isPsychiatryKind, readType } from './constants';
 import { useBookingFlow } from './useBookingFlow';
 import { KindSkeleton, PlanSkeleton } from './BookingSkeletons';
 import { BookingSummary } from './BookingSummary';
 import { TypeStep } from './steps/TypeStep';
-import { PlanChips, PlanStep } from './steps/PlanStep';
+import { PlanChips, PlanStep, eachText } from './steps/PlanStep';
 import { ModeStep } from './steps/ModeStep';
 import { ReviewStep } from './steps/ReviewStep';
 import { ReviewHeader } from './steps/ReviewHeader';
@@ -55,7 +56,7 @@ import { EditSheet } from './sheets/EditSheet';
 import { CouponSheet } from './sheets/CouponSheet';
 import { ContactSheet } from './sheets/ContactSheet';
 import { HoldSheet } from './sheets/HoldSheet';
-import { HowManySheet } from './sheets/HowManySheet';
+import { FirstThreeSheet } from './sheets/FirstThreeSheet';
 import { MeetOnSheet } from './sheets/MeetOnSheet';
 import { ZoneSheet } from './sheets/ZoneSheet';
 import { LeaveDialog } from './sheets/LeaveDialog';
@@ -85,7 +86,8 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
   // D4.1 (B1): Continue / Pay just above the on-screen keyboard (iOS), and the
   // focused field scrolled clear of the keyboard and the bar.
   useKeyboardInset({ revealFocused: true });
-  const [howMany, setHowMany] = useState(false);
+  // The recommended plan whose "Your first 3 sessions" is open; kept while the sheet closes.
+  const [why, setWhy] = useState({ open: false, plan: null });
   // Which way the steps slide: from the right going on, from the left going back.
   const [shownStep, setShownStep] = useState({ step, dir: 'forward' });
   if (shownStep.step !== step) setShownStep({ step, dir: step > shownStep.step ? 'forward' : 'back' });
@@ -146,7 +148,7 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
   );
   const planStep = (
     <PlanStep
-      singles={f.singles} bundles={f.bundles} plan={plan} singleOf={f.singleOf} onPick={f.pickPlan}
+      singles={f.singles} bundles={f.bundles} plan={plan} singleOf={f.singleOf} onPick={f.pickPlan} onWhy={(p) => setWhy({ open: true, plan: p })}
       offers={f.editing ? null : f.planOffers} onPickOwned={f.pickOwnedPlan}
     />
   );
@@ -217,16 +219,16 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
     body = (
       <div key="slot" className={`${swap} ${b.isTimes}`}>
         {timePicker(false)}
-        {!cameBack && !f.fullyBooked && <PromiseCards firstName={firstName} className={b.promises} />}
+        {!cameBack && !f.fullyBooked && <PromiseCards className={b.promises} />}
       </div>
     );
     if (f.fullyBooked) {
       bar = (
         <div className={b.barStack}>
-          <Button size="lg" fullWidth href={whatsappUrl(`Hi Koott, please tell me when ${name} is free.`)} target="_blank" rel="noopener noreferrer">
+          <Button size="lg" kind="book" fullWidth className={look.main} href={whatsappUrl(`Hi Koott, please tell me when ${name} is free.`)} target="_blank" rel="noopener noreferrer">
             Tell me when {firstName} is free
           </Button>
-          <Button size="lg" kind="ghost" fullWidth href="/book-malayali-psychologists">See similar therapists</Button>
+          <Button size="lg" kind="ghost" fullWidth className={look.text} href="/book-malayali-psychologists">See similar therapists</Button>
         </div>
       );
     } else if (cameBack) {
@@ -236,7 +238,7 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
             <strong>{shortWhenPlain(slot.startsAt, tz)}</strong>
             <span>{f.minutes} min, {f.sessionPlace === 'in_person' ? 'in person' : 'online'}</span>
           </span>
-          <Button size="lg" className={b.barButton} isDisabled={f.slotUnchecked} onPress={f.continueWithSlot}>Continue</Button>
+          <Button size="lg" kind="book" className={`${b.barButton} ${look.main}`} isDisabled={f.slotUnchecked} onPress={f.continueWithSlot}>Continue</Button>
         </div>
       );
     }
@@ -245,11 +247,8 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
     body = (
       <div key="plan" className={swap}>
         <div className={b.planTop}>
-          <div className={s.planHead}>
-            <h1 className={b.stepTitle}>{usesPack ? 'Use your pack' : 'Choose a plan'}</h1>
-            <button type="button" className={s.howMany} aria-haspopup="dialog" onClick={() => setHowMany(true)}>How many?</button>
-          </div>
-          <PlanChips slot={slot} tz={tz} place={f.sessionPlace} kind={kind} />
+          <h1 className={b.stepTitle}>{usesPack ? 'Use your pack' : 'Choose a plan'}</h1>
+          <PlanChips slot={slot} tz={tz} place={f.sessionPlace} kind={kind} onTime={f.back} />
         </div>
         {f.nonClientSignedIn && (
           <p className={b.error}>
@@ -258,7 +257,7 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
           </p>
         )}
         {!f.packagesRead || f.resuming ? <PlanSkeleton /> : planStep}
-        <PromiseCards firstName={firstName} className={b.promises} />
+        <PromiseCards className={b.promises} />
       </div>
     );
   } else if (review) {
@@ -365,7 +364,11 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
       {f.payStage && f.payStage !== 'confirming' && <PayingVeil stage={f.payStage} />}
 
       <ToastRegion className={b.toasts} />
-      <HowManySheet open={howMany} onClose={() => setHowMany(false)} firstName={firstName} />
+      <FirstThreeSheet
+        open={why.open} onClose={() => setWhy((w) => ({ ...w, open: false }))} firstName={firstName}
+        line={why.plan ? `${eachText(why.plan)}.${Number(why.plan.validity_days) > 0 ? ` Use them within ${packValidity(why.plan).toLowerCase()}.` : ''}` : ''}
+        onChoose={() => { setWhy((w) => ({ ...w, open: false })); f.pickPlan(why.plan); }}
+      />
       <ZoneSheet open={f.zoneOpen} onClose={() => f.setZoneOpen(false)} zoneId={f.zoneId} onPick={f.chooseZone} />
       <CouponSheet
         open={f.couponOpen} onClose={() => { f.setCouponOpen(false); f.setCouponErr(''); }}

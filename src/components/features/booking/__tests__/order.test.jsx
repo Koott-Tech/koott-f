@@ -116,7 +116,7 @@ test('a signed-in client is not asked for the number; Back goes plan, time, kind
   await open();
   await press(/^Individual/);
   await press('10:00 AM');
-  await press(/^Single session/);
+  await press(/^1 session/);
   expect(await heading('Review and pay')).toBeInTheDocument();
   await press('Back');
   expect(await heading('Choose a plan')).toBeInTheDocument();
@@ -169,7 +169,7 @@ test('a therapist who meets in person: the switch, the place, and no call mode i
   fireEvent.click(await screen.findByText('In person'));
   expect(await screen.findByText(/Koott, Calicut/)).toBeInTheDocument();
   await press('10:00 AM');
-  await press(/^Single session/);
+  await press(/^1 session/);
   await press(/^Pay /);
   expect(paymentApi.createPaymentOrder).toHaveBeenCalledWith(expect.objectContaining({ sessionPlace: 'in_person', sessionMode: null }));
 });
@@ -179,7 +179,7 @@ test('a number that has an account: the welcome, then Review, with no name asked
   await open();
   await press(/^Individual/);
   await press('10:00 AM');
-  await press(/^Single session/);
+  await press(/^1 session/);
   fireEvent.click(await screen.findByText('number is known'));
   await act(async () => {});
   expect(await screen.findByRole('dialog', { name: 'We found your account' })).toBeInTheDocument();
@@ -195,7 +195,7 @@ test('the clinic is called the same on the time step and on Review', async () =>
   fireEvent.click(await screen.findByText('In person'));
   expect(await screen.findByText('Koott, Kochi')).toBeInTheDocument();
   await press('10:00 AM');
-  await press(/^Single session/);
+  await press(/^1 session/);
   expect(await screen.findByRole('button', { name: /^Where: Koott, Kochi/ })).toBeInTheDocument();
 });
 
@@ -233,7 +233,7 @@ test('a pack held with this therapist: one press, and a session of it is booked'
 test('the fortnight is full: the first later day is shown; with none, fully booked and two ways on', async () => {
   free = () => ['2027-01-05'];
   await open('type=individual&step=date');
-  expect(await screen.findByRole('button', { name: 'Tue 5 January 2 slots' })).toHaveAttribute('aria-pressed', 'true');
+  expect(await screen.findByRole('button', { name: 'Tue 5 January 2 left' })).toHaveAttribute('aria-pressed', 'true');
   cleanup();
   free = () => [];
   await open('type=individual&step=date');

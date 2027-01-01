@@ -19,7 +19,7 @@ const groups = () => within(screen.getByRole('group', { name: 'Free start times'
 
 test('the days with their counts, the times by part of the day; a tap answers', () => {
   render(<TimePicker {...props} />);
-  expect(screen.getByRole('button', { name: 'Today 8 December 2 slots' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: 'Today 8 December 2 left' })).toHaveAttribute('aria-pressed', 'true');
   expect(screen.getByRole('button', { name: 'Wed 9 December Full' })).toBeDisabled();
   expect(groups()).toEqual(['Morning', 'Afternoon']);
   fireEvent.click(screen.getByRole('button', { name: '3:00 PM' }));
@@ -40,15 +40,17 @@ test.each(['sheet', 'inline'])('More dates (%s): the month, plenty or a few, no 
   fireEvent.click(screen.getByRole('button', { name: 'More dates' }));
   expect(screen.getByText('December 2026')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Previous month' })).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Tuesday 8 December, a few left' })).toBeEnabled();
-  expect(screen.getByRole('button', { name: 'Monday 21 December' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Tuesday 8 December, 2 left' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Monday 21 December' })).toHaveTextContent(/^21$/);
+  expect(screen.getByRole('button', { name: 'Tuesday 22 December' })).toHaveTextContent('Full'); // a weekday that is worked
+  expect(screen.getByRole('button', { name: 'Tuesday 1 December' })).toHaveTextContent(/^1$/); // gone by
   fireEvent.click(screen.getByRole('button', { name: 'Sunday 20 December, plenty of times' }));
   expect(onMonthDay).toHaveBeenCalledWith('2026-12-20');
 });
 
 test('a day from the month that is not in the strip gets its own card', () => {
   render(<TimePicker {...props} day="2026-12-20" freeOn={(k) => (k === '2026-12-20' ? [nine] : [])} />);
-  expect(screen.getByRole('button', { name: 'Sun 20 December 1 slot' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: 'Sun 20 December 1 left' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('abroad: whose clock, and how far apart', () => {

@@ -1,0 +1,35 @@
+/* "Your first 3 sessions" (1 Jan 2027 design): three columns that step up. */
+.sheet.sheet {
+  --text-k-title: 23px;
+  --text-k-title--line-height: 28px;
+  --text-k-title--letter-spacing: -0.015em;
+}
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--spacing-k-8); margin: 0; padding: 0; list-style: none; }
+.step {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 144px;
+  padding: 12px 12px 14px;
+  border-radius: var(--radius-k-20);
+  corner-shape: var(--k-corner);
+  background: var(--k-ref-bk-first-a);
+}
+.step:nth-child(2) { min-height: 172px; background: var(--k-ref-bk-first-b); }
+.step:nth-child(3) { min-height: 200px; background: var(--k-ref-bk-first-c); }
+.disc {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-k-full);
+  background: var(--k-neutral-0);
+  color: var(--k-ref-bk-first-ink);
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 600;
+}
+.name { display: block; color: var(--k-ref-bk-ink); font-size: 15.5px; line-height: 21px; font-weight: 600; }
+.text { display: block; margin-top: 2px; color: var(--k-ref-bk-body); font-size: 13px; line-height: 17.5px; }
+.line { margin: 0; color: var(--k-ref-bk-mute); font-size: 14px; line-height: 20px; text-align: center; }

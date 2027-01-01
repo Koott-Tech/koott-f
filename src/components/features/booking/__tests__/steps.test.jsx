@@ -175,24 +175,27 @@ describe('BookingForStep', () => {
 });
 
 /* ── Story 8.2: a plan already bought, on the plan step ── */
-/* 31 Dec design: the packs, then "Or just one"; a pack already paid for above them. */
+/* 31 Dec design: the packs, then a single session; a pack already paid for above them. */
 describe('PlanStep', () => {
   const single = { id: 'p1', price: '1299.00', package_type: 'individual', session_count: 1 };
   const pack = { id: 'p3', price: '3499.00', package_type: 'package_3', session_count: 3, validity_days: 90 };
   const offer = { id: 'cp1', plan_id: 'plan-1', plan_name: 'Care Pack', total_sessions: 3, remaining_sessions_for_booking: 2, expires_at: '2027-03-30T10:00:00Z' };
   const props = { singles: [single], bundles: [pack], plan: null, singleOf: () => 1299, onPick: jest.fn() };
 
-  it('what a pack saves, what each session costs, and until when, from the real prices', () => {
-    render(<PlanStep {...props} />);
+  it('what a pack saves and what each session costs, from the real prices; three are recommended', () => {
+    const onWhy = jest.fn();
+    render(<PlanStep {...props} onWhy={onWhy} />);
     const card = screen.getByRole('button', { name: /^3 sessions/ });
-    expect(card.textContent).toBe('3 sessionsSave ₹398₹1,166 each · use in 3 months₹3,499instead of ₹3,897');
+    expect(card.textContent).toBe('3 sessionsRecommended₹1,166 each₹3,499Save ₹398');
     fireEvent.click(card);
     expect(props.onPick).toHaveBeenCalledWith(pack);
-    expect(screen.getByText('Or just one')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^Single session/ }).textContent).toBe('Single session50 min₹1,299');
+    fireEvent.click(screen.getByRole('button', { name: 'Give yourself 3 sessions to settle in' }));
+    expect(onWhy).toHaveBeenCalledWith(pack);
+    expect(screen.getByText('Single session')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^1 session/ }).textContent).toBe('1 session50 min₹1,299');
   });
 
-  it('no validity on the plan: that part is left out; no single to compare with: nothing is saved', () => {
+  it('no single to compare with: nothing is saved', () => {
     render(<PlanStep {...props} singles={[]} bundles={[{ ...pack, validity_days: null }]} singleOf={() => 0} />);
     expect(screen.getByRole('button').textContent).toBe('3 sessions₹1,166 each₹3,499');
   });
