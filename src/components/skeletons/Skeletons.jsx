@@ -29,10 +29,10 @@ export function RouteSkeleton({ children }) {
   return <ViewTransition exit="k-skeleton" default="none">{children}</ViewTransition>;
 }
 
-/** One home therapist card (composites/TherapistCard), 362 wide. */
+/** One home therapist card (composites/TherapistCard), 370 wide on a phone (Figma C14, "Loading card"). */
 export function CardSkeleton() {
   return (
-    <div style={{ width: '100%', maxWidth: 362, padding: 14, borderRadius: 24, border: '1px solid #EEF1EF', background: '#fff', display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div style={{ width: '100%', maxWidth: 370, padding: 14, borderRadius: 24, border: '1px solid #EEF1EF', background: '#fff', display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
         <Bone w={80} h={80} r={9999} />
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -40,17 +40,12 @@ export function CardSkeleton() {
           <Bone w="50%" h={14} />
         </div>
       </div>
+      <Bone h={32} r={16} />
       <div style={{ display: 'flex', gap: 8 }}>
-        <Bone w={72} h={26} r={9999} /><Bone w={90} h={26} r={9999} /><Bone w={64} h={26} r={9999} />
-      </div>
-      <div style={{ display: 'flex', gap: 6 }}>
-        <Bone h={52} /><Bone h={52} /><Bone h={52} />
+        <Bone h={52} r={12} style={{ flex: 1 }} /><Bone h={52} r={12} style={{ flex: 1 }} /><Bone h={52} r={12} style={{ flex: 1 }} />
       </div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, width: '50%' }}>
-          <Bone w="60%" h={12} /><Bone w="80%" h={18} />
-        </div>
-        <Bone w={104} h={40} r={9999} />
+        <Bone w={140} h={38} r={19} /><Bone w={114} h={38} r={19} />
       </div>
     </div>
   );

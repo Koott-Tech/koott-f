@@ -6,7 +6,9 @@ import { track } from '../../../../analytics';
 import { sheetManager } from '@/components/primitives/Sheet';
 import { readHomeFilters, setHomeFilters } from '@/lib/filters/homeFilters';
 import { useApi } from '../../../../lib/api/useApi';
-import Listing, { EMPTY_TEXT, END_TEXT, LISTING_H1 } from '../Listing';
+import { NO_FIT_TITLE } from '../NoOneFits';
+import { forgetSearches } from '@/lib/filters/searchedFor';
+import Listing, { END_TEXT, LISTING_H1 } from '../Listing';
 
 // Story 4.1: the listing with the server's list passed in (the journey,
 // e2e/journeys/listing.journey.mjs, walks it on the production build). Here:
@@ -51,6 +53,8 @@ beforeAll(() => {
 afterEach(() => {
   sheetManager.closeAll();
   setHomeFilters({}); // the filters stay for the visit
+  forgetSearches();
+  window.localStorage.clear();
   track.mockClear();
   replace.mockClear();
   window.history.replaceState(null, '', '/');
@@ -163,14 +167,55 @@ test('the sheet counts who it will show, and the filters stay for the visit', as
   view.unmount();
 });
 
-test('nobody matches: the empty state; its button clears every filter and sends Any', async () => {
+test('C16: nobody fits: each filter can be taken away, and near searches find someone', async () => {
+  const user = userEvent.setup();
   window.history.replaceState(null, '', '/book-malayali-psychologists?language=Hindi&expertise=child-teen');
   render(<Listing initial={initial(THREE)} />);
-  await waitFor(() => expect(screen.getByText(EMPTY_TEXT)).toBeInTheDocument());
-  await userEvent.click(screen.getByRole('button', { name: 'Clear all filters' }));
-  expect(names()).toHaveLength(3);
+  await waitFor(() => expect(screen.getByRole('heading', { name: NO_FIT_TITLE })).toBeInTheDocument());
+  expect(screen.getByRole('button', { name: /^Anyone who speaks Hindi/ })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Chat: Want us to look for you?' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Remove Speaks Hindi' }));
+  expect(names()).toEqual(['P03 Nair']);
+  expect(replace).toHaveBeenLastCalledWith('/book-malayali-psychologists?expertise=child-teen', { scroll: false });
+  expect(track.mock.calls.filter(([n]) => n === 'filter_applied')).toEqual([['filter_applied', { filter: 'language', value: 'Any' }]]);
+});
+
+test('C14, C15: a search heads its results; a profile and Back keep it; × starts an empty search', async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, '', '/book-malayali-psychologists');
+  const view = render(<Listing initial={initial(THREE)} />);
+  await user.click(document.querySelector('[data-search-trigger]'));
+  await user.type(screen.getByRole('searchbox'), 'anxiety{Enter}');
+  const href = '/book-malayali-psychologists?condition=anxiety';
+  expect(replace).toHaveBeenLastCalledWith(href, { scroll: false });
+  expect(screen.getByRole('heading', { name: 'Therapists for anxiety' })).toBeInTheDocument();
+  expect(track.mock.calls.filter(([n]) => n === 'filter_applied')).toEqual([['filter_applied', { filter: 'condition', value: 'Anxiety' }]]);
+  view.unmount();
+
+  window.history.replaceState(null, '', href);
+  render(<Listing initial={initial(THREE)} />);
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'Therapists for anxiety' })).toBeInTheDocument());
+  await user.click(screen.getByRole('button', { name: 'Clear search' }));
   expect(replace).toHaveBeenLastCalledWith('/book-malayali-psychologists', { scroll: false });
-  expect(track.mock.calls.filter(([n]) => n === 'filter_applied').map(([, p]) => p.value)).toEqual(['Any', 'Any']);
+  expect(screen.getByRole('searchbox')).toHaveValue('');
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Search therapists' })).toBeNull());
+  expect(screen.queryByRole('heading', { name: 'Therapists for anxiety' })).toBeNull();
+});
+
+test('C15: ← on the results goes back to the plain list; a link with only filters is a plain list', async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, '', '/book-malayali-psychologists?q=p02');
+  const view = render(<Listing initial={initial(THREE)} />);
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'Therapists for “p02”' })).toBeInTheDocument());
+  await user.click(screen.getByRole('button', { name: 'Back' }));
+  expect(replace).toHaveBeenLastCalledWith('/book-malayali-psychologists', { scroll: false });
+  expect(names()).toHaveLength(3);
+  view.unmount();
+  window.history.replaceState(null, '', '/book-malayali-psychologists?condition=anxiety');
+  render(<Listing initial={initial(THREE)} />);
+  await waitFor(() => expect(names()).toHaveLength(3));
+  expect(screen.queryByRole('heading', { name: /^Therapists for/ })).toBeNull();
 });
 
 test('12 a batch: "Load more" adds the next 12 and focuses the first new card; then the end line', async () => {
@@ -198,7 +243,7 @@ test('D9.3: the search pill opens the overlay; Enter searches, into the URL (q) 
   expect(field).toHaveFocus();
   await user.type(field, 'p02');
   // The therapist it finds opens their profile.
-  expect(within(overlay).getByRole('link', { name: /P02 Nair/ })).toHaveAttribute('href', expect.stringMatching(/^\/service-page\//));
+  expect(await within(overlay).findByRole('link', { name: /P02\s?Nair/ })).toHaveAttribute('href', expect.stringMatching(/^\/service-page\//));
   await user.keyboard('{Enter}');
   expect(names()).toEqual(['P02 Nair']);
   expect(replace).toHaveBeenLastCalledWith('/book-malayali-psychologists?q=p02', { scroll: false });

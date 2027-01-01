@@ -29,6 +29,10 @@
  * HTML for every visitor; without them the browser reads the list through
  * lib/api (useApi). Filtering is in the browser.
  *
+ * Results of a search (1 Jan 2027 design, C14-C16; lib/filters/searchedFor): on a phone
+ * the bar makes way for the search's own field (← and ×) and its heading, "Therapists
+ * for anxiety". Nobody fits: NoOneFits, each filter with its ×.
+ *
  * URL (EX-11, requirement 5): every applied filter and the search live in the
  * query string (lib/filters/listingUrl). The server HTML is the unfiltered
  * list; a filtered URL shows skeletons until the browser has applied it (the
@@ -48,9 +52,12 @@ import { bookHref, profileHref, toListCard, withConcernTags } from '@/lib/therap
 import { LISTING_PATH, listingHref, parseListingSearch } from '@/lib/filters/listingUrl';
 import { matchesFilters, withConditions } from '@/lib/filters/therapistFilters';
 import { setHomeFilters } from '@/lib/filters/homeFilters';
-import { settleSelection } from '@/lib/filters/selection';
+import { rememberSearch, searchFor, stillApplied, withoutSearch } from '@/lib/filters/searchedFor';
+import { settleSelection, withValues } from '@/lib/filters/selection';
+import { goBack } from '@/lib/clientJourney';
 import { labelsOf, matchesSearch } from '@/lib/filters/searchMatch';
 import { CrisisHelp, RotatingHint, TherapistSearch, appliesCrisis } from '@/components/composites/TherapistSearch';
+import { fitsPick } from '@/components/composites/TherapistSearch/searchMatching';
 import { TherapistFilters } from '@/components/composites/TherapistFilters';
 import { StateBlock } from '@/components/composites/StateBlock';
 import { TopBar } from '@/components/composites/TopBar';
@@ -62,13 +69,14 @@ import { useFrameSession } from '@/components/site/useFrameSession';
 import AuthModal from '@/components/features/login/AuthModal';
 import { useBookingDraft } from '@/components/features/listing/ResumeBookingCard';
 import { ResumeCard } from './ResumeCard';
-import { BATCH, PENDING_ATTR, buildPanes, urlSelection } from './listingState';
+import { NoOneFits } from './NoOneFits';
+import { closeTo, partsOf } from './closeTo';
+import { BATCH, PENDING_ATTR, buildPanes, eventValue, urlSelection } from './listingState';
 import { useStuck } from '@/lib/useStuck';
 import s from './Listing.module.css';
 
 /** The page's one h1: today's text (kept for search engines), visually hidden (F6). */
 export const LISTING_H1 = 'Find your malayali psychologist';
-export const EMPTY_TEXT = 'No therapists match these filters.';
 export const END_TEXT = 'That’s everyone for now';
 
 /** The bar's laptop links on this page (Home's point at Home's own sections). */
@@ -128,6 +136,11 @@ export default function Listing({ initial = null }) {
   const [own, setOwn] = useState(null); // { applied, query } once changed here
   const applied = useMemo(() => (own ? own.applied : urlSelection(fromUrl, panes, initial?.vocab)), [own, fromUrl, panes, initial?.vocab]);
   const query = own ? own.query : fromUrl.query;
+  /* What was searched, when this list is a search's results (C14-C16). */
+  const found = useMemo(() => (own || urlSearch !== null ? searchFor(applied, query) : null), [own, urlSearch, applied, query]);
+  const searched = Boolean(found);
+  // The bar comes or goes with it: the sticky band measures where it rests again.
+  useEffect(() => { window.dispatchEvent(new Event('resize')); }, [searched]);
 
   // The inline script hid the grid for a filtered URL; the URL is applied now.
   useLayoutEffect(() => {
@@ -140,9 +153,9 @@ export default function Listing({ initial = null }) {
 
   const expertiseLabel = useMemo(() => labelsOf(panes.find((p) => p.id === 'expertise')?.options), [panes]);
   /* Who a selection finds, with the search; the filters ask it too ("Show N therapists"). */
-  const find = useCallback((selection) => cards.filter((c) => {
+  const find = useCallback((selection, words = query) => cards.filter((c) => {
     const availability = order?.availability?.get(String(c.id)) || null;
-    return matchesFilters({ ...c, availability }, selection) && matchesSearch(c, query, expertiseLabel);
+    return matchesFilters({ ...c, availability }, selection) && matchesSearch(c, words, expertiseLabel);
   }), [cards, order, query, expertiseLabel]);
   const visible = useMemo(() => find(applied), [find, applied]);
   const countOf = useCallback((selection) => find(selection).length, [find]);
@@ -177,23 +190,41 @@ export default function Listing({ initial = null }) {
 
   // TherapistFilters sends filter_applied and brings an active chip into view (D2.6).
   // What is chosen here is there on Home too: the filters stay for the visit.
-  const keep = (nextApplied, nextQuery) => {
+  const keep = (nextApplied, nextQuery, nextFound = null) => {
+    rememberSearch(nextApplied, nextQuery, nextFound && { ...nextFound, home: found?.home });
     setOwn({ applied: nextApplied, query: nextQuery });
     setHomeFilters(nextApplied);
     writeUrl(nextApplied, nextQuery);
   };
-  const applyFilters = (next) => keep(next, query);
-  const clearAll = () => {
-    const changed = Object.keys(applied);
-    keep({}, '');
-    changed.forEach((id) => track('filter_applied', { filter: id, value: 'Any' }));
+  /* The results stay a search's while what it asked for is still applied. */
+  const foundAfter = (next, q = query) => {
+    if (!found) return null;
+    const left = stillApplied(found.applied, next);
+    if (q || left.same) return found;
+    return found.fits && Object.keys(left.applied).length
+      ? { ...fitsPick(partsOf(left.applied, panes)).label, applied: left.applied } : null;
+  };
+  const applyFilters = (next) => keep(next, query, foundAfter(next));
+  const removePart = ([key, value]) => {
+    const next = withValues(applied, key, applied[key].filter((v) => v !== value));
+    track('filter_applied', { filter: key, value: eventValue(next, key, panes) });
+    applyFilters(next);
+  };
+  const pickNear = ({ selection }) => {
+    Object.keys(applied).filter((key) => !selection[key]).forEach((key) => track('filter_applied', { filter: key, value: 'Any' }));
+    keep(selection, '', found ? { ...fitsPick(partsOf(selection, panes)).label, applied: selection } : null);
+  };
+  const clearSearch = () => keep(withoutSearch(applied, found?.applied), '');
+  const leaveSearch = () => {
+    if (found?.home) goBack(router, '/');
+    else clearSearch();
   };
 
   /* The search (D9.3): a pick in the search overlay. A concern or an expert is
      the filter, typed text the search (`applied` left out: the filters stay);
      the URL follows at once, as it did once typing paused. */
-  const searchPicked = ({ applied: next, query: q = '' }) => {
-    keep(next ? settleSelection(next) : applied, q);
+  const searchPicked = ({ applied: next, query: q = '', found: nextFound = null }) => {
+    keep(next ? settleSelection(next) : applied, q, nextFound);
   };
 
   /* ── the bar's menu and login (the page draws its own bar: PageShell header="none") ── */
@@ -230,7 +261,7 @@ export default function Listing({ initial = null }) {
   if (state === 'loading' && !fadeIn) setFadeIn(true);
 
   return (
-    <div className={s.root}>
+    <div className={s.root} data-searched={searched || undefined} data-no-fit={state === 'empty' || undefined}>
       <Suspense fallback={null}><UrlReader onSearch={setUrlSearch} /></Suspense>
       <div className={s.page} data-k-skin="dec12" ref={skinRef} data-listing="" data-k-sticky-page="">
         <TopBar
@@ -255,15 +286,20 @@ export default function Listing({ initial = null }) {
             <TherapistSearch
               cards={cards}
               panes={panes}
-              vocab={initial?.vocab || null}
+              order={order}
               query={query}
+              found={found && { ...found, title: state === 'empty' ? '' : found.title }}
+              status={status}
+              onRetry={retry}
+              onBack={leaveSearch}
+              onClear={clearSearch}
               hint={<RotatingHint />}
               onSubmit={searchPicked}
               getPortalContainer={() => skinRef.current}
               triggerClassName={s.searchField}
               textClassName={s.searchText}
               icon={(
-                <svg className={s.searchIcon} viewBox="0 0 20 20" aria-hidden="true">
+                <svg className={s.searchIcon} viewBox="3.5 3.5 16 16" aria-hidden="true">
                   <path d="m17.5 17.5-2.9-2.9m1.57-3.77a5.33 5.33 0 1 1-10.67 0 5.33 5.33 0 0 1 10.67 0Z" />
                 </svg>
               )}
@@ -286,11 +322,20 @@ export default function Listing({ initial = null }) {
           {/* Server HTML for a filtered URL: these until the browser has applied it. */}
           <div className={s.pendingOnly} aria-hidden="true"><CardListSkeleton count={3} /></div>
           <div className={s.results}>
+            {state === 'empty' ? (
+              <NoOneFits
+                parts={partsOf(applied, panes)}
+                query={query}
+                near={closeTo(applied, query, panes, (sel, q) => find(sel, q).length)}
+                onRemove={removePart}
+                onRemoveQuery={() => keep(applied, '', found?.fits ? found : null)}
+                onPick={pickNear}
+              />
+            ) : (
             <StateBlock
               state={state}
               skeleton={<div className={s.skeletons}><CardListSkeleton count={3} /></div>}
               busyLabel="Loading therapists"
-              empty={{ icon: 'search-md', text: EMPTY_TEXT, action: { label: 'Clear all filters', onPress: clearAll } }}
               onRetry={retry}
             >
               <TherapistGrid
@@ -308,6 +353,7 @@ export default function Listing({ initial = null }) {
                 <p className={s.end} data-listing-end="">{END_TEXT}</p>
               ) : null}
             </StateBlock>
+            )}
           </div>
         </section>
       </div>

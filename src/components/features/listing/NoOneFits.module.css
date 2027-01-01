@@ -1,0 +1,8 @@
+/* "No one fits all of this" (Figma C16 in 11067:13955), at 402; a 600 column when wider. */
+.root { width: 100%; max-width: 600px; }
+.title { margin: 0; color: var(--k-ref-filter-ink); font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -.01em; }
+.text { margin: 2px 0 0; color: var(--k-ref-search-line); font-size: 14px; font-weight: 400; line-height: 20px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.near { margin-top: 36px; }
+.nearTitle { margin: 0 0 4px; color: var(--k-ref-filter-ink); font-size: 15px; font-weight: 600; line-height: 20px; }
+.care { margin-top: 22px; }
