@@ -5,8 +5,8 @@
  *
  * Phone: warm-light, white at the very top and bottom; Figma's two cream
  * "Union" shapes behind (the upper one flipped, the lower one 281.73 down);
- * the heading over the ornament; three points (a 50 white tile with Figma's
- * warm 24 px icon, title 17/24 over 15/22, a border-default rule under each);
+ * the heading over the ornament; three points (a 50 white tile with a Koott
+ * glass icon, title 16/23 over 15/22, a border-default rule under each);
  * the two number tiles (homeContent HOME_STATS 'trust'); the ornament again,
  * flipped; then the reviews in an endless row (ReviewMarquee). Laptop: the
  * D10.3 layout, kept as it was.
@@ -16,6 +16,7 @@
  */
 
 import Image from 'next/image';
+import GlassIcon from './GlassIcon';
 import { statsFor } from './homeContent';
 import { mergeReviews } from './reviews';
 import ReviewMarquee from './ReviewMarquee';
@@ -23,9 +24,9 @@ import s from './WhyTrust.module.css';
 
 /* The SEO doc's words (item d.i; Figma 10707:12366–12383). copy review: "RCI & NCAHP Approved". */
 const TRUST_POINTS = [
-  { title: 'Expert Clinical Care', body: 'Human-first care; RCI & NCAHP Approved.', icon: 'trust-shield' },
-  { title: 'Only you and your therapist', body: 'What you share stays between you two.', icon: 'trust-lock' },
-  { title: 'In your language', body: 'Malayalam, English and more.', icon: 'trust-translate' },
+  { title: 'Expert Clinical Care', body: 'Human-first care; RCI & NCAHP Approved.', icon: 'verified', size: 27 },
+  { title: 'Only you and your therapist', body: 'What you share stays between you two.', icon: 'private', size: 34 },
+  { title: 'In your language', body: 'Malayalam, English and more.', icon: 'language', size: 34 },
 ];
 
 /** Figma's ornament ("image 29", 10707:12364, 123.345 x 18.935); the second one is flipped (10707:12396). */
@@ -59,7 +60,7 @@ export default function WhyTrust({ reviews = [] }) {
         {TRUST_POINTS.map((t) => (
           <li className={s.point} key={t.title}>
             <span className={s.tile} aria-hidden="true">
-              <Image className={s.icon} src={`/design/home-desktop/${t.icon}.svg`} alt="" width={24} height={24} style={{ width: 'var(--icon, 24px)', height: 'var(--icon, 24px)' }} unoptimized />
+              <GlassIcon name={t.icon} size={`calc(${t.size}px * var(--icon-scale, 1))`} />
             </span>
             <span className={s.text}>
               <span className={s.title}>{t.title}</span>

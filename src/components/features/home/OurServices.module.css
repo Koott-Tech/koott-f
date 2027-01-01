@@ -2,7 +2,7 @@
    the heading and the two-column grid (16 gaps, 16 from the edges). */
 .section{display:flex;flex-direction:column;align-items:center;gap:24px;padding:56px 0 48px;background:var(--k-neutral-0);}
 .head{display:flex;flex-direction:column;gap:12px;width:100%;padding:0 24px;text-align:center;}
-.title{margin:0;font-family:inherit;font-size:28px;font-weight:600;line-height:34px;letter-spacing:-.01em;color:var(--k-neutral-900);}
+.title{margin:0;font-family:inherit;font-size:22px;font-weight:600;line-height:27px;letter-spacing:-.01em;color:var(--k-neutral-900);}
 .lead{margin:0;font-size:14px;font-weight:500;line-height:20px;color:var(--k-neutral-600);}
 .grid{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;
@@ -16,12 +16,10 @@
 }
 .card:focus-visible{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;}
 .top{display:flex;flex-direction:column;align-items:flex-start;gap:10px;width:100%;}
-.tile{flex:none;display:block;}
-.pillTile{
+.tile{
   flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;
-  border-radius:10px;background:var(--k-cream-100);
+  border-radius:10px;background:var(--k-ref-home-tile);
 }
-.pill{width:18.75px;height:11.25px;border-radius:18.75px;background:var(--k-amber-400);}
 .name{font-size:16px;font-weight:600;line-height:22px;color:var(--k-neutral-900);}
 .spacer{flex:none;width:100%;height:1px;}
 .price{font-size:13px;font-weight:400;line-height:18px;color:var(--k-neutral-600);}
@@ -48,11 +46,10 @@
   .grid{gap:24px;}
   .card{
     min-height:0;padding:20px;border-radius:25px;border-width:1.25px;
-    --svc-tile:50px;--svc-arrow:17.5px;
+    --svc-icon:37.5px;--svc-arrow:17.5px;
   }
   .top{gap:12.5px;}
-  .pillTile{width:50px;height:50px;border-radius:12.5px;}
-  .pill{width:23.438px;height:14.063px;border-radius:23.438px;}
+  .tile{width:50px;height:50px;border-radius:12.5px;}
   .name{font-size:20px;line-height:27.5px;}
   .price,.moreText{font-size:16.25px;line-height:22.5px;}
   .more{gap:5px;}

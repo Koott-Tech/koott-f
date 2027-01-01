@@ -206,7 +206,7 @@
 }
 
 /* ── variant="menu" (story 2.1, SiteMenu) ──
-   Full screen from the left on a phone, a 400 panel from 600; no grip. The
+   From the left: 348 wide on a phone, a 400 panel from 600; no grip. The
    motion is Menu2's: the veil fades while the panel glides in on the drawer
    curve, and runs back out before it unmounts. None under reduced motion. */
 .veil.menuVeil {
@@ -249,6 +249,22 @@
 .menuDialog .body {
   flex: 1;
   gap: 0;
+}
+
+/* Phones (31 Dec, Figma B4 11071:15709): 348 of the 402 wide, so the page shows
+   beside it; the head 72 tall over a rule from edge to edge, a plain cross; the
+   rows 20 in, 12 under the rule. */
+@media (max-width: 599.98px) {
+  .menu { width: min(348px, calc(100% - 54px)); }
+  .menuHead {
+    box-sizing: border-box;
+    height: 72px;
+    margin: 0 calc(-1 * var(--spacing-k-16));
+    padding: 0 var(--spacing-k-16);
+    border-bottom: var(--k-stroke-default) solid var(--color-k-border-default);
+  }
+  .menuHead .menuClose { margin-right: -10px; background: none; color: var(--color-k-text-primary); }
+  .menuDialog .body { padding: var(--spacing-k-12) var(--spacing-k-20) 2px; }
 }
 
 /* Still names the dialog for screen readers; not drawn. */

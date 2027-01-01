@@ -4,9 +4,9 @@
 
 .hero{display:flex;flex-direction:column;align-items:stretch;padding:4px 12px 0;}
 
-/* ── The sky card: 418 tall, radius 24, the photo filling it from 6.69 above ── */
+/* ── The sky card: 412 tall, radius 24, the photo filling it from 6.69 above ── */
 .card{
-  position:relative;height:418px;overflow:hidden;isolation:isolate;
+  position:relative;height:412px;overflow:hidden;isolation:isolate;
   --hero-radius:24px;
   border-radius:var(--hero-radius);corner-shape:var(--k-corner);background:var(--k-sky-300);
 }
@@ -102,44 +102,32 @@
    still under the snow; pointer-events none, so it never takes their clicks. */
 @media (min-width:1100px){.santa{--santa-w:260px;--santa-bottom:92px;--santa-cycle:18s;z-index:1;}}
 
-/* The pill sits 83 from the card's top (Figma 10704:14795); the headline and
-   button follow 20 below it, where Figma's centred copy block starts (132) when
-   the pill is one line. Figma's copy block is 322 wide (28 in from each side). */
+/* The words sit in the middle of the card, 322 wide (28 in from each side; 31 Dec, Figma 10872:5741). */
 .copy{
-  position:absolute;left:28px;right:28px;top:83px;
-  display:flex;flex-direction:column;align-items:center;
+  position:absolute;inset:0 28px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
   container-type:inline-size;
 }
-.body{width:100%;display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:20px;}
+.body{width:100%;display:flex;flex-direction:column;align-items:center;gap:16px;}
 
-/* The page's h1, drawn as Figma's frosted pill: white 10% → 20% → 10%.
-   Always one line (D9.2): Figma's SemiBold 14/21 at most, set smaller when the
-   SEO doc's line (about 24.7 em wide, longer than Figma's "…Counselling
-   Platform") would not fit. The user lets the pill run the card's full width
-   (the screen less the page's side padding), not only the copy block's: cqi is
-   the copy block (.copy is the container), 28 in from each side of the card, so
-   the card is 100cqi + 56; --h1-em is the line's width with a little room, 16
-   the pill's padding. Wider than the copy block, the pill stays centred on it. */
+/* The page's h1, a frosted strip along the card's foot: 41 tall, Bold 14/21.
+   One line always: the words are about 21 em wide, set smaller where the
+   screen has no room for them at 14. */
 .h1{
-  --h1-em:25;--h1-size:14px;--h1-room:calc(100cqi + 56px);
-  flex:none;max-width:var(--h1-room);
-  margin:0;padding:4px 8px;border-radius:8px;corner-shape:var(--k-corner);
-  background:linear-gradient(90deg,
-    color-mix(in srgb,var(--k-neutral-0) 10%,transparent),
-    color-mix(in srgb,var(--k-neutral-0) 20%,transparent) 47.118%,
-    color-mix(in srgb,var(--k-neutral-0) 10%,transparent));
+  position:absolute;left:0;right:0;bottom:0;box-sizing:border-box;
+  margin:0;padding:10px 8px;background:var(--k-ref-home-strip);
   -webkit-backdrop-filter:blur(9.7px);backdrop-filter:blur(9.7px);
-  font-size:min(var(--h1-size),calc((var(--h1-room) - 16px) / var(--h1-em)));
-  font-weight:600;line-height:21px;letter-spacing:0;text-align:center;white-space:nowrap;
+  font-size:min(14px,calc((100vw - 32px) / 21.5));
+  font-weight:700;line-height:21px;letter-spacing:0;text-align:center;white-space:nowrap;
   color:color-mix(in srgb,var(--k-neutral-0) 90%,transparent);
 }
 
-/* Figma's DS3 display-xl: 36/41, -2%; the first line Regular, "with koott" Bold. */
+/* 34/41, -2%; the first line Regular, "with koott" Bold. */
 .headline{
   margin:0;width:100%;display:flex;flex-direction:column;align-items:center;
   color:var(--k-neutral-0);text-align:center;text-shadow:var(--shadow-k-xs);
   letter-spacing:-.02em;
-  --hero-size:36px;--hero-leading:41px;
+  --hero-size:34px;--hero-leading:41px;
 }
 /* The turning line's cell (D11.2): one line tall and the card's width, so a
    change moves nothing around it. The phrase is FoldText's root. */
@@ -251,9 +239,8 @@
 @media (min-width:768px){
   .hero{padding:4px var(--home-gutter) 0;max-width:calc(var(--home-content) + 2 * var(--home-gutter));margin:0 auto;width:100%;}
   .card{height:460px;}
-  .copy{left:50%;right:auto;width:min(560px,calc(100% - 48px));transform:translateX(-50%);top:84px;}
+  .copy{left:50%;right:auto;width:min(560px,calc(100% - 48px));transform:translateX(-50%);}
   .headline{--hero-size:48px;--hero-leading:54px;}
-  .h1{--h1-size:15px;}
 }
 /* Laptop (D10.3; Figma 10759:5632 in "Home · Desktop 1440"): the sky card runs
    the screen's width less 16 a side, 640 tall, radius 40; the pill, the 72/86
@@ -265,11 +252,11 @@
   .card{height:640px;--hero-radius:40px;}
   .drift .photo{top:0;height:100%;object-position:50% 50%;}
   .hills{height:140px;}
-  .copy{top:125.5px;width:min(1100px,calc(100% - 64px));}
+  .copy{top:161.75px;bottom:auto;justify-content:flex-start;width:min(1100px,calc(100% - 64px));}
   .body{margin-top:26px;gap:26px;}
   .h1{
-    --h1-size:17.5px;
-    padding:5px 15px;border-radius:9999px;line-height:26.25px;
+    top:125.5px;bottom:auto;width:fit-content;margin:0 auto;
+    padding:5px 15px;border-radius:9999px;font-size:17.5px;font-weight:600;line-height:26.25px;
     background:linear-gradient(90deg,
       color-mix(in srgb,var(--k-neutral-0) 20%,transparent) 0%,
       color-mix(in srgb,var(--k-neutral-0) 10%,transparent) 44.234%,

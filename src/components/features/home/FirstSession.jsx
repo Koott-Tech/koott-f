@@ -1,7 +1,7 @@
 /**
  * "Your first session, step by step" (D2.4; Figma 10699:13897 in the confirmed frame 10699:12890; unchanged from 10647:11108; the SEO doc's
  * "How it works", item h). Replaces the 12 Dec three-card "How it works". One
- * card: Figma's chai-call illustration over a three-step timeline (Before,
+ * card: an illustration (the laptop keeps the chai call) over a three-step timeline (Before,
  * During, After), then a dark pill to the therapist listing, inside the card
  * since D11.6 (Figma 10707:12566). Words:
  * homeContent FIRST_SESSION.
@@ -31,9 +31,11 @@ export default function FirstSession() {
               alt=""
               width={800}
               height={800}
-              sizes="(min-width: 1100px) 600px, (min-width: 768px) 560px, 100vw"
-              style={{ width: '100%', height: 'var(--art-h, 170%)' }}
+              sizes="600px"
+              style={{ width: '100%', height: '100%' }}
             />
+            {/* Phones and tablets: the table and chair on pale blue (31 Dec, 10872:6518). */}
+            <Image className={s.scene} src="/design/koott/scene-call.webp" alt="" width={1024} height={683} sizes="(min-width: 768px) 560px, 100vw" style={{ width: '100%', height: '100%' }} />
           </div>
           <ol className={s.steps}>
             {F.steps.map((step, i) => (

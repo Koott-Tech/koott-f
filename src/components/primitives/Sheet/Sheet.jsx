@@ -111,7 +111,7 @@ export function SheetSurface({
           {isMenu ? (
             <div className={styles.menuHead}>
               {headStart}
-              <IconButton icon="x-close" aria-label={closeLabel} onPress={onClose} />
+              <IconButton icon="x-close" aria-label={closeLabel} className={styles.menuClose} onPress={onClose} />
             </div>
           ) : (
             <>

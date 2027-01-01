@@ -76,22 +76,21 @@ describe('D9.2 styles', () => {
   const home = read('Home.module.css');
   const rule = (css, sel) => (css.match(new RegExp(`\\n${sel.replace(/[.[\]]/g, '\\$&')}\\{([^}]*)\\}`)) || [])[1] || '';
 
-  test('the search and chips stick at 0 with no transform or transition', () => {
-    expect(rule(home, '.finder')).toMatch(/position:sticky;top:0;/);
+  test('the filter row stays at the top: the band pins its own search row (12 + 56) above the screen (B3)', () => {
+    expect(rule(home, '.finder')).toMatch(/position:sticky;top:-68px;/);
+    expect(rule(home, '.finderSearch')).toMatch(/padding:12px 16px 0;/);
+    expect(rule(home, '.search')).toMatch(/height:56px;/);
     expect(rule(home, '.finder')).not.toMatch(/transform|transition/);
     expect(rule(home, '.finder[data-pinned]')).not.toMatch(/transform|top:/);
   });
   test('the bar tucks with a transform only', () => {
     expect(rule(home, '.siteBar[data-tucked]')).toBe('transform:translate3d(0,-100%,0);');
   });
-  test('the h1 pill: one line, Figma 14 at most, smaller to fit the card\'s full width (D9)', () => {
+  test('the h1 strip: one line along the card\'s foot, 14 at most, smaller on a narrow screen (31 Dec)', () => {
     const h1 = rule(read('HomeHero.module.css'), '.h1');
+    expect(h1).toMatch(/left:0;right:0;bottom:0;/);
     expect(h1).toMatch(/white-space:nowrap/);
-    expect(h1).toMatch(/--h1-size:14px/);
-    // The card is the copy block (100cqi) plus its 28 px insets on each side.
-    expect(h1).toMatch(/--h1-room:calc\(100cqi \+ 56px\)/);
-    expect(h1).toMatch(/max-width:var\(--h1-room\)/);
-    expect(h1).toMatch(/font-size:min\(var\(--h1-size\),calc\(\(var\(--h1-room\) - 16px\) \/ var\(--h1-em\)\)\)/);
+    expect(h1).toMatch(/font-size:min\(14px,calc\(\(100vw - 32px\) \/ 21\.5\)\)/);
   });
   test('the page starts under the fixed bar: its top padding is the bar\'s 66 (D9)', () => {
     expect(rule(home, '.page')).toMatch(/--home-bar:66px;padding-top:var\(--home-bar\);/);

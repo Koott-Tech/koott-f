@@ -5,15 +5,17 @@
   background:linear-gradient(180deg,var(--k-warm-surface) 0%,var(--k-neutral-0) 100%);
 }
 .head{display:flex;flex-direction:column;align-items:center;gap:12px;padding:0 24px;text-align:center;}
-.title{margin:0;font-family:inherit;font-size:28px;font-weight:600;line-height:34px;letter-spacing:-.01em;color:var(--k-neutral-900);}
-.lead{margin:0;font-size:16px;font-weight:400;line-height:24px;color:var(--k-neutral-600);}
+.title{margin:0;font-family:inherit;font-size:22px;font-weight:600;line-height:27px;letter-spacing:-.01em;color:var(--k-neutral-900);}
+.lead{margin:0;font-size:15px;font-weight:400;line-height:23px;color:var(--k-neutral-600);}
 .wrap{padding:0 24px;}
 .card{
   display:flex;flex-direction:column;padding:6px;overflow:hidden;
   border-radius:24px;corner-shape:var(--k-corner);background:var(--k-neutral-0);border:1px solid var(--k-warm-border);
 }
 .art{position:relative;height:200px;overflow:hidden;border-radius:20px;corner-shape:var(--k-corner);}
-.artImg{position:absolute;left:0;top:-11.81%;max-width:none;}
+.art{background:var(--k-ref-home-scene);}
+.art .artImg{display:none;}
+.art .scene{position:absolute;inset:0;max-width:none;object-fit:cover;mix-blend-mode:multiply;}
 .steps{display:flex;flex-direction:column;margin:0;padding:24px 20px;list-style:none;}
 .step{display:flex;align-items:stretch;gap:16px;}
 .rail{flex:none;display:flex;flex-direction:column;align-items:center;}
@@ -25,8 +27,8 @@
 .line{flex:1 0 0;min-height:1px;width:2px;background:var(--k-neutral-200);}
 .text{flex:1 0 0;min-width:0;display:flex;flex-direction:column;gap:4px;}
 .text.hasNext{padding-bottom:24px;}
-.when{font-size:13px;font-weight:600;line-height:normal;color:var(--k-olive-650);}
-.what{font-size:18px;font-weight:600;line-height:24px;color:var(--k-neutral-900);}
+.when{font-size:13px;font-weight:600;line-height:normal;color:var(--k-ref-home-label);}
+.what{font-size:16px;font-weight:600;line-height:22px;color:var(--k-neutral-900);}
 /* The pill inside the card (D11.6; Figma 10709:15103): 24 above and below, 16 at the sides, full width. */
 .actionRow{display:flex;justify-content:center;padding:24px 16px;}
 .action{
@@ -36,6 +38,7 @@
 .action:focus-visible{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;}
 @media (min-width:768px){
   .wrap{width:100%;max-width:608px;margin:0 auto;}
+  .art{height:320px;}
 }
 
 /* Laptop (D10.3; Figma 10759:6663): one white card (radius 40, padding 8, the
@@ -56,10 +59,10 @@
   }
   .wrap,.card{display:contents;}
   .art{
-    grid-area:1 / 1 / -1 / 2;position:relative;height:auto;margin:8px 0 8px 8px;border-radius:32px;
-    --art-h:100%;
+    grid-area:1 / 1 / -1 / 2;position:relative;height:auto;margin:8px 0 8px 8px;border-radius:32px;background:none;
   }
-  .art .artImg{top:0;object-fit:cover;}
+  .art .artImg{display:block;position:absolute;left:0;top:0;max-width:none;object-fit:cover;}
+  .art .scene{display:none;}
   .head{grid-area:2 / 2;align-items:flex-start;gap:16px;padding:72px 72px 0;text-align:left;}
   .title{font-size:44px;line-height:52px;}
   .lead{font-size:18px;line-height:28px;}
@@ -69,7 +72,7 @@
   .line{width:2.3px;}
   .text{gap:4.6px;}
   .text.hasNext{padding-bottom:27.6px;}
-  .when{font-size:14.95px;}
+  .when{font-size:14.95px;color:var(--k-olive-650);}
   .what{font-size:20.7px;line-height:27.6px;}
   .actionRow{grid-area:4 / 2;justify-content:flex-start;padding:32px 72px 72px 88px;}
   .action{flex:none;}

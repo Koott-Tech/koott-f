@@ -38,7 +38,7 @@ export const SHOW_HERO_PAGER = false;
 /** The page's one h1 (H1). D11.2: Figma's tag text, which the user chose over the SEO doc's "… in Malayalam". */
 export const HOME_H1 = 'Kerala’s First Online Counselling Platform'; // Figma 10756:18326 (D11.2). copy review: "Kerala's First"
 /** The therapist list's h2 (H1). */
-export const HOME_LIST_H2 = 'Find your Malayali Psychologist';
+export const HOME_LIST_H2 = 'Find your Malayali psychologist';
 
 /** The list's search pill hint (F3; was homeChips.js until the filter was shared, D2.6). */
 export const SEARCH_HINT = 'Search for therapists… concerns… conditions…';
@@ -106,6 +106,12 @@ export const shownLogos = (logos = RECOGNISED_LOGOS) => logos.filter((l) => l.ap
  * (10699:13192 in the confirmed frame 10699:12890). The hours come from lib/policy.
  */
 export const PROMISE = { title: '100% refund. Koott promise.', note: `Full refund with ${CANCEL_WINDOW_HOURS} hrs notice.` }; // Figma 10707:11887; copy review: "100% refund"
+/** The phone's two promises (31 Dec, Figma 11098:16618), in order, and how long each shows. copy review: "100% refund" */
+export const PROMISES = [
+  { id: 'private', title: 'Private, always', note: 'Only you and your therapist.' },
+  { id: 'refund', title: '100% refund', note: `Cancel up to ${CANCEL_WINDOW_HOURS} hours before.` },
+];
+export const PROMISE_TURN_MS = 5000;
 /** The promise goes after this many therapist cards (or after the last, in a shorter list). */
 export const PROMISE_AFTER = 3;
 /** Index of the therapist card the promise follows; -1 when there are no cards. */
@@ -139,11 +145,11 @@ export const SERVICES_HEAD = {
 export const SERVICES = [
   { key: 'individual', name: 'Individual Therapy', page: 'individualTherapy', icon: 'individual' },
   { key: 'couple', name: 'Couple Therapy', page: 'coupleTherapy', icon: 'couple' },
-  { key: 'sexual', name: 'Sexual Health Support', page: 'sexualCare', icon: 'sexual' },
+  { key: 'sexual', name: 'Sexual Health Support', page: 'sexualCare', icon: 'sexual-health' },
   { key: 'psychiatry', name: 'Psychiatry', page: 'psychiatryCare', icon: 'psychiatry', fallback: { query: 'Psychiatrist' } },
-  { key: 'child', name: 'Child & Teen Counselling', page: 'childTeenCare', icon: null, fallback: { selection: { expertise: [CHILD_TEEN] } } },
+  { key: 'child', name: 'Child & Teen Counselling', page: 'childTeenCare', icon: 'child-and-teen', fallback: { selection: { expertise: [CHILD_TEEN] } } },
   { key: 'parenting', name: 'Parenting Support', page: 'parentingSupport', icon: 'parenting', fallback: { selection: { expertise: [CHILD_TEEN] } } },
-  { key: 'elderly', name: 'Elderly Care', page: 'elderlyCare', icon: 'elderly' },
+  { key: 'elderly', name: 'Elderly Care', page: 'elderlyCare', icon: 'elderly-care' },
   { key: 'assessment', name: 'Psychological Assessments', page: 'assessments', icon: 'assessment', more: 'Learn more' },
 ];
 

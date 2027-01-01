@@ -4,10 +4,11 @@
  * Home's hero (D2.1, D2.5; Figma "Hero" 10704:14787 in the confirmed frame 10699:12890;
  * D11.2 Figma 10707:11472).
  *
- * The 418-tall sky card: the page's one h1 in a frosted pill (Figma's
- * "Kerala’s First Online Counselling Platform", D11.2), the headline (a regular
+ * The 412-tall sky card (31 Dec, Figma 10872:5741): the headline (a regular
  * first line that folds through HERO_LINES with FoldText, over a bold "with
- * koott" that stays still) and "Consult a therapist". The trust badges follow
+ * koott" that stays still) and "Consult a therapist" in its middle, and the
+ * page's one h1 ("Kerala’s First Online Counselling Platform", D11.2) in a
+ * frosted strip along its foot; on a laptop it stays the pill over the headline. The trust badges follow
  * the hero (TrustBadges). Figma's five-dot pager is hidden (SHOW_HERO_PAGER).
  *
  * D11.2:
@@ -165,8 +166,9 @@ export default function HomeHero({ onConsult, onSearch, quick = [], onQuick, sno
         {/* Christmas: the snow falls only here, inside the sky card. */}
         {snow && <Snowfall />}
         <SantaFlight />
+        {/* First in the markup, as the page's one h1; phones and tablets draw it along the card's foot. */}
+        <h1 className={s.h1} id="home-h1">{HOME_H1}</h1>
         <div className={s.copy}>
-          <h1 className={s.h1} id="home-h1">{HOME_H1}</h1>
           <div className={s.body}>
             <p className={s.headline}>
               {/* Each line rises out of its own mask in the entrance. The phrase

@@ -1,0 +1,41 @@
+/* The Koott promises (31 Dec; Figma 11098:16618): cards 338 x 114, radius 24, 10
+   apart from the 16 gutter, the row edge to edge; the dots 10 below. Colours are
+   named in styles/reference-overrides.css. */
+.wrap{width:calc(100% + 32px);margin:0 -16px;}
+.rail{
+  display:flex;gap:10px;margin:0;padding:0 16px;list-style:none;
+  overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;
+  scroll-snap-type:x mandatory;scroll-padding-inline:16px;
+}
+.rail::-webkit-scrollbar{display:none;}
+.rail:focus-visible{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;}
+.card{
+  position:relative;flex:none;box-sizing:border-box;width:338px;max-width:calc(100vw - 32px);height:114px;overflow:hidden;
+  border:1px solid var(--k-neutral-0);border-radius:24px;corner-shape:var(--k-corner);
+  scroll-snap-align:start;
+}
+.card[data-promise='private']{background:var(--k-ref-promise-private);}
+.card[data-promise='refund']{background:var(--k-ref-promise-refund);}
+/* The figure is drawn over the whole card; on a narrow screen it keeps to the right edge. */
+.card .figure{position:absolute;right:-1px;top:-1px;max-width:none;pointer-events:none;}
+.strip{
+  position:absolute;left:-1px;top:-1px;box-sizing:border-box;display:flex;align-items:center;gap:6px;width:338px;height:32px;padding-left:18px;
+  border-bottom-right-radius:19px;font-size:11.5px;font-weight:600;line-height:16px;white-space:nowrap;
+}
+.card[data-promise='private'] .strip{background:var(--k-ref-promise-private-strip);color:var(--k-ref-promise-private-ink);}
+.card[data-promise='refund'] .strip{background:var(--k-ref-promise-refund-strip);color:var(--k-ref-promise-refund-ink);}
+.words{position:absolute;z-index:1;left:17px;top:49px;display:flex;flex-direction:column;gap:5px;white-space:nowrap;}
+.title{font-size:18px;font-weight:600;line-height:23px;letter-spacing:-.005em;color:var(--k-neutral-900);}
+.note{font-size:12.5px;font-weight:400;line-height:17px;color:var(--k-ref-promise-body);}
+
+.dots{display:flex;justify-content:center;gap:6px;margin-top:10px;}
+.dots i{width:6px;height:6px;border-radius:3px;background:var(--k-ref-home-dot);transition:width var(--km-dur-swap) var(--km-ease-out);}
+.dots i[data-on]{width:16px;background:var(--k-neutral-900);}
+@media (prefers-reduced-motion:reduce){.dots i{transition:none;}}
+
+/* Tablet: both fit, side by side in the middle, so there is nothing to turn. */
+@media (min-width:768px){
+  .wrap{width:100%;margin:0;}
+  .rail{justify-content:center;}
+  .dots{display:none;}
+}

@@ -115,10 +115,10 @@ for (const pg of PAGES) {
                     already in the Home shots): the toggle state
      follow-up      the signed-in client's follow-up sheet (FollowUpSheet), the sheet only
    Story 3.15 (Figma 7858:80302, 8036:30214, 10255:22017, 10214:11203, 10213:7218):
-     sticky         scrolled into the list, then a little back up: the fixed bar,
-                    the search and the chips (the screen)
-     compact        scrolled into the list: the fixed bar and the search with the
-                    round filter button (the screen)
+     sticky         scrolled into the list, then a little back up: the filter row
+                    alone at the top on a phone (31 Dec, B3), with the search on
+                    a laptop (the screen)
+     compact        scrolled into the list: the same (the screen)
      tooltip        the first card's Language tile open (the card)
      sheet empty    the filter sheet on Conditions, nothing ticked (the screen)
      sheet picked   two conditions ticked in the draft, not applied (the screen)

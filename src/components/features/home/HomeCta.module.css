@@ -39,8 +39,8 @@
   position:absolute;left:calc(50% - 157px);top:39.39px;width:314px;
   display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;
 }
-.title{margin:0;font-family:inherit;font-size:38px;font-weight:700;line-height:42px;letter-spacing:-.03em;color:var(--k-forest);}
-.body{margin:0;font-size:16px;font-weight:400;line-height:24px;color:color-mix(in srgb,var(--k-forest) 80%,transparent);}
+.title{margin:0;font-family:inherit;font-size:30px;font-weight:600;line-height:36px;letter-spacing:-.03em;color:var(--k-forest);}
+.body{margin:0;font-size:15px;font-weight:400;line-height:23px;color:color-mix(in srgb,var(--k-forest) 80%,transparent);}
 .actionRow{display:flex;padding-top:10px;}
 .action{
   display:inline-flex;align-items:center;justify-content:center;height:52px;padding:0 24px;border-radius:9999px;
@@ -70,7 +70,7 @@
   .art{display:none;}
   .card .desktopArt{display:block;position:absolute;top:0;right:0;width:1200px;height:440px;max-width:none;pointer-events:none;}
   .copy{left:88px;top:91px;width:560px;align-items:flex-start;gap:20px;text-align:left;}
-  .title{font-size:56px;line-height:62px;}
+  .title{font-size:56px;font-weight:700;line-height:62px;}
   .body{font-size:20px;line-height:30px;}
   .actionRow{padding-top:12px;}
 }

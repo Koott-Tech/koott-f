@@ -14,15 +14,17 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import GlassIcon from './GlassIcon';
 import { SERVICES, SERVICES_HEAD, fromPrice, serviceHref } from './homeContent';
 import s from './OurServices.module.css';
 
+/** A Koott glass icon on its quiet tile (31 Dec, Figma 10872:6456). */
 function Tile({ icon }) {
-  if (!icon) {
-    // Child & Teen: Figma draws this tile in place (10647:11266), cream with an amber pill.
-    return <span className={s.pillTile} aria-hidden="true"><span className={s.pill} /></span>;
-  }
-  return <Image className={s.tile} src={`/design/home5/svc-${icon}.svg`} alt="" width={40} height={40} style={{ width: 'var(--svc-tile, 40px)', height: 'var(--svc-tile, 40px)' }} unoptimized />;
+  return (
+    <span className={s.tile} aria-hidden="true">
+      <GlassIcon name={icon} size="var(--svc-icon, 30px)" />
+    </span>
+  );
 }
 
 export default function OurServices({ prices = {} }) {

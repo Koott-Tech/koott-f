@@ -1,7 +1,7 @@
 /* The FAQ (D2.4; Figma 10699:13974 = 10641:9711): warm, 72 above and below,
    16 at the sides, 24 between the heading, the chips and the questions. */
 .section{display:flex;flex-direction:column;gap:24px;padding:72px 16px;background:var(--k-warm-surface);}
-.title{margin:0;font-family:inherit;text-align:center;font-size:28px;font-weight:600;line-height:34px;letter-spacing:-.01em;color:var(--k-neutral-900);}
+.title{margin:0;font-family:inherit;text-align:center;font-size:22px;font-weight:600;line-height:27px;letter-spacing:-.01em;color:var(--k-neutral-900);}
 .chips{
   display:flex;gap:8px;margin:0 -16px;padding:0 16px;
   overflow-x:auto;scrollbar-width:none;

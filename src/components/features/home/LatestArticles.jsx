@@ -21,6 +21,13 @@ import { ARTICLES } from './homeContent';
 import { homeCoverFor } from './homeCoverFor';
 import s from './LatestArticles.module.css';
 
+/** The title, its part after the colon in grey (31 Dec, Figma 10872:6573). */
+function PostTitle({ title }) {
+  const at = title.indexOf(': ');
+  if (at < 0) return <span className={s.postTitle}>{title}</span>;
+  return <span className={s.postTitle}>{title.slice(0, at + 2)}<span className={s.postRest}>{title.slice(at + 2)}</span></span>;
+}
+
 export default function LatestArticles({ articles = [] }) {
   const posts = (Array.isArray(articles) ? articles : []).filter((p) => p?.slug && p?.title);
   if (posts.length === 0) return null;
@@ -47,7 +54,7 @@ export default function LatestArticles({ articles = [] }) {
                   style={{ width: '100%', height: '100%' }}
                 />
               </span>
-              <span className={s.postTitle}>{p.title}</span>
+              <PostTitle title={p.title} />
               <span className={s.read} aria-hidden="true">
                 {ARTICLES.read}
                 <Image src="/design/home5/article-arrow.svg" alt="" width={16} height={16} style={{ width: 16, height: 16 }} unoptimized />

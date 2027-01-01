@@ -14,10 +14,9 @@
  * the therapist type, Expertise, Language, Availability and Price, each with its own
  * small menu, and one FilterSheet with them all.
  *
- * D11.5: the search and the chips stick together under the bar, on solid
- * white; the pill's hint turns (RotatingHint); going on down the list the band
- * folds (lib/useFinderFold: the chips fold away, the search makes room for a
- * round FilterButton that opens the same sheet) and opens again going back up.
+ * Scrolling (31 Dec, Figma B3): on a phone the bar and the search go up with the
+ * page and the filter row stays at the top; on a laptop both stay under the bar.
+ * The pill's hint turns (RotatingHint, D11.5).
  * The cards keep the API's order (pinned first) and their marquee reads the
  * Expertise labels of each therapist's concerns (withConcernTags).
  *
@@ -52,7 +51,7 @@ import { setHomeFilters } from '@/lib/filters/homeFilters';
 import { settleSelection } from '@/lib/filters/selection';
 import { labelsOf, matchesSearch } from '@/lib/filters/searchMatch';
 import { CrisisHelp, RotatingHint, TherapistSearch, appliesCrisis } from '@/components/composites/TherapistSearch';
-import { FilterButton, TherapistFilters } from '@/components/composites/TherapistFilters';
+import { TherapistFilters } from '@/components/composites/TherapistFilters';
 import { StateBlock } from '@/components/composites/StateBlock';
 import { TopBar } from '@/components/composites/TopBar';
 import { Button } from '@/components/primitives/Button';
@@ -65,8 +64,6 @@ import { useBookingDraft } from '@/components/features/listing/ResumeBookingCard
 import { ResumeCard } from './ResumeCard';
 import { BATCH, PENDING_ATTR, buildPanes, urlSelection } from './listingState';
 import { useStuck } from '@/lib/useStuck';
-import { useFinderFold } from '@/lib/useFinderFold';
-import { isEmptySelection } from '@/components/composites/FilterSheet';
 import s from './Listing.module.css';
 
 /** The page's one h1: today's text (kept for search engines), visually hidden (F6). */
@@ -107,11 +104,7 @@ export default function Listing({ initial = null }) {
   const skinRef = useRef(null);
   const gridRef = useRef(null);
   const chipMarkRef = useRef(null);
-  const finderRef = useRef(null);
-  const chipRowRef = useRef(null);
-  const filtersRef = useRef(null);
   useStuck(chipMarkRef);
-  useFinderFold({ band: finderRef, mark: chipMarkRef, row: chipRowRef });
 
   /* ── data: the server's copy, else the browser's (lib/api useApi) ── */
   const serverList = Array.isArray(initial?.list) ? initial.list : null;
@@ -250,13 +243,12 @@ export default function Listing({ initial = null }) {
         <h1 className={s.visuallyHidden}>{LISTING_H1}</h1>
 
         {/* Where the band rests (D7a, MO2 gap 8): once it has scrolled under the
-            bar, useStuck sets data-stuck on it and its divider fades in;
-            useFinderFold reads it too (D11.5). */}
+            bar, useStuck sets data-stuck on it and its divider fades in (a laptop). */}
         <i className={s.stuckMark} ref={chipMarkRef} aria-hidden="true" />
         {/* The search and the one therapist filter (D2.6, shared with Home), sticky
             together under the bar (D11.5). The sheet portals into the scope, so it
             takes the 12 Dec look (story 1.6). */}
-        <div className={s.finder} ref={finderRef}>
+        <div className={s.finder}>
           <div className={s.search}>
             {/* The search pill opens the search overlay (D9.3, composites/TherapistSearch,
                 shared with Home); a pick lands in the URL as the filters and `q` did. */}
@@ -276,12 +268,6 @@ export default function Listing({ initial = null }) {
                 </svg>
               )}
             />
-            {/* Folded (Figma 10707:13454): the round button opens the filter sheet. */}
-            <FilterButton
-              className={s.foldButton}
-              active={!isEmptySelection(applied)}
-              onPress={() => filtersRef.current?.open()}
-            />
           </div>
           <TherapistFilters
             panes={panes}
@@ -290,8 +276,6 @@ export default function Listing({ initial = null }) {
             count={countOf}
             getPortalContainer={() => skinRef.current}
             className={s.chipRow}
-            ref={filtersRef}
-            rowRef={chipRowRef}
           />
         </div>
 

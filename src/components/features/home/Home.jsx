@@ -83,7 +83,7 @@ import { ResumeBooking } from '@/components/features/listing/ResumeBookingCard';
 import { TherapistCard } from '@/components/composites/TherapistCard';
 import { TopBar } from '@/components/composites/TopBar';
 import { isEmptySelection } from '@/components/composites/FilterSheet';
-import { FilterButton, TherapistFilters, buildFilterPanes } from '@/components/composites/TherapistFilters';
+import { TherapistFilters, buildFilterPanes } from '@/components/composites/TherapistFilters';
 import { CrisisHelp, RotatingHint, TherapistSearch, appliesCrisis } from '@/components/composites/TherapistSearch';
 import { browseExperts, concernsOf, expertsOf } from '@/components/composites/TherapistSearch/searchSuggest';
 import { matchesFilters, withConditions } from '@/lib/filters/therapistFilters';
@@ -98,10 +98,10 @@ import { homeFontVariables } from '@/styles/homeFont';
 import FollowUpSheet from './FollowUpSheet';
 import HomeHero from './HomeHero';
 import { useHeroTheme } from '@/lib/useHeroTheme';
-import { useFinderFold } from '@/lib/useFinderFold';
 import TrustBadges from './TrustBadges';
 import RecognisedBy from './RecognisedBy';
 import PromiseCard from './PromiseCard';
+import PromiseCarousel from './PromiseCarousel';
 import WhatsAppBand from './WhatsAppBand';
 import WhyTrust from './WhyTrust';
 import OurServices from './OurServices';
@@ -122,7 +122,8 @@ export const HOME_BATCH = 6;
 function SearchGlyph() {
   return (
     <svg className={s.searchIcon} viewBox="0 0 20 20" aria-hidden="true">
-      <path d="m17.5 17.5-2.9-2.9m1.57-3.77a5.33 5.33 0 1 1-10.67 0 5.33 5.33 0 0 1 10.67 0Z" />
+      <path className={s.glyphLg} d="m17.5 17.5-2.92-2.92m2.09-5a7.08 7.08 0 1 1-14.17 0 7.08 7.08 0 0 1 14.17 0Z" />
+      <path className={s.glyphSm} d="m17.5 17.5-2.9-2.9m1.57-3.77a5.33 5.33 0 1 1-10.67 0 5.33 5.33 0 0 1 10.67 0Z" />
     </svg>
   );
 }
@@ -152,8 +153,6 @@ export default function Home({ initial = null, sections = null }) {
   const sectionRef = useRef(null);
   const siteBarRef = useRef(null);
   const listH2Ref = useRef(null);
-  const chipRowRef = useRef(null);
-  const filtersRef = useRef(null);
   const listRef = useRef(null);
   // The sheet was opened by a pending "please log in" from /profile, so signing in goes there.
   const authFromProfile = useRef(false);
@@ -450,9 +449,6 @@ export default function Home({ initial = null, sections = null }) {
     };
   }, []);
 
-  /* The band folds past the pin and opens going back up (D11.5, lib/useFinderFold). */
-  useFinderFold({ band: finderRef, mark: pinMarkRef, row: chipRowRef });
-
   /* The hero's version (D11.2, lib/heroSeason): in the Christmas season a light
      snow falls over the page. Known only after mount (the clock is the visitor's). */
   const heroTheme = useHeroTheme();
@@ -512,12 +508,6 @@ export default function Home({ initial = null, sections = null }) {
                 textClassName={s.searchText}
                 icon={<SearchGlyph />}
               />
-              {/* Folded (Figma 10707:13454): the round button opens the filter sheet. */}
-              <FilterButton
-                className={s.foldButton}
-                active={!isEmptySelection(applied)}
-                onPress={() => filtersRef.current?.open()}
-              />
             </div>
             {/* The one therapist filter (D2.6): the listing's chips, sheet and panes. */}
             <TherapistFilters
@@ -527,8 +517,6 @@ export default function Home({ initial = null, sections = null }) {
               count={countOf}
               getPortalContainer={() => skinRef.current}
               className={s.chipRow}
-              ref={filtersRef}
-              rowRef={chipRowRef}
             />
           </div>
 
@@ -559,8 +547,10 @@ export default function Home({ initial = null, sections = null }) {
                   profileHref={profileHref(c)}
                   bookHref={bookHref(c)}
                 />
-                {/* The refund promise, after the 3rd card (Figma 10699:13192). */}
-                {i === promiseAt && <PromiseCard className={s.promise} />}
+                {/* The promises, after the 3rd card: two to swipe (31 Dec, Figma 11098:16618);
+                    the laptop keeps its one banner (10759:6049). */}
+                {i === promiseAt && <PromiseCarousel className={s.promise} />}
+                {i === promiseAt && <PromiseCard className={s.promiseBanner} />}
               </Fragment>
             ))}
             {/* Figma's "View all therapists": the listing, with what is applied. */}

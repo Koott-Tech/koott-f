@@ -73,6 +73,9 @@
 .rowLabel { flex: 1; min-width: 0; }
 
 .chevron {
+  width: 22px;
+  height: 22px;
+  color: var(--k-neutral-500);
   transition: transform var(--km-dur-swap) var(--km-ease-out);
 }
 .chevronOpen { transform: rotate(180deg); }
@@ -82,6 +85,7 @@
   grid-template-rows: 0fr;
   opacity: 0;
   transition:
+    margin-top var(--km-dur-enter) var(--km-ease-out),
     grid-template-rows var(--km-dur-enter) var(--km-ease-out),
     opacity var(--km-dur-swap) var(--km-ease-out);
 }
@@ -96,12 +100,14 @@
   display: flex;
   flex-direction: column;
 }
+/* Figma (31 Dec, B4): the links 40 apart, the first 41 under its group's name. */
+.subwrap[data-open] { margin-top: -10px; }
 .subwrap[data-open] .sub { padding-bottom: var(--spacing-k-8); }
 
 .subLink {
   display: flex;
   align-items: center;
-  min-height: var(--spacing-k-tap-min);
+  min-height: 40px;
   padding-left: var(--spacing-k-12);
   border-radius: var(--radius-k-6);
   color: var(--color-k-text-secondary);

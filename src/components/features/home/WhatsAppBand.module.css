@@ -11,20 +11,20 @@
 .band .curveTop,.band .curveBottom{width:900px;height:217px;}
 .curveTop{bottom:calc(100% - 24.12px);}
 .curveBottom{top:calc(100% - 24.12px);}
-.inner{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;padding:20px 14px 14px;text-align:center;}
+.inner{position:relative;display:flex;flex-direction:column;align-items:center;gap:6.72px;width:100%;padding:16.8px 11.76px 11.76px;text-align:center;}
 .title{
-  margin:0;font-family:inherit;font-size:26px;font-weight:700;line-height:33px;letter-spacing:-.02em;color:var(--k-neutral-900);
+  margin:0;font-family:inherit;font-size:21.84px;font-weight:700;line-height:27.72px;--wa-mark:27.66px;letter-spacing:-.02em;color:var(--k-neutral-900);
 }
 .ask{color:var(--k-neutral-400);} /* Figma text/disabled #9CA49F */
-/* "care team" (10703:14739): violet-500 on a violet-100 box, radius 6, 30 tall. */
+/* "care team" (10703:14739): violet-500 on a violet-100 box, radius 5. */
 .highlight{
-  padding:0 4px;border-radius:6px;background:var(--k-violet-100);color:var(--k-violet-500);
+  margin:0 -4px;padding:0 4px;border-radius:5.04px;background:var(--k-violet-100);color:var(--k-violet-500);
   box-decoration-break:clone;-webkit-box-decoration-break:clone;
 }
 .brand{display:inline-flex;align-items:center;gap:4px;vertical-align:top;}
 .mark{flex:none;display:block;}
-.actionRow{display:flex;padding-top:12px;}
-.action{padding:0 20px;font-size:16px;line-height:20px;}
+.actionRow{display:flex;padding-top:10.08px;}
+.actionRow .action{padding:0 20px;font-size:16px;line-height:20px;}
 .visuallyHidden{
   position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;
   clip-path:inset(50%);white-space:nowrap;border:0;
@@ -48,7 +48,7 @@
   .band .pattern,.band .curveTop,.band .curveBottom{display:none;}
   .inner{width:496.6px;gap:10.4px;padding:26px 18.2px 18.2px;}
   .title{font-size:33.8px;line-height:42.9px;--wa-mark:42.8px;}
-  .highlight{padding:0 5px;border-radius:7.8px;}
+  .highlight{margin:0;padding:0 5px;border-radius:7.8px;}
   .brand{gap:5px;}
   .actionRow{padding-top:15.6px;}
   .actionRow .action{height:62.4px;padding:0 26px;font-size:20.8px;line-height:26px;}

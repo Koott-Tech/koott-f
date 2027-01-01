@@ -25,6 +25,24 @@
   --k-ref-cta-dark: #063327; /* the closing call to action's backdrop */
   --k-ref-trust-foot: #F5F3E7; /* the Trust panel's gradient foot (Figma 10183:9418; the ad page's Trust too) */
 
+  /* ── Home, mobile, Figma section B 11077:16413 (31 Dec) ── */
+  --k-ref-home-ink: #14201B; /* the therapist list's heading */
+  --k-ref-home-label: #5F625D; /* "Before", "During", "After", "New to Koott?" */
+  --k-ref-home-read: #1C1D1B; /* "Read article" */
+  --k-ref-home-search: #F5F6F3; /* the search field */
+  --k-ref-home-search-hint: #8A918D;
+  --k-ref-home-tile: #F4F7F7; /* a service's icon tile */
+  --k-ref-home-scene: #E9F3FD; /* behind the first session's picture */
+  --k-ref-home-strip: #005B9E29; /* the hero's foot */
+  --k-ref-home-dot: #D1D6D4; /* the promises' pager */
+  --k-ref-promise-body: #4F5A55;
+  --k-ref-promise-private: linear-gradient(139.532deg, #F1FBF8 8.3333%, #DBF3ED 54.167%, #BFE6DD 91.667%);
+  --k-ref-promise-private-ink: #12725F;
+  --k-ref-promise-private-strip: linear-gradient(90deg, #7BD3C32B, #7BD3C31A 34%, #7BD3C300 72%);
+  --k-ref-promise-refund: linear-gradient(139.532deg, #F4FBF2 8.3333%, #E2F3DF 54.167%, #CDE9CA 91.667%);
+  --k-ref-promise-refund-ink: #267A34;
+  --k-ref-promise-refund-strip: linear-gradient(90deg, #8FD48D2B, #8FD48D1A 34%, #8FD48D00 72%);
+
   /* ── Filters (composites/FilterChipRow, FilterParts, FilterSheet, TherapistFilters),
         Figma section D 11077:16415 (31 Dec) ── */
   --k-ref-filter-ink: #14201B;
@@ -56,6 +74,7 @@
 
   /* ── Therapist card (composites/TherapistCard, VoiceRing, AvailabilityLine),
         Figma 8043:32090 and the Therapist List Cards prototype ── */
+  --k-ref-card-lang: #F7FDE9; /* the language tip's icon (10872:7678) */
   --k-ref-white-smoke: #F5F5F5; /* the portrait's circle, the card's top rule */
   --k-ref-role-tint: #F3F3F3; /* the role pill's gradient start */
   --k-ref-play-shade: #DBDBDB; /* the play button's gradient foot */

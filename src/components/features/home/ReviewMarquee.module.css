@@ -32,7 +32,7 @@
 .stars{font-size:14px;font-weight:600;line-height:18px;letter-spacing:.1em;color:var(--k-amber-review);}
 .quote{
   margin:0;flex:1 0 auto;
-  font-size:19px;font-weight:500;line-height:27px;letter-spacing:-.01em;color:var(--k-neutral-900);
+  font-size:16px;font-weight:500;line-height:23px;letter-spacing:-.01em;color:var(--k-neutral-900);
 }
 .author{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;}
 /* The avatar (10707:12402): 32, surface-quiet, a white edge, shadow xs, a 44 photo blurred 2 px. */
