@@ -5,8 +5,8 @@
   overscroll-behavior-x: contain;
   scrollbar-width: none;
   scroll-padding-inline: 28px;
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
-  mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, black 16px, black calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, black 16px, black calc(100% - 28px), transparent 100%);
 }
 .rail::-webkit-scrollbar { display: none; }
 /* Each set is at least the row's width, so half the track is one full turn. Figma: a

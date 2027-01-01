@@ -22,7 +22,7 @@
   position:absolute;left:calc(50% - 191.86px);top:174.62px;width:387.162px;height:247.582px;
   background:linear-gradient(180deg,color-mix(in srgb,var(--k-lime-300) 0%,transparent) 0%,var(--k-lime-300) 100%);
 }
-.art .shapes{-webkit-mask-image:linear-gradient(180deg,#000 150px,transparent 270px);mask-image:linear-gradient(180deg,#000 150px,transparent 270px);}
+.art .shapes{-webkit-mask-image:linear-gradient(180deg,black 150px,transparent 270px);mask-image:linear-gradient(180deg,black 150px,transparent 270px);}
 /* D11.6 (Figma 10707:12717): the horizon, 1241 square turned 48.48°, centred
    11.84 left of the card's middle and 1018.34 down, layer blur 28.9. */
 .art .horizon{

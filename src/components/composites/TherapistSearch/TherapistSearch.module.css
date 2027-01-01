@@ -64,7 +64,7 @@
   font-weight: 500;
   line-height: 23px;
 }
-.input[data-cut] { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px); mask-image: linear-gradient(to right, transparent 0, #000 24px); }
+.input[data-cut] { -webkit-mask-image: linear-gradient(to right, transparent 0, black 24px); mask-image: linear-gradient(to right, transparent 0, black 24px); }
 /* The turning hint is drawn over it; the words are there for assistive technology. */
 .input::placeholder { color: transparent; }
 .input::-webkit-search-cancel-button, .input::-webkit-search-decoration { appearance: none; }
