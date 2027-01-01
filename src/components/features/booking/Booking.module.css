@@ -260,6 +260,18 @@
 
 /* "7:00 PM was just booked" (10901:8190): above the promise card. */
 .toasts.toasts { bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }
+/* "Changed to Jalita. Same time, same plan" (11001:10440): 8 above Review's bar, which is taller with its note. */
+:global(body):has([data-pay-bar]) .toasts { bottom: calc(154px + env(safe-area-inset-bottom, 0px)); }
+:global(body):has([data-pay-bar='note']) .toasts { bottom: calc(184px + env(safe-area-inset-bottom, 0px)); }
+/* No cross is drawn; the keyboard still finds it. */
+.toasts [data-k-toast] button[slot='close']:not([data-focus-visible]) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  opacity: 0;
+}
 .toasts [data-k-toast] {
   gap: var(--spacing-k-10);
   min-height: 0;

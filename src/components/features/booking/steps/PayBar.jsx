@@ -28,7 +28,7 @@ export function PayBar({ startsAt, tz, terms = '', children }) {
   }, []);
   const note = lateNote(startsAt, tz, now);
   return (
-    <div className={look.bar}>
+    <div className={look.bar} data-pay-bar={note ? 'note' : ''}>
       {note ? <p className={look.barNote}><Icon name="info-circle" size={16} tone="current" />{note}</p> : null}
       {children}
       {terms ? (

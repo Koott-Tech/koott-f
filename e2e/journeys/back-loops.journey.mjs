@@ -7,9 +7,9 @@
 
 import { expect, test } from '@playwright/test';
 import { LOGIN_CODE, LOGIN_PHONE } from '../support/mock/fixtures/auth.mjs';
-import { THERAPIST_SLUG } from '../support/mock/fixtures/therapists.mjs';
+import { THERAPISTS, THERAPIST_SLUG, slugOf } from '../support/mock/fixtures/therapists.mjs';
 import { expectTicket, pickKind, pickPlan, pickTime, reviewPart } from './support/book.mjs';
-import { startJourney } from './support/journey.mjs';
+import { startJourney, unexpectedMisses } from './support/journey.mjs';
 
 const PROFILE = `/service-page/${THERAPIST_SLUG}`;
 const BOOK = `/book/${THERAPIST_SLUG}`;
@@ -60,7 +60,7 @@ for (const how of ['browser', 'button']) {
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: /^(Agree|Pay)/ }).click();
     await expectTicket(page);
-    await page.getByRole('button', { name: 'View my session' }).click();
+    await page.getByRole('button', { name: 'View session' }).click();
     await expect(page).toHaveURL(/\/profile\/sessions\/[^/]+$/);
     await expect(page.getByRole('button', { name: 'Session options' })).toBeVisible();
     if (how === 'button') {
@@ -83,6 +83,41 @@ for (const how of ['browser', 'button']) {
     }
   });
 }
+
+test('Change therapist on Review: booked and paid with the new one, and Back goes round nowhere', async ({ page, baseURL }) => {
+  const { api } = await startJourney(page, { baseURL, signedIn: true, pack: false });
+  const arjun = THERAPISTS.find((t) => t.first_name === 'Arjun');
+  const toReview = async () => {
+    await page.goto('/');
+    await page.goto(PROFILE);
+    await page.getByRole('button', { name: 'Book now' }).first().click();
+    await pickKind(page);
+    await pickTime(page);
+    await pickPlan(page);
+    await page.getByRole('button', { name: /^Change therapist/ }).click();
+    await expect(page.getByRole('heading', { name: 'Change therapist' })).toBeVisible();
+    await page.getByRole('button', { name: /^Arjun Varma/ }).click();
+    await expect(page.getByRole('heading', { name: 'Review and pay' })).toBeVisible();
+    await expect(page).toHaveURL((u) => u.pathname === `/book/${slugOf(arjun)}`);
+  };
+  await test.step('Back leaves booking for the profile it began on', async () => {
+    await toReview();
+    expect((await walkBack(page)).slice(0, 2)).toEqual([PROFILE, '/']);
+  });
+  await test.step('The order is the new therapist\'s, at their price; after it, Back never returns to a booking', async () => {
+    await toReview();
+    await page.getByRole('button', { name: 'Agree & pay ₹1,200' }).click();
+    await expectTicket(page);
+    const order = api.requests.filter((r) => r.path === '/payment/create-order');
+    expect(order).toHaveLength(1);
+    expect(order[0].body).toMatchObject({ psychologistId: arjun.id, scheduledDate: '2026-12-08', scheduledTime: '15:00:00', amount: 1200 });
+    await page.getByRole('button', { name: 'View session' }).click();
+    await expect(page).toHaveURL(/\/profile\/sessions\/[^/]+$/);
+    await page.waitForTimeout(1000);
+    expect((await walkBack(page)).filter((p) => p.startsWith('/book/'))).toEqual([]);
+  });
+  expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+});
 
 test('filters set in the list are still there after a profile and Back', async ({ page, baseURL }) => {
   await startJourney(page, { baseURL });
