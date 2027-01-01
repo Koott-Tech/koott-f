@@ -379,22 +379,6 @@ test.describe('Online therapy states', () => {
   }
 });
 
-// A click on a section further down scrolls the page, so the site header slides away and,
-// from 768, the pinned bar goes up with it. The scroll event comes in real time and the
-// header reads it on a frame of the held clock: run the clock until it has, then let the
-// slide (real time) end, or the bar is caught at either place.
-async function headerSlidAway(p) {
-  await expect(async () => {
-    await advance(p);
-    if (await p.locator('header[data-site-header]').count()) {
-      await expect(p.locator('html')).toHaveAttribute('data-k-header-hidden', { timeout: 100 });
-    }
-  }).toPass({ timeout: 10_000 });
-  await p.evaluate(() => Promise.all(document.getAnimations()
-    .filter((a) => Number.isFinite(Number(a.effect?.getComputedTiming().endTime)))
-    .map((a) => a.finished.catch(() => {}))));
-}
-
 /* Therapist profile states (story 3.2, requirement 1; Figma 7858:80652, 7858:82733,
    7981:20859, 8012:21196). Each opens the profile as above, does one thing, lets
    the fake clock run, then captures. The ring's turn is still in the gate
@@ -459,21 +443,17 @@ const PROFILE_STATES = [
     id: 'therapist-profile-concerns-all',
     name: 'Therapist profile · all concerns',
     act: async (p) => {
+      // The list is near the top now (1 Jan 2027 design): the click scrolls the page only on a phone or tablet.
       await p.getByRole('button', { name: 'Show all concerns' }).click();
-      await headerSlidAway(p);
+      await advance(p);
+      await p.evaluate(() => Promise.all(document.getAnimations()
+        .filter((a) => Number.isFinite(Number(a.effect?.getComputedTiming().endTime)))
+        .map((a) => a.finished.catch(() => {}))));
     },
     capture: (p) => p.locator('[data-concern-lines]'),
   },
-  {
-    id: 'therapist-profile-media-videos',
-    name: 'Therapist profile · Media on Videos',
-    act: async (p) => {
-      await p.getByRole('button', { name: 'Videos (4)' }).click();
-      await headerSlidAway(p);
-    },
-    capture: (p) => p.locator('[data-sec="media"]'),
-    rasterThreshold: { 390: 0.008, 768: 0.008, 900: 0.008 },
-  },
+  /* 'therapist-profile-media-videos' is gone: the 1 Jan 2027 design has no Videos tab in Media,
+     so the profile's own shot shows it. Its pictures are left as they are, as above. */
 ];
 
 test.describe('Therapist profile states', () => {
@@ -634,18 +614,21 @@ const tick = (p, ms = 1000) => advance(p, ms);
 const bookingTo = {
   slot: async (p) => {
     await p.getByRole('button', { name: /^Individual\b/ }).click();
+    await tick(p); // the tap shows, then the step moves on
     await p.getByRole('heading', { name: 'Pick a time' }).waitFor({ state: 'visible' });
     await settle(p);
   },
   plan: async (p) => {
     await bookingTo.slot(p);
     await p.getByRole('group', { name: 'Free start times' }).getByRole('button', { name: '3:00 PM', exact: true }).click();
+    await tick(p);
     await p.getByRole('heading', { name: 'Choose a plan' }).waitFor({ state: 'visible' });
     await tick(p);
   },
   review: async (p) => {
     await bookingTo.plan(p);
     await p.getByRole('button', { name: /^3 sessions\b/ }).click();
+    await tick(p);
     await p.getByRole('heading', { name: 'Review and pay' }).waitFor({ state: 'visible' });
     await settle(p);
   },
@@ -739,7 +722,7 @@ const MY_SESSIONS_STATES = [
     overrides: { 'GET /clients/sessions': clientSessionsWithNoShow },
     act: async (p) => {
       await p.getByRole('tab', { name: 'Past' }).click();
-      await p.getByText('No Show', { exact: true }).waitFor({ state: 'visible' });
+      await p.getByText('Missed', { exact: true }).first().waitFor({ state: 'visible' });
       await advance(p);
     },
   },
