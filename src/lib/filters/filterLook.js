@@ -110,11 +110,23 @@ export const MODE_LOOK = [
 /** What an option is called in the filters: Figma's short name, else the vocabulary's. */
 export const optionName = (o) => String(o?.short || o?.label || '');
 
+/** An option with no look of its own takes the icon Figma drew for the same thing in another tab. */
+const ICON_BY_WORD = [
+  [/\bocd\b|obsessive/i, 'ocd'], [/trauma|ptsd/i, 'trauma'], [/bipolar|mood disorder/i, 'mood-changes'],
+  [/adhd|attention/i, 'focus'], [/panic/i, 'panic'], [/eating/i, 'eating'], [/addict|substance/i, 'addiction'],
+  [/sexual/i, 'sexual-health'], [/anxi/i, 'anxiety'], [/depress/i, 'low-mood'], [/sleep|insomnia/i, 'sleep'],
+  [/geriatric|elder/i, 'elderly-care'], [/couple|marriage|marital/i, 'couple'],
+];
+const iconByWord = (o) => {
+  const found = ICON_BY_WORD.find(([words]) => words.test(`${o.label || ''} ${o.value || ''}`));
+  return found ? icon(found[1]) : null;
+};
+
 const key = (v) => String(v ?? '').trim().toLowerCase();
 
 /**
  * Options with their look: those `look` names first, in its order, then the rest as
- * they came. `fallbackIcon` is for those with no icon of their own.
+ * they came. `fallbackIcon` is for those nothing is drawn for.
  */
 export function dress(options, look = [], { fallbackIcon = null } = {}) {
   const at = new Map(look.map((l, i) => [key(l.value), i]));
@@ -124,7 +136,7 @@ export function dress(options, look = [], { fallbackIcon = null } = {}) {
     .sort((a, b) => rank(a.o) - rank(b.o) || a.i - b.i)
     .map(({ o }) => {
       const { value, ...own } = look[at.get(key(o.value))] || {};
-      const withIcon = own.icon || !fallbackIcon ? own : { ...own, icon: fallbackIcon };
+      const withIcon = own.icon || !fallbackIcon ? own : { ...own, icon: iconByWord(o) || fallbackIcon };
       return { ...o, ...withIcon };
     });
 }

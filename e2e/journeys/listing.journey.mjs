@@ -65,7 +65,7 @@ for (const width of [390, 1280]) {
       });
 
       await test.step('Show filters the list, writes the URL, shows the choice in the pill and the count in "Filters"', async () => {
-        await chips.getByRole('button', { name: 'Filters' }).click();
+        await chips.getByRole('button', { name: /^Filters/ }).click();
         await sheet.getByRole('tab', { name: 'Expertise' }).click();
         await expect(sheet.getByRole('searchbox')).toHaveAttribute('placeholder', 'Search expertise');
         await sheet.locator('label', { hasText: 'Child & teen' }).click();
@@ -85,7 +85,7 @@ for (const width of [390, 1280]) {
       });
 
       await test.step('nobody matches: the empty state; its button clears every filter', async () => {
-        await chips.getByRole('button', { name: 'Filters' }).click();
+        await chips.getByRole('button', { name: /^Filters/ }).click();
         // "Filters" opens on the first tab with something applied.
         await expect(sheet.getByRole('tab', { name: 'Expertise, 1 chosen' })).toHaveAttribute('aria-selected', 'true');
         // The sheet names the filter to drop (D17) and its button is off.
@@ -111,7 +111,7 @@ for (const width of [390, 1280]) {
         await menu.locator('label', { hasText: 'Child & teen' }).click();
         await menu.getByRole('button', { name: 'Done' }).click();
         await expect.poll(() => search(page)).toBe('?expertise=child-teen');
-        await chips.getByRole('button', { name: 'Filters' }).click();
+        await chips.getByRole('button', { name: /^Filters/ }).click();
         await sheet.getByRole('button', { name: 'Clear all' }).click();
         await sheet.getByRole('button', { name: `Show ${ALL.length} therapists` }).click();
         await expect(sheet).toBeHidden();
