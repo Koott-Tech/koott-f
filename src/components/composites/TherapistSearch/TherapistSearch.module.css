@@ -176,6 +176,9 @@
 
 .overlay :is(button, a):focus-visible,
 .foundField button:focus-visible { outline: var(--k-stroke-focus) solid var(--color-k-focus-outline); outline-offset: 1px; }
+/* The results' field: the ring is the pill's own shape. */
+.foundField .foundText:focus-visible { outline: none; }
+.foundField:has(.foundText:focus-visible) { outline: var(--k-stroke-focus) solid var(--color-k-focus-outline); outline-offset: 1px; }
 @media (hover: hover) { :is(.recent, .ending, .offer):hover { border-color: var(--k-ref-filter-pick-edge); } }
 
 @keyframes dim-in { from { opacity: 0; } }

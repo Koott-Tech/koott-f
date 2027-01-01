@@ -23,7 +23,7 @@ import { highlight } from './searchSuggest';
 import { EMERGENCY_DEFAULT, EMERGENCY_NUMBERS } from './searchWords';
 import s from './SearchParts.module.css';
 
-const HELP_ICON = '/design/koott/glass-help.svg';
+export const HELP_ICON = '/design/koott/glass-help.svg';
 
 /** A Figma asset, drawn at its own size (the site's `img { height: auto }` needs inline sizes). */
 export function Svg({ name, size, className }) {

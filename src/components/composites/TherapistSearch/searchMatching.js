@@ -267,7 +267,11 @@ export function ask(text, sources) {
   }));
   const filterRows = filters.map((f) => ({ kind: 'filter', id: f.filter.join(':'), title: f.label, sub: '', icon: f.icon, pick: fitsPick([f]) }));
   const rows = [...filterRows, ...(typeFirst ? [...typeRows, ...topicRows] : [...topicRows, ...typeRows])].slice(0, room);
-  rows.push(...therapists.slice(0, MAX_ROWS - rows.length).map((c) => ({ kind: 'therapist', id: String(c.id), title: c.name, card: c })));
+const faces = therapists.slice(0, MAX_ROWS - rows.length).map((c) => ({ kind: 'therapist', id: String(c.id), title: c.name, card: c }));
+  // "mee" is Meera's name; "meeting people" only a word of social anxiety: the name first.
+  const nameFirst = named.length > 0 && q.length >= 2 && !filterRows.length && Math.max(topics[0]?.score || 0, types[0]?.score || 0) < 100;
+  if (nameFirst) rows.unshift(...faces);
+  else rows.push(...faces);
   if (!rows.length) return { mode: 'none' };
 
   const top = topics[0];

@@ -50,7 +50,7 @@ import { NO_RESULTS_ICON } from '@/lib/filters/filterLook';
 import { labelsOf, matchesSearch } from '@/lib/filters/searchMatch';
 import { RotatingHint } from './RotatingHint';
 import { SearchIdeas } from './SearchIdeas';
-import { CareCard, CrisisHelp, CrisisNow, PartChip, PeopleCard, Photo, SearchRow, Svg } from './SearchParts';
+import { CareCard, CrisisHelp, CrisisNow, PartChip, PeopleCard, Photo, SearchRow, Svg, HELP_ICON } from './SearchParts';
 import { readRecent, withRecent, writeRecent } from './searchSuggest';
 import { ask, exactPick, facesOf, ideaRows, nothingPicks, sourcesOf, withoutPart } from './searchMatching';
 import { entryOfPick, entryOfQuery, readEntry } from './recentSearches';
@@ -166,6 +166,13 @@ export function TherapistSearch({
     const t = setTimeout(() => setAsked(text), PAUSE_MS);
     return () => clearTimeout(t);
   }, [text, asked]);
+
+  /* The pictures of the screens that show without a connection, fetched while there is one. */
+  const offlineArt = useRef(null);
+  useEffect(() => {
+    if (!open || offlineArt.current) return;
+    offlineArt.current = [OFFLINE_ICON, HELP_ICON].map((src) => { const img = new window.Image(); img.src = src; return img; });
+  }, [open]);
 
   const close = useCallback(() => setOpen(false), []);
 

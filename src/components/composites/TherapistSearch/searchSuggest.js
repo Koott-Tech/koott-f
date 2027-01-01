@@ -180,6 +180,7 @@ export function matchTherapists(query, cards, max = 5) {
 const CRISIS = [
   /\bsuicid/, /\bkill(ing)? (my ?self|me)\b/, /\bself ?harm/, /\bhurt(ing)? my ?self\b/, /\bcut(ting)? my ?self\b/,
   /\bend(ing)? (my|it all|my life)\b/, /\bwant to die\b/, /\bdon ?t want to live\b/, /\bno reason to live\b/,
+  /\b(can ?t|cannot|can not) go on\b/, // the phrase Figma's C20 shows
 ];
 
 /** True when the query reads as someone at risk (help first, booking below). */

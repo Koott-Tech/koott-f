@@ -136,3 +136,9 @@ test('recent searches of an earlier version still open; a crisis is never one', 
   expect(readEntry({ kind: 'concern', id: 'suicide-self-harm', label: 'Suicide & self-harm prevention' })).toBeNull();
   expect(readEntry({ kind: 'query', id: 'i want to die', label: 'i want to die' })).toBeNull();
 });
+
+test('a name begun comes before a topic that only has a word like it', () => {
+  expect(titles('mee')[0]).toBe('Meera Das');
+  expect(titles('mee')).toContain('Social anxiety');
+  expect(titles('a').slice(-1)).toEqual(['Aswathy Sampath']); // Figma C5: one letter, the topics first
+});

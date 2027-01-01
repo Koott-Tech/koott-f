@@ -75,6 +75,7 @@ test('therapists by name, a leading "Dr." not needed', () => {
 test('crisis words', () => {
   expect(isCrisis('self harm')).toBe(true);
   expect(isCrisis('I want to die')).toBe(true);
+  for (const q of ['i can’t go on', "I can't go on", 'i cant go on', 'I cannot go on anymore']) expect([q, isCrisis(q)]).toEqual([q, true]);
   expect(isCrisis('anxiety')).toBe(false);
 });
 
