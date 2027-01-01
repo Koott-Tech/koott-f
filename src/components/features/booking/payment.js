@@ -4,6 +4,7 @@
  * hand-off behave exactly as before).
  */
 
+import { sheetHistory } from '@/lib/sheetHistory';
 import { checkoutApi } from '@/lib/api/client';
 
 // Loaded once, ahead of time on the review step, so "Proceed to pay" never waits for it.
@@ -44,9 +45,10 @@ export async function finishPayment(resp) {
   // change — and go to the success page at once; it polls until the booking is in.
   checkoutApi.confirm(ids, { keepalive: true }).catch(() => {});
 
-  window.location.href = `/payment/success?razorpay_order_id=${encodeURIComponent(ids.razorpay_order_id)}`
+  // In booking's place: Back must not open a booking that is already paid.
+  sheetHistory.replaceDocument(`/payment/success?razorpay_order_id=${encodeURIComponent(ids.razorpay_order_id)}`
     + `&razorpay_payment_id=${encodeURIComponent(ids.razorpay_payment_id)}`
-    + `&razorpay_signature=${encodeURIComponent(ids.razorpay_signature)}`;
+    + `&razorpay_signature=${encodeURIComponent(ids.razorpay_signature)}`);
 }
 
 /**

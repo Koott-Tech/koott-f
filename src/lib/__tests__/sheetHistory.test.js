@@ -1,15 +1,15 @@
 /** @jest-environment jsdom */
-import { KEY, STAYS_OPEN, resetSheetHistoryForTests, sheetHistory } from '@/lib/sheetHistory';
 
 // Story 3.12, requirement 3: Back closes an open sheet first, and a sheet closed
 // another way leaves no extra Back step behind.
 
 // jsdom traverses on a timer, later under a loaded full run, so a fixed wait flaked.
-// Count every pop: this capture listener is added at load, before sheetHistory installs
-// its own on the first open, so it hears even a pop sheetHistory stops.
+// Count every pop: this capture listener is added before sheetHistory loads and adds its
+// own, so it hears even a pop sheetHistory stops.
 let pops = 0;
 let atPop = null; // what somebody who hears the pop before sheetHistory does
 window.addEventListener('popstate', () => { pops += 1; atPop?.(); }, true);
+const { KEY, STAYS_OPEN, resetSheetHistoryForTests, sheetHistory } = require('../sheetHistory');
 const tick = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 // Wait for the pop, then until no further pop follows (a listener may go back again).
 const popped = async (since) => {
@@ -168,5 +168,74 @@ describe('sheetHistory', () => {
     expect(then).toHaveBeenCalledTimes(1);
     expect(close).not.toHaveBeenCalled();
     expect(window.history.state).toEqual({ page: 'base' });
+  });
+});
+
+// 1 Jan 2027: a page that takes this one's place takes the place of both entries.
+describe('another page in the place of this one', () => {
+  const at = () => window.location.pathname + window.location.search;
+  const settled = async (since) => popped(since);
+
+  test('after the sheet closed: Back goes to the page before, not to the old address', async () => {
+    window.history.replaceState({ page: 'profile' }, '', '/service-page/meera');
+    window.history.pushState({ page: 'book' }, '', '/book/meera');
+    sheetHistory.open('a', jest.fn())();
+    const since = pops;
+    window.history.replaceState({ page: 'session' }, '', '/profile/sessions/1');
+    await settled(since);
+    expect(at()).toBe('/profile/sessions/1');
+    expect(window.history.state).toEqual({ page: 'session' });
+    expect(sheetHistory.isOnTop()).toBe(false);
+    expect(pageListener).not.toHaveBeenCalled();
+    window.history.pushState({ page: 'help' }, '', '/profile/help');
+    await back();
+    expect(at()).toBe('/profile/sessions/1');
+    await back();
+    expect(at()).toBe('/service-page/meera');
+  });
+
+  test('the address changed while the sheet was open: folded when it closes', async () => {
+    window.history.pushState({ page: 'list' }, '', '/list');
+    const release = sheetHistory.open('a', jest.fn());
+    window.history.replaceState({ page: 'list' }, '', '/list?q=meera');
+    const since = pops;
+    release();
+    await settled(since);
+    expect(at()).toBe('/list?q=meera');
+    window.history.pushState({ page: 'profile' }, '', '/service-page/meera');
+    await back();
+    expect(at()).toBe('/list?q=meera');
+  });
+
+  test('a move on, a new sheet or a Back while it folds waits for it', async () => {
+    window.history.pushState({ page: 'list' }, '', '/list');
+    sheetHistory.open('a', jest.fn())();
+    let since = pops;
+    window.history.replaceState({ page: 'list' }, '', '/list?q=1');
+    window.history.pushState({ page: 'profile' }, '', '/service-page/x');
+    await settled(since);
+    expect(at()).toBe('/service-page/x');
+    await back();
+    expect(at()).toBe('/list?q=1');
+
+    sheetHistory.open('b', jest.fn())();
+    since = pops;
+    window.history.replaceState({ page: 'list' }, '', '/list?q=2');
+    const close = jest.fn();
+    sheetHistory.open('c', close);
+    await settled(since);
+    expect(at()).toBe('/list?q=2');
+    expect(sheetHistory.isOnTop()).toBe(true);
+    await back();
+    expect(close).toHaveBeenCalledTimes(1);
+
+    sheetHistory.open('d', jest.fn())();
+    since = pops;
+    window.history.replaceState({ page: 'list' }, '', '/list?q=3');
+    const fn = jest.fn();
+    expect(sheetHistory.stepOff(fn)).toBe(true);
+    await settled(since);
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(at()).toBe('/list?q=3');
   });
 });

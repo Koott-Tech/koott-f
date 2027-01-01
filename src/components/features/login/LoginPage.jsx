@@ -26,6 +26,7 @@ import AuthModal from '@/components/features/login/AuthModal';
 import { useAuth } from '@/contexts/AuthContext';
 import { afterLoginPath } from '@/lib/loginEntry';
 import { goBack } from '@/lib/clientJourney';
+import { sheetHistory } from '@/lib/sheetHistory';
 import { RESET_LINK_EVENT, fillEntry, isMarked, markLink, pageState, takeResetToken } from '@/lib/resetLink';
 import LoginSheet from './LoginSheet';
 
@@ -121,7 +122,7 @@ export default function LoginPage() {
     const { path } = afterLoginPath({ role, next: readNext(), origin: window.location.origin });
     try { sessionStorage.removeItem(NEXT_KEY); } catch { /* storage blocked */ }
     leaving.current = true;
-    window.location.replace(path);
+    sheetHistory.replaceDocument(path);
   }, []);
 
   // Already signed in (or signed in by the email form): go on, as the header does.

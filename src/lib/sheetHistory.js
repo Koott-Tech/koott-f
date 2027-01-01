@@ -12,11 +12,18 @@
  * would have without the sheet. A move to another page while the entry is on
  * top replaces it instead of adding one, so no entry is left behind either way.
  *
- * Next.js's router should not see these pops, because the page under the entry is
- * the page already shown. Chrome calls the listeners of `window` in the order they
- * were added, so where the first sheet opens after the router has started, the router
- * does see them. It then shows the same page again, which does no harm as long as the
- * entry has the router's own state (lib/resetLink fills it for a link in the same tab).
+ * A page that takes this one's place (router.replace: new filters in the address, the session
+ * after its booking) must take the place of both. The router only changes the entry on top, which
+ * would leave the old page one Back below (a booking already paid, a list without its filters).
+ * So the entry is folded: popped at once, and the page's own entry gets the new address.
+ *
+ * After a reload, or Forward, an entry of ours may be on top with nobody knowing it: it is taken
+ * over as one to step over.
+ *
+ * Next.js's router must not hear these pops: the page under the entry is the page already shown,
+ * or the one before the page that took its place, which it would draw again. Chrome calls the
+ * listeners of `window` in the order they were added, so this file is part of the root layout
+ * (components/site/NavPendingHint) and listens from the moment it loads, before the router does.
  *
  * A sheet that cannot close just now (a request runs) answers its `close` with
  * STAYS_OPEN: the entry is put back, so the next Back asks it again.
@@ -27,6 +34,7 @@
  *   const release = sheetHistory.open(id, close);  // a sheet opened (or replaced the open one)
  *   release();                                     // it closed (not by Back)
  *   sheetHistory.stepOff(fn);                      // the page's own Back: pop our entry, then fn()
+ *   sheetHistory.replaceDocument(url);             // location.replace, in the place of both entries
  */
 
 export const KEY = '__kBack';
@@ -35,6 +43,9 @@ export const STAYS_OPEN = 'stays-open';
 let installed = false;
 let own = null; // { id, token, mode: 'sheet' | 'skip', baseHref, topHref, topState, index, length, fromState, close }
 let afterPop = null; // what to do once the pop we started has landed
+let folding = null; // { push, sheet }: our entry is being popped; what came meanwhile waits
+let rawPush = null;
+let rawReplace = null;
 let seq = 0;
 
 const win = () => (typeof window === 'undefined' ? null : window);
@@ -49,6 +60,43 @@ const hrefOf = (w, url) => {
     return null;
   }
 };
+
+const plainOf = (state) => {
+  const { [KEY]: _ours, ...plain } = state || {};
+  return plain;
+};
+
+/** An entry of ours that this page did not make (a reload, Forward): one to step over. */
+function adopt(w) {
+  const token = w.history.state?.[KEY];
+  if (own || !token) return;
+  const { href } = w.location;
+  own = {
+    id: null, token, mode: 'skip', baseHref: href, topHref: href, topState: w.history.state,
+    index: navIndex(w), length: w.history.length, fromState: true, close: null,
+  };
+}
+
+/** Another page took this one's place: pop our entry, and give the page's own the new address. */
+function fold(w) {
+  if (folding || afterPop) return;
+  folding = { push: null, sheet: null };
+  w.history.back();
+}
+
+function folded(w, was, oneBack) {
+  const { push, sheet } = folding;
+  folding = null;
+  if (oneBack) {
+    // Unless the page's own entry was given an address of its own in the meantime.
+    if (w.location.href === was.baseHref) rawReplace.call(w.history, plainOf(was.topState), '', was.topHref);
+    if (push) rawPush.apply(w.history, push);
+    else if (sheet) hold(w, sheet.id, sheet.close);
+  }
+  const fn = afterPop;
+  afterPop = null;
+  fn?.();
+}
 
 /** Put our entry on top of the page's, with `state` (the page's own, by default). */
 function hold(w, id, close, state = w.history.state) {
@@ -78,7 +126,8 @@ function isOneBack(w, event, was) {
 
 function onPop(event) {
   const w = win();
-  if (!w || !own) return;
+  if (!w) return;
+  if (!own) { adopt(w); return; }
   // Still on our entry; or on one that a sheet opened by this very pop has just put there. (For
   // an address typed by hand the browser lets React draw between two listeners of one event.)
   if (w.history.state?.[KEY] === own.token) return;
@@ -87,6 +136,11 @@ function onPop(event) {
   // A jump of more than one step (the history menu), or a new entry: not ours to handle.
   const oneBack = isOneBack(w, event, was);
 
+  if (folding) {
+    if (oneBack) event.stopImmediatePropagation();
+    folded(w, was, oneBack);
+    return;
+  }
   if (afterPop) {
     const fn = afterPop;
     afterPop = null;
@@ -107,8 +161,7 @@ function onPop(event) {
   // Back closed the sheet. If the address changed while it was open, the entry
   // under ours still holds the old one: bring it up to date.
   if (was.topHref && was.topHref !== w.location.href) {
-    const { [KEY]: _ours, ...plain } = was.topState || {};
-    w.history.replaceState(plain, '', was.topHref);
+    w.history.replaceState(plainOf(was.topState), '', was.topHref);
   }
   if (was.close?.() === STAYS_OPEN) hold(w, was.id, was.close, was.topState);
 }
@@ -119,10 +172,13 @@ function install(w) {
   const h = w.history;
   const push = h.pushState;
   const replace = h.replaceState;
+  rawPush = push;
+  rawReplace = replace;
 
   // A move to another page while our entry is on top takes its place.
   h.pushState = function pushState(data, unused, url) {
     if (own && h.state?.[KEY] === own.token && url != null && hrefOf(w, url) !== w.location.href) {
+      if (folding) { folding.push = [data, unused, url]; return undefined; }
       own = null;
       afterPop = null;
       return h.replaceState(data, unused, url);
@@ -136,6 +192,7 @@ function install(w) {
       const out = replace.call(h, kept, unused, url);
       own.topHref = w.location.href;
       own.topState = h.state;
+      if (own.mode === 'skip' && own.topHref !== own.baseHref) fold(w);
       return out;
     }
     return replace.call(h, data, unused, url);
@@ -152,7 +209,9 @@ export const sheetHistory = {
     install(w);
     const h = w.history;
     const onTop = own && h.state?.[KEY] === own.token;
-    if (onTop && own.mode === 'sheet') {
+    if (onTop && folding) {
+      folding.sheet = { id, close };
+    } else if (onTop && own.mode === 'sheet') {
       // One sheet replaced another (sheetManager, EX-5): same entry.
       own.id = id;
       own.close = close;
@@ -165,10 +224,13 @@ export const sheetHistory = {
       hold(w, id, close);
     }
     return () => {
+      if (folding?.sheet?.id === id) { folding.sheet = null; return; }
       if (!own || own.id !== id || own.mode !== 'sheet') return;
       // Closed by its button, Esc or the veil: the next Back steps over the entry.
-      if (h.state?.[KEY] === own.token) own.mode = 'skip';
-      else own = null;
+      if (h.state?.[KEY] !== own.token) { own = null; return; }
+      own.mode = 'skip';
+      // The address changed while it was open.
+      if (own.topHref !== own.baseHref) fold(w);
     };
   },
 
@@ -187,8 +249,19 @@ export const sheetHistory = {
     const w = win();
     if (!w || !this.isOnTop()) return false;
     afterPop = fn;
-    w.history.back();
+    if (!folding) w.history.back();
     return true;
+  },
+
+  /**
+   * Load another page in the place of this one. location.replace alone changes only the entry on
+   * top, and Back would open this page again (/login, which sends a signed-in client on again).
+   */
+  replaceDocument(url) {
+    const w = win();
+    if (!w) return;
+    const go = () => w.location.replace(url);
+    if (!this.stepOff(go)) go();
   },
 };
 
@@ -196,6 +269,13 @@ export const sheetHistory = {
 export function resetSheetHistoryForTests() {
   own = null;
   afterPop = null;
+  folding = null;
+}
+
+// As soon as it loads: before the router listens (above).
+if (win()?.history?.pushState) {
+  install(win());
+  adopt(win());
 }
 
 export default sheetHistory;

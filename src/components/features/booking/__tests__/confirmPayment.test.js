@@ -15,7 +15,7 @@ const answer = (status, body) => checkoutApi.confirm.mockResolvedValue({ ok: sta
 
 beforeEach(() => {
   jest.clearAllMocks();
-  global.window = { location: { href: '/book/dr-meera' } };
+  global.window = { location: { href: '/book/dr-meera', replace(url) { this.href = url; } } };
   global.sessionStorage = { setItem: jest.fn() };
 });
 afterEach(() => { delete global.window; delete global.sessionStorage; });

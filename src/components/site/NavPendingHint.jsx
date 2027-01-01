@@ -19,6 +19,7 @@
 
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
+import '@/lib/sheetHistory'; // listens for Back from the start, before the router (see there)
 
 export const NAV_PENDING_ATTR = 'data-k-nav-pending';
 const GIVE_UP_MS = 8000;
