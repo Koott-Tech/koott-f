@@ -50,6 +50,8 @@
   --k-ses-shadow-tab: 0 2px 4px #23403A0D, 0 1px 1px #23403A0F;
   --k-ses-shadow-pill: 0 14px 5px #1C241F03, 0 8px 5px #1C241F05, 0 3px 3px #1C241F08, 0 1px 2px #1C241F0A;
   --k-ses-shadow-float: 0 18px 48px #1C170D1A, 0 2px 6px #1C170D0D;
-  --k-ses-shadow-resume: 0 10px 30px #1C170D12, 0 1px 3px #1C170D0A;
+  --k-ses-shadow-resume: 0 18px 48px #1C170D1A, 0 2px 6px #1C170D0D;
+  --k-ses-pill-ink: #1C1D1B; /* the unfinished booking's pill */
+  --k-ses-pill-soft: #5F625D;
   --k-ses-shadow-bar: 0 -8px 28px #1C170D0F;
 }

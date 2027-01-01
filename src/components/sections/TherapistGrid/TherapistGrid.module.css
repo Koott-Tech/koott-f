@@ -37,3 +37,6 @@
     gap: 28px;
   }
 }
+
+/* The unfinished booking has a line of its own over the cards. */
+.cell.lead { grid-column: 1 / -1; max-width: 402px; }

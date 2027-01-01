@@ -1,22 +1,24 @@
 'use client';
 
 /**
- * The unfinished booking (Figma 10904:8769 left halfway, 10904:9583 its time gone; 31 Dec),
- * shown first wherever therapist cards are listed (the listing through ResumeCard, Home,
- * condition pages) when this browser has one (lib/bookingDraft, localStorage only). There
- * is one draft at a time: starting a booking with another therapist replaces it.
+ * The unfinished booking (Figma 11014:10437 left halfway, 11014:10445 its time gone; 1 Jan
+ * 2027): a small pill shown first wherever therapist cards are listed (the listing through
+ * ResumeCard, Home, condition pages) when this browser has one (lib/bookingDraft,
+ * localStorage only). There is one draft at a time: starting a booking with another
+ * therapist replaces it.
  *
- *   it stands      "Finish your booking", the time and who with, "Continue to pay" once a
- *                  plan is chosen, "Continue booking" before; it opens Booking where it was left
+ *   it stands      the time, "Finish booking with Irene" and "Resume", which opens Booking
+ *                  where it was left
  *   its time went  "Your time was taken" (someone else booked it) or "Your time has passed",
- *                  and "Pick a new time", which opens Booking on its calendar
- *   the cross      forgets the draft
+ *                  and "See times", which opens Booking on its calendar
+ *   a swipe        to either side forgets the draft. So does its button, which is there for a
+ *                  keyboard and a screen reader, and shows under a mouse
  *
  * BookingFlow checks the time itself on Continue.
  */
 
 import { SizedIcon } from '@/components/composites/SessionCard';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { firstNameOf } from '@/components/features/account/sessionData';
 import { clearDraft, loadDraft, nearestFreeSlot, saveDraft } from '@/lib/bookingDraft';
 import { hasSession } from '@/lib/api/session';
@@ -101,10 +103,7 @@ const whenIn = (iso, tz) => {
   return `${p.weekday}, ${p.day} ${p.month}, ${p.hour}:${p.minute} ${p.dayPeriod}`;
 };
 
-/** Booking's step for paying: the draft is past choosing a plan. */
-const PAY_STEP = 3;
-
-/** What the card says for a draft: its title, its line, the button, and whether the time is gone (`warn`). */
+/** What the pill says for a draft: its title, its line, the button, and whether the time is gone (`warn`). */
 export function resumeLines({ draft, slotState = 'ok', suggestion = null }) {
   const who = firstNameOf(draft.therapist) || 'your therapist';
   const continueHref = `/book/${draft.slug}?resume=1`;
@@ -115,41 +114,89 @@ export function resumeLines({ draft, slotState = 'ok', suggestion = null }) {
       warn,
       title: slotState === 'taken' ? 'Your time was taken' : 'Your time has passed',
       // Only when the coming week was read and has one.
-      line: suggestion ? `${capital(who)} has other times this week` : `See when ${who} is free`,
-      action: 'Pick a new time',
+      line: suggestion ? `${capital(who)} has more this week` : `See when ${who} is free`,
+      action: 'See times',
       continueHref,
     };
   }
   return {
     warn,
-    title: 'Finish your booking',
-    line: draft.slot?.startsAt ? `${whenIn(draft.slot.startsAt, zoneOf(draft))} with ${who}` : `With ${who}`,
-    action: !draft.closed && draft.planId && Number(draft.step) >= PAY_STEP ? 'Continue to pay' : 'Continue booking',
+    title: draft.slot?.startsAt ? whenIn(draft.slot.startsAt, zoneOf(draft)) : 'Your booking',
+    line: `Finish booking with ${who}`,
+    action: 'Resume',
     continueHref,
   };
 }
 const capital = (words) => words.charAt(0).toUpperCase() + words.slice(1);
 
+/** Further than this to a side, or this fast (px per ms), and the swipe forgets the booking. */
+const SWIPE_PX = 96;
+const SWIPE_SPEED = 0.5;
+
+/** The pill follows the finger sideways; let go far or fast enough, it leaves and `onGone` runs. */
+function useSwipeAway(onGone) {
+  const [x, setX] = useState(0);
+  const [held, setHeld] = useState(false);
+  const from = useRef(null);
+  const moved = useRef(false);
+  const end = (e) => {
+    const start = from.current;
+    from.current = null;
+    setHeld(false);
+    if (!start) return;
+    const dx = e.type === 'pointerup' ? e.clientX - start.x : 0;
+    const speed = Math.abs(dx) / Math.max(e.timeStamp - start.at, 1);
+    if (Math.abs(dx) > SWIPE_PX || (Math.abs(dx) > 30 && speed > SWIPE_SPEED)) onGone();
+    else setX(0);
+  };
+  return {
+    handlers: {
+      onPointerDown: (e) => {
+        if (e.button) return;
+        from.current = { x: e.clientX, at: e.timeStamp };
+        moved.current = false;
+      },
+      onPointerMove: (e) => {
+        if (!from.current) return;
+        const dx = e.clientX - from.current.x;
+        if (!moved.current && Math.abs(dx) < 8) return; // a tap may tremble
+        if (!moved.current) {
+          moved.current = true;
+          setHeld(true);
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+        }
+        setX(dx);
+      },
+      onPointerUp: end,
+      onPointerCancel: end,
+      // A swipe that began on the button is not a press of it.
+      onClickCapture: (e) => { if (moved.current) { e.preventDefault(); e.stopPropagation(); moved.current = false; } },
+      onDragStart: (e) => e.preventDefault(),
+    },
+    style: x ? { transform: `translateX(${x}px)`, opacity: Math.max(1 - Math.abs(x) / 320, 0.2) } : undefined,
+    held,
+  };
+}
+
 export default function ResumeBookingCard({ draft, slotState = 'ok', suggestion = null, onDismiss, onSeeOtherTimes }) {
   const r = resumeLines({ draft, slotState, suggestion });
   const t = draft.therapist || {};
+  const swipe = useSwipeAway(onDismiss);
   return (
-    <article className={styles.card} aria-label="Resume your booking" data-resume-card="">
-      <div className={styles.head}>
-        {t.photo
-          ? <img className={styles.photo} src={t.photo} alt="" width={46} height={46} style={{ width: 46, height: 46 }} />
-          : <span className={`${styles.photo} ${styles.initials}`} aria-hidden="true">{firstNameOf(t).charAt(0).toUpperCase()}</span>}
-        <span className={styles.who}>
-          <span className={styles.title}>{r.title}</span>
-          <span className={styles.line}>{r.line}</span>
-        </span>
-        <button type="button" className={styles.close} onClick={onDismiss} aria-label="Forget this booking">
-          <SizedIcon name="x-close" size={18} />
-        </button>
-      </div>
+    <article className={styles.card} aria-label="Resume your booking" data-resume-card="" data-held={swipe.held || undefined} style={swipe.style} {...swipe.handlers}>
+      {t.photo
+        ? <img className={styles.photo} src={t.photo} alt="" width={44} height={44} style={{ width: 44, height: 44 }} draggable={false} />
+        : <span className={`${styles.photo} ${styles.initials}`} aria-hidden="true">{firstNameOf(t).charAt(0).toUpperCase()}</span>}
+      <span className={styles.who}>
+        <span className={styles.title}>{r.title}</span>
+        <span className={styles.line}>{r.line}</span>
+      </span>
       {r.warn
         ? <button type="button" className={styles.action} onClick={onSeeOtherTimes}>{r.action}</button>
-        : <a className={styles.action} href={r.continueHref}>{r.action}</a>}
+        : <a className={styles.action} href={r.continueHref} draggable={false}>{r.action}</a>}
+      <button type="button" className={styles.close} onClick={onDismiss} aria-label="Forget this booking">
+        <SizedIcon name="x-close" size={14} />
+      </button>
     </article>
   );
 }

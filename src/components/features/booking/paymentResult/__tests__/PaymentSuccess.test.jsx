@@ -122,7 +122,7 @@ test('the time was taken: today\'s words and exits, no success', async () => {
   expect(screen.getByRole('heading', { name: 'That time was just taken' })).toBeInTheDocument();
   expect(screen.queryByText('Booked')).toBeNull();
   expect(screen.getByText(ORDER)).toBeInTheDocument();
-  screen.getByRole('button', { name: 'View sessions' }).click();
+  screen.getByRole('button', { name: 'View my sessions' }).click();
   expect(push).toHaveBeenCalledWith('/profile/sessions');
 });
 

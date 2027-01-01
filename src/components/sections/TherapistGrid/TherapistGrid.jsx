@@ -7,7 +7,7 @@
  *
  *   <TherapistGrid
  *     items={[{ therapist, nextAt, slotsOnDay, profileHref, bookHref }]}   // the shared TherapistCard's props
- *     lead={<ResumeCard … />}            // drawn in the first cell when given (the listing's "Resume your booking")
+ *     lead={<ResumeCard … />}            // drawn over the cards when given (the listing's "Resume your booking")
  *     hintFirst                          // the "Tap to listen" hint on the first card
  *     aria-label="Therapists"
  *   />
@@ -25,7 +25,7 @@ import styles from './TherapistGrid.module.css';
 export function TherapistGrid({ items = [], lead = null, hintFirst = false, className, 'aria-label': ariaLabel = 'Therapists' }) {
   return (
     <ul className={clsx(styles.grid, className)} aria-label={ariaLabel} data-therapist-grid="">
-      {lead ? <li className={styles.cell}>{lead}</li> : null}
+      {lead ? <li className={clsx(styles.cell, styles.lead)}>{lead}</li> : null}
       {items.map((it, i) => (
         <li key={it.therapist.id} className={styles.cell} tabIndex={-1} data-grid-item={i}>
           <TherapistCard

@@ -4,7 +4,7 @@
  * chosen there and saved with the draft, else IST. Never the browser's: run with TZ=
  * America/New_York, Pacific/Auckland and UTC too, the answers are the same.
  */
-import { act, renderHook } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { saveDraft } from '@/lib/bookingDraft';
 
 const mockSlots = jest.fn();
@@ -12,11 +12,11 @@ jest.mock('../../../../lib/bookingData', () => ({ loadBookingTherapist: async ()
 jest.mock('../../../../lib/sessionSlots', () => ({ ...jest.requireActual('../../../../lib/sessionSlots'), fetchSlots: (...a) => mockSlots(...a) }));
 jest.mock('../../booking/SlotUnavailablePopup', () => function SlotUnavailablePopup() { return null; });
 
-const { resumeLines, useBookingDraft } = require('../ResumeBookingCard');
+const { default: ResumeBookingCard, resumeLines, useBookingDraft } = require('../ResumeBookingCard');
 
 const at = (ist) => ({ startsAt: new Date(`${ist}+05:30`).toISOString() });
 const draft = (ist, zone) => ({ slug: 'devika-raman', therapistId: 't7', therapist: { name: 'Devika Raman' }, kind: 'individual', slot: at(ist), zone });
-const shown = (...a) => resumeLines({ draft: draft(...a) }).line.replace(' with Devika', '');
+const shown = (...a) => resumeLines({ draft: draft(...a) }).title;
 
 test.each([
   ["a day's end in New York", '2026-12-08T09:00:00', 'Tue, 8 Dec, 9:00 AM'],
@@ -32,20 +32,43 @@ test('the zone the client chose in Booking stays', () => {
   expect(shown('2026-12-01T09:00:00', 'ET')).toBe('Mon, 30 Nov, 10:30 PM');
 });
 
-describe('the card\'s words (Figma 10904:8769, 10904:9583)', () => {
+describe('the pill\'s words (Figma 11014:10437, 11014:10445)', () => {
   const D = draft('2026-12-01T09:00:00');
-  test('left halfway: "Continue to pay" only once a plan is chosen', () => {
-    expect(resumeLines({ draft: D })).toMatchObject({ warn: false, title: 'Finish your booking', line: 'Tue, 1 Dec, 9:00 AM with Devika', action: 'Continue booking', continueHref: '/book/devika-raman?resume=1' });
-    expect(resumeLines({ draft: { ...D, planId: 'p', step: 3 } }).action).toBe('Continue to pay');
-    expect(resumeLines({ draft: { ...D, planId: 'p', step: 2 } }).action).toBe('Continue booking');
+  test('left halfway: the time, who with, and Resume', () => {
+    expect(resumeLines({ draft: D })).toMatchObject({ warn: false, title: 'Tue, 1 Dec, 9:00 AM', line: 'Finish booking with Devika', action: 'Resume', continueHref: '/book/devika-raman?resume=1' });
+    expect(resumeLines({ draft: { ...D, slot: null } })).toMatchObject({ title: 'Your booking', line: 'Finish booking with Devika' });
   });
-  test('its time gone: other times this week only when there is one', () => {
+  test('its time gone: more this week only when there is', () => {
     const other = at('2026-12-01T11:00:00');
-    expect(resumeLines({ draft: D, slotState: 'taken', suggestion: other })).toMatchObject({ warn: true, title: 'Your time was taken', line: 'Devika has other times this week', action: 'Pick a new time' });
+    expect(resumeLines({ draft: D, slotState: 'taken', suggestion: other })).toMatchObject({ warn: true, title: 'Your time was taken', line: 'Devika has more this week', action: 'See times' });
     expect(resumeLines({ draft: D, slotState: 'passed' })).toMatchObject({ title: 'Your time has passed', line: 'See when Devika is free' });
   });
   test('a therapist who takes no bookings now: nothing about other times', () => {
-    expect(resumeLines({ draft: { ...D, closed: true, planId: 'p', step: 3 }, slotState: 'taken' })).toMatchObject({ warn: false, title: 'Finish your booking', action: 'Continue booking' });
+    expect(resumeLines({ draft: { ...D, closed: true }, slotState: 'taken' })).toMatchObject({ warn: false, action: 'Resume' });
+  });
+});
+
+describe('the pill', () => {
+  const open = (over) => {
+    const props = { draft: draft('2026-12-01T09:00:00'), onDismiss: jest.fn(), onSeeOtherTimes: jest.fn(), ...over };
+    const { container } = render(<ResumeBookingCard {...props} />);
+    return { ...props, pill: container.querySelector('[data-resume-card]') };
+  };
+  const swipe = (pill, dx) => {
+    fireEvent(pill, new MouseEvent('pointerdown', { bubbles: true, clientX: 200 }));
+    fireEvent(pill, new MouseEvent('pointermove', { bubbles: true, clientX: 200 + dx }));
+    fireEvent(pill, new MouseEvent('pointerup', { bubbles: true, clientX: 200 + dx }));
+  };
+  test.each([[-140, 1], [140, 1], [5, 0]])('a swipe of %i px dismisses it %i times', (dx, times) => {
+    const { pill, onDismiss } = open();
+    swipe(pill, dx);
+    expect(onDismiss).toHaveBeenCalledTimes(times);
+  });
+  test('without a swipe: its own button; "See times" when the time is gone', () => {
+    const { onDismiss, onSeeOtherTimes } = open({ slotState: 'taken' });
+    fireEvent.click(screen.getByRole('button', { name: 'See times' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Forget this booking' }));
+    expect([onSeeOtherTimes, onDismiss].map((f) => f.mock.calls.length)).toEqual([1, 1]);
   });
 });
 

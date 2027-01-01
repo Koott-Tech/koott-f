@@ -1,43 +1,75 @@
-/* The unfinished booking (Figma 10904:8769): a small white card with the black button. Two
+/* The unfinished booking (Figma 11014:10437): a small white pill with the dark button. Two
    classes where Home's own CSS styles plain links and buttons. */
 .card {
+  position: relative;
   box-sizing: border-box;
   display: flex;
-  flex-direction: column;
+  grid-column: 1 / -1; /* on its own line over the cards */
+  align-items: center;
   align-self: start;
-  gap: 14px;
+  gap: 12px;
   width: 100%;
-  padding: 14px;
-  border-radius: 24px;
+  max-width: 402px;
+  padding: 10px 10px 10px 12px;
+  border-radius: 26px;
   corner-shape: var(--k-corner);
   background: var(--k-ses-white);
   box-shadow: var(--k-ses-shadow-resume);
-  color: var(--k-ses-ink);
+  color: var(--k-ses-pill-ink);
   font-family: var(--font-k-sans);
   text-align: left;
+  touch-action: pan-y; /* sideways is the swipe that dismisses it */
+  transition: transform var(--km-dur-enter) var(--km-ease-out), opacity var(--km-dur-enter) var(--km-ease-out);
 }
-.head { display: flex; align-items: center; gap: 12px; }
+.card[data-held] { transition: none; user-select: none; }
 .photo { flex: none; border-radius: 15px; corner-shape: var(--k-corner); object-fit: cover; object-position: top; background: var(--k-ses-photo); }
-.initials { display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; font-size: 17px; font-weight: 600; }
-.who { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.initials { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; font-size: 17px; font-weight: 600; }
+.who { display: flex; flex: 1; flex-direction: column; gap: 1px; min-width: 0; }
 .title { font-size: 15px; font-weight: 600; line-height: 21px; }
-.line { color: var(--k-ses-soft); font-size: 13px; line-height: 18px; }
-.card .close { position: relative; display: flex; flex: none; padding: 0; margin-right: 1px; border: 0; background: none; color: var(--k-ses-faint); cursor: pointer; }
-.close::after { content: ''; position: absolute; inset: -13px; }
+.line { color: var(--k-ses-pill-soft); font-size: 13px; line-height: 18px; }
 .card .action {
+  position: relative;
   box-sizing: border-box;
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  height: 46px;
+  height: 40px;
+  padding: 0 16px;
   border: 0;
-  border-radius: 23px;
-  background: var(--k-ses-ink);
+  border-radius: 20px;
+  background: var(--k-ses-pill-ink);
   color: var(--k-ses-white);
   font: 600 16px/23px var(--font-k-sans);
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
+}
+.action::after { content: ''; position: absolute; inset: -2px 0; }
+/* Not drawn: for a keyboard, a screen reader and a mouse, which cannot swipe. */
+.card .close {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--k-ses-white);
+  box-shadow: var(--k-ses-shadow-resume);
+  color: var(--k-ses-pill-soft);
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+}
+.card .close:focus-visible { opacity: 1; pointer-events: auto; }
+@media (hover: hover) {
+  .card:hover .close { opacity: 1; pointer-events: auto; }
 }
 .card .close:focus-visible,
 .card .action:focus-visible { outline: var(--k-stroke-focus) solid var(--color-k-focus-outline); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .card { transition: none; } }
