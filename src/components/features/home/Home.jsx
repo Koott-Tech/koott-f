@@ -27,12 +27,11 @@
  *                 the search reaches the bar, the bar tucks away and the search
  *                 and chips pin at the top (bookingView), a full-screen, ready
  *                 to book view; back above it, the bar returns. The URL stays `/`.
- *                 PromiseCard follows the 3rd card (D2.4).
+ *                 After the 3rd card: PromiseCarousel on phones and tablets,
+ *                 PromiseCard on a laptop (31 Dec; CSS chooses).
  *                 D11.5: the pill's hint turns ("Search for" therapists,
- *                 concerns, … RotatingHint); the chips sit on solid white; past
- *                 the pin, going down, the band folds (lib/useFinderFold): the
- *                 chips fold away and the search makes room for a round filter
- *                 button that opens the same sheet; going back up, they return.
+ *                 concerns, … RotatingHint). On phones and tablets the search
+ *                 scrolls away and the filter row alone stays (31 Dec, B3).
  *                 HOME_BATCH (6) cards show; "View all therapists" brings the
  *                 next 6 in place, each rising in a little after the last, and
  *                 once all are shown it is the link to the listing. The cards
