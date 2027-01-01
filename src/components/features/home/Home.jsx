@@ -78,6 +78,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import AuthModal from '@/components/features/login/AuthModal';
 import { AUTH_ERROR_KEY, pendingLoginAction } from '@/lib/clientJourney';
 import { staffDestination } from '@/lib/staffRoles';
+import { ResumeBooking } from '@/components/features/listing/ResumeBookingCard';
 import { TherapistCard } from '@/components/composites/TherapistCard';
 import { TopBar } from '@/components/composites/TopBar';
 import { isEmptySelection } from '@/components/composites/FilterSheet';
@@ -527,6 +528,8 @@ export default function Home({ initial = null, sections = null }) {
           <div className={s.list} ref={listRef}>
             {/* Crisis concern applied: the helpline first, as on the listing. */}
             {appliesCrisis(applied) ? <CrisisHelp className={s.help} /> : null}
+            {/* A booking left halfway: a small pill between the chips and the first card (11014:10437). */}
+            <ResumeBooking />
             {status === 'loading' && <CardListSkeleton count={3} />}
             {status === 'error' && <p className={s.note}>We couldn’t load the therapists just now. Please refresh to try again.</p>}
             {status === 'ready' && visible.length === 0 && (
