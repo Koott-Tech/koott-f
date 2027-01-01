@@ -96,6 +96,14 @@ export function toListCard(p) {
   };
 }
 
+/** "3+ yrs, Malayalam and 1 more": a card's line in the list to choose from (composites/TherapistPickList). */
+export function pickLine(card) {
+  const langs = list(card?.languages);
+  const more = langs.length - 1;
+  const spoken = langs.length ? `${langs[0]}${more > 0 ? ` and ${more} more` : ''}` : '';
+  return [card?.years > 0 ? `${card.years}+ yrs` : '', spoken].filter(Boolean).join(', ');
+}
+
 /**
  * A card's marquee words (D11.5): its `concerns` written as the Concerns filter
  * writes them (`options`: the Concerns pane's { value, label }), in the

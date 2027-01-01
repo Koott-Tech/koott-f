@@ -1,0 +1,101 @@
+/* TherapistPickList (Figma 11001:10342, drawn at 402 with 370 of content). */
+
+.tabs.tabs,
+.panel,
+.list { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.panel { outline: none; }
+.list { margin: 0; padding: 0; list-style: none; }
+
+/* ── The switch ── */
+.tabs .track { gap: 0; background: var(--k-neutral-50); }
+.tabs .segment { height: 38px; color: var(--k-ref-bk-body); font-size: 14px; line-height: 20px; font-weight: 500; }
+.tabs .segment[data-selected] { color: var(--k-ref-bk-ink); font-weight: 600; }
+.tabs .thumb { box-shadow: var(--k-ref-toggle-shadow); }
+
+/* ── A therapist ── */
+.row {
+  position: relative;
+  border-radius: 22px;
+  corner-shape: var(--k-corner);
+  background: var(--k-neutral-0);
+  box-shadow: inset 0 0 0 1px var(--k-neutral-200);
+  transition: box-shadow var(--km-dur-press) var(--km-ease-out);
+}
+.row.isSelected { box-shadow: inset 0 0 0 1.6px var(--k-neutral-400), var(--k-ref-picked-glow); }
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 15px 17px 15px 15px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--k-ref-bk-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.photoRoom { flex: none; width: 60px; height: 60px; }
+.photo {
+  display: block;
+  border-radius: var(--radius-k-full);
+  background: var(--k-neutral-100);
+  object-fit: cover;
+  object-position: 50% 0;
+}
+.initials {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  color: var(--k-ref-bk-body);
+  font-size: 18px;
+  font-weight: 600;
+}
+.text { display: flex; flex: 1; flex-direction: column; gap: 1px; min-width: 0; }
+.name { font-size: 16.5px; line-height: 23px; font-weight: 600; }
+.role { color: var(--k-ref-bk-body); font-size: 14px; line-height: 20px; }
+.line { color: var(--k-ref-bk-mute); font-size: 13px; line-height: 18px; }
+.right { display: flex; flex: none; flex-direction: column; align-items: flex-end; }
+.rightMain { font-size: 15px; line-height: 21px; font-weight: 600; }
+.rightSub { color: var(--k-ref-bk-mute); font-size: 12.5px; line-height: 18px; }
+
+/* Hear them: 24 drawn (30 with its shadow), 44 to touch. Right and below the photo. */
+.hear {
+  position: absolute;
+  top: calc(50% - 30px + 36px);
+  left: 50px;
+  display: inline-flex;
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-k-full);
+  background: none;
+  cursor: pointer;
+}
+.hear::after { content: ''; position: absolute; inset: -7px; }
+.stop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 2px 3px;
+  border-radius: var(--radius-k-full);
+  background: var(--k-neutral-0);
+  box-shadow: var(--shadow-k-xs);
+}
+.pick:focus-visible,
+.hear:focus-visible { outline: var(--k-stroke-focus) solid var(--color-k-focus-outline); outline-offset: 2px; }
+
+.empty { padding: 24px 8px; color: var(--k-ref-bk-body); font-size: 15px; line-height: 21px; text-align: center; }
+.bone.bone { border-radius: 22px; background: var(--k-neutral-50); }
+
+@media (prefers-reduced-motion: reduce) { .row { transition: none; } }
