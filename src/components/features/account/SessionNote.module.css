@@ -24,7 +24,7 @@
   border-radius: 10px;
   corner-shape: var(--k-corner);
   background: var(--k-ses-panel);
-  color: var(--k-ses-ink);
+  color: var(--k-ses-soft);
 }
 .rowText { flex: 1; min-width: 0; font-size: 15px; line-height: 21px; }
 .saved { flex-direction: column; gap: 3px; padding: 13px 16px 14px; }

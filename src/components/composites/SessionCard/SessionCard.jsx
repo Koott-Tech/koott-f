@@ -193,7 +193,7 @@ export function SessionCard({
           ) : meetUrl ? (
             <div className={styles.whenRow}>
               <span className={styles.tile} aria-hidden="true">
-                <img src="/design/account/meet.png" alt="" width={20} height={16} style={{ width: 20, height: 16, objectFit: 'contain' }} />
+                <img src="/design/booking4/google-meet.svg" alt="" width={20} height={16} style={{ width: 20, height: 16, objectFit: 'contain' }} />
               </span>
               <a className={styles.meet} href={meetUrl} target="_blank" rel="noopener noreferrer">{String(meetUrl).replace(/^https?:\/\//i, '')}</a>
               <Copy value={meetUrl} label="Copy the meeting link" />

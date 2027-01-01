@@ -50,7 +50,7 @@ export default function Help() {
       <div className={styles.grid}>
         <section className={styles.person} aria-labelledby="help-person">
           <span className={styles.watermark} aria-hidden="true">
-            <Image src="/design/koott/help-watermark.svg" alt="" width={414} height={284} style={{ width: 413.905, height: 283.793, maxWidth: 'none' }} unoptimized />
+            <Image src="/design/profile5/wordmark.webp" alt="" width={402} height={222} style={{ width: 402, height: 222.333, maxWidth: 'none' }} unoptimized />
           </span>
           <span className={styles.faces} aria-hidden="true">
             {FACES.map(({ src, size, left, top }) => (

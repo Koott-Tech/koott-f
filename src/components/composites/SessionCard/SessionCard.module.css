@@ -82,6 +82,7 @@
   border-radius: 10px;
   corner-shape: var(--k-corner);
   background: var(--k-ses-panel);
+  color: var(--k-ses-soft);
 }
 .tile svg { width: 17px; height: 17px; }
 .was { color: var(--k-ses-faint); font-size: 15px; line-height: 21px; }

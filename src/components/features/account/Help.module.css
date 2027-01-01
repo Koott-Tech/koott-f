@@ -17,7 +17,7 @@
   text-align: center;
 }
 .person > * { position: relative; }
-.person > .watermark { position: absolute; top: 0; left: calc(50% - 207px); pointer-events: none; }
+.person > .watermark { position: absolute; top: 2.7px; left: calc(50% - 200.7px); opacity: 0.55; pointer-events: none; }
 .watermark img { display: block; }
 .faces { display: block; flex: none; width: 176px; height: 72px; }
 .faces img { position: absolute; }
