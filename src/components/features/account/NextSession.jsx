@@ -2,7 +2,7 @@
 
 /**
  * The next session in one line: photo, when it is, who with and how far away, and View
- * (to My sessions). Account draws it in its column (Figma 10947:10595, a lime View); Home
+ * (to My sessions), which is Join while the session can be joined. Account draws it in its column (Figma 10947:10595, a lime View); Home
  * floats it above the page (10904:8760, a dark one).
  *
  *   <NextSessionPill session={nextSessionOf(rows, now)} />
@@ -16,15 +16,19 @@ import { useFrameSession } from '@/components/site/useFrameSession';
 import { sessionWhen } from '@/components/composites/SessionCard';
 import { Avatar } from '@/components/primitives/Avatar';
 import { clientApi } from '@/lib/api/client';
+import { openHttps } from '@/lib/httpsLink';
+import { useJoinWindow } from '@/lib/useJoinWindow';
 import { useAnyOverlayOpen } from '@/lib/openOverlays';
 import '@/styles/session-tokens.css';
-import { daysAway, firstNameOf, nextSessionOf } from './sessionData';
-import { nameOf, photoOf, startOf } from './shared';
+import { daysAway, endOf, firstNameOf, meetOf, nextSessionOf } from './sessionData';
+import { nameOf, photoOf, placeOf, startOf } from './shared';
 import styles from './NextSession.module.css';
 
 export function NextSessionPill({ session, floating = false, className, ...rest }) {
   const at = session._at || startOf(session);
   const who = session.psychologist;
+  const { joinable } = useJoinWindow(at, endOf(session, at));
+  const meet = joinable && !placeOf(session).inPerson ? meetOf(session) : '';
   // Drawn only once the sessions are read, so the browser's own zone is known.
   const clientTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   return (
@@ -34,7 +38,9 @@ export function NextSessionPill({ session, floating = false, className, ...rest 
         <span className={styles.when}>{sessionWhen(at, { clientTimeZone })}</span>
         <span className={styles.who}>{`With ${firstNameOf(who) || 'your therapist'}, ${daysAway(at)}`}</span>
       </span>
-      <Link href="/profile/sessions" className={styles.view} aria-label="View your next session">View</Link>
+      {meet
+        ? <button type="button" className={styles.view} aria-label="Join your session" onClick={() => openHttps(meet, 'noopener')}>Join</button>
+        : <Link href="/profile/sessions" className={styles.view} aria-label="View your next session">View</Link>}
     </section>
   );
 }

@@ -14,7 +14,7 @@
 .popover {
   width: 206px;
   overflow: hidden;
-  border: 1px solid var(--k-ses-pip-off);
+  border: 1px solid var(--k-ses-edge);
   border-radius: 18px;
   corner-shape: var(--k-corner);
   background: var(--k-ses-white);
@@ -53,16 +53,8 @@
 }
 .text { flex: 1; min-width: 0; }
 .quiet { color: var(--k-ses-faint); }
-.item[data-disabled] { color: var(--k-ses-off); cursor: default; }
-
-.note {
-  margin: 0;
-  padding: 10px 14px 12px;
-  border-top: 1px solid var(--k-ses-line);
-  color: var(--k-ses-soft);
-  font-size: 13px;
-  line-height: 18px;
-}
+.off { color: var(--k-ses-off); }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
   /* Keep the fades, drop the movement (MOTION.md rule 7; D7b). */

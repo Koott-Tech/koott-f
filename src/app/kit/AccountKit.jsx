@@ -60,7 +60,7 @@ export function AccountKit() {
           <Labelled label="Next, abroad (London), moved">
             <div className={styles.bookingCol}>
               <SessionCard variant="next" therapist={meera} startsAt={AT} was={WAS} clientTimeZone="Europe/London" meetUrl="https://meet.google.com/kot-tegt-abc"
-                wait="Join opens at 5:45 PM IST" onOpen={open} />
+                wait="Join opens at 5:50 PM IST" onOpen={open} />
             </div>
           </Labelled>
         </div>

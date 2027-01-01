@@ -1,5 +1,5 @@
 /* SessionCard (Figma "Sessions" 10946:9917, 10946:10126 ready, 10946:10882 in person,
-   10947:9915 past; 31 Dec). Values from styles/session-tokens.css. Rules that restyle a
+   10947:9915 past; 1 Jan 2027). Values from styles/session-tokens.css. Rules that restyle a
    primitive (Avatar, Stars) carry two classes so they win whatever order the modules load in. */
 
 .card {
@@ -23,6 +23,22 @@
 .card .photo { background: var(--k-ses-photo); box-shadow: none; }
 
 /* ── next: who, when, where ── */
+/* Inside the last hour: 34 tall, a dot of 8; once Join is open the dot has a halo of 14. */
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  margin: 0;
+  padding: 0 16px;
+  background: var(--k-ses-strip);
+  color: var(--k-ses-strip-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--k-ses-strip-dot); }
+.ready .dot { box-shadow: 0 0 0 3px var(--k-ses-strip-halo); }
 .nextHead {
   display: flex;
   align-items: center;
@@ -68,7 +84,6 @@
   background: var(--k-ses-panel);
 }
 .tile svg { width: 17px; height: 17px; }
-.times { display: flex; flex-direction: column; min-width: 0; }
 .was { color: var(--k-ses-faint); font-size: 15px; line-height: 21px; }
 .clock { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
 .time { font-size: 15.5px; font-weight: 500; line-height: 22px; white-space: nowrap; }
@@ -95,7 +110,36 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.place { flex: 1; min-width: 0; font-size: 15.5px; font-weight: 500; line-height: 22px; overflow-wrap: anywhere; }
+.place {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15.5px;
+  font-weight: 500;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.directions {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px 7px 11px;
+  border: 1px solid var(--k-ses-edge);
+  border-radius: 17px;
+  background: var(--k-ses-white);
+  color: var(--k-ses-ink);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 18px;
+  text-decoration: none;
+}
+.directions svg { width: 14px; height: 14px; }
+.directions::after { content: ''; position: absolute; inset: -6px; }
 
 /* The 16 copy mark, with a 44 hit area that draws nothing (WCAG 2.5.8). Beside the
    meeting link it stops at the 10 gap, so it never covers the link. */
@@ -136,7 +180,9 @@
   font-weight: 500;
   line-height: 21px;
 }
+.soon { background: var(--k-ses-soon); color: var(--k-ses-strip-ink); }
 .bar {
+  min-height: 52px;
   border: 0;
   background: var(--k-ses-lime);
   color: var(--k-ses-ink);
@@ -146,8 +192,6 @@
   text-decoration: none;
   cursor: pointer;
 }
-.barJoin { min-height: 52px; }
-.barIcon svg { display: block; width: 18px; height: 18px; }
 
 /* ── past ── */
 .pastHead { display: flex; align-items: center; gap: 12px; padding: 16px 16px 14px; }
@@ -198,6 +242,7 @@
 
 .whoButton:focus-visible,
 .meet:focus-visible,
+.directions:focus-visible,
 .copy:focus-visible,
 .details:focus-visible {
   outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);

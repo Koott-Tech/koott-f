@@ -12,7 +12,6 @@ const api = { getSessions: jest.fn(), getRefunds: jest.fn(), getClientPackages: 
 jest.mock('../../../../lib/api/client', () => ({ clientApi: new Proxy({}, { get: (_, k) => (...a) => api[k](...a) }) }));
 
 import MySessions from '@/components/features/account/MySessions';
-import { LOCKED_REASON } from '@/components/features/account/UpcomingCard';
 
 const MEERA = { id: 'p1', first_name: 'Meera', last_name: 'Nair', designation: 'Clinical Psychologist' };
 const at = (id, date, more) => ({ id, status: 'booked', scheduled_date: date, scheduled_time: '18:00:00', psychologist_id: 'p1', psychologist: MEERA, session_type: 'individual', google_meet_link: 'https://meet.google.com/abc-defg-hij', ...more });
@@ -76,16 +75,16 @@ test('every session ahead, soonest first, then the pack; Book next goes to the p
   await show([at('s2', '2026-12-17'), at('s1', '2026-12-10')], { packs: [{ id: 'k1', total_sessions: 6, remaining_sessions: 4, remaining_sessions_for_booking: 4 }] });
   const cards = screen.getAllByRole('article');
   expect(cards.map((c) => c.querySelector('[data-session-clock]').textContent.slice(0, 11))).toEqual(['Thu, 10 Dec', 'Thu, 17 Dec']);
-  expect(within(cards[0]).getByText('Join opens at 5:45 PM', { exact: false })).toBeInTheDocument();
+  expect(within(cards[0]).getByText('Join opens at 5:50 PM', { exact: false })).toBeInTheDocument();
   expect(screen.getByText('4 left')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: /Book next/ }));
   expect(mockPush).toHaveBeenCalledWith('/profile/packages');
 });
 
-test('the ⋮ menu: three rows; Reschedule opens the sheet over the page', async () => {
+test('the ⋮ menu: four rows; Reschedule opens the sheet over the page', async () => {
   await show([at('s1', '2026-12-10')]);
   const menu = await openMenu();
-  expect(within(menu).getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Add to calendar', 'Reschedule', 'Cancel booking']);
+  expect(within(menu).getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Add to calendar', 'Reschedule', 'Change therapist', 'Cancel booking']);
   await act(async () => { fireEvent.click(within(menu).getByRole('menuitem', { name: 'Reschedule' })); });
   await act(async () => { jest.advanceTimersByTime(20); });
   const sheet = screen.getByRole('dialog');
@@ -94,28 +93,51 @@ test('the ⋮ menu: three rows; Reschedule opens the sheet over the page', async
   expect(mockPush).not.toHaveBeenCalled();
 });
 
-test('under 24 hours: moving and cancelling are off, with the reason under them; the calendar stays', async () => {
+test('under 24 hours: the three changes are grey and still open the reason (Figma 7.6, 7.16)', async () => {
   await show([at('s1', '2026-12-08')]);
   const menu = await openMenu();
-  expect(within(menu).getByRole('menuitem', { name: 'Reschedule' })).toHaveAttribute('aria-disabled', 'true');
-  expect(within(menu).getByRole('menuitem', { name: 'Cancel booking' })).toHaveAttribute('aria-disabled', 'true');
-  expect(within(menu).getByRole('menuitem', { name: 'Add to calendar' })).not.toHaveAttribute('aria-disabled', 'true');
-  expect(screen.getByText(LOCKED_REASON)).toBeInTheDocument();
+  expect(within(menu).getAllByRole('menuitem').map((m) => m.textContent)).toEqual([
+    'Add to calendar', 'Reschedule, not possible now, see why', 'Change therapist, not possible now, see why', 'Cancel booking, not possible now, see why',
+  ]);
+  await act(async () => { fireEvent.click(within(menu).getByRole('menuitem', { name: /^Cancel booking/ })); });
+  await act(async () => { jest.advanceTimersByTime(20); });
+  expect(within(screen.getByRole('dialog')).getByRole('heading', { name: 'It’s too close to cancel' })).toBeInTheDocument();
 });
 
-test('inside the join window: Join session; in person: the place and Get directions', async () => {
+// Figma 7.2, 7.6b, 7.4 and 7.4b: the card by the clock (it is 10:00 here).
+test.each([
+  ['more than an hour away', '16:00:00', null, 'Join opens at 3:50 PM'],
+  ['inside the last hour', '10:40:00', 'Starts in 40 min', 'Join opens in 30 min'],
+  ['10 minutes before', '10:10:00', 'Starts in 10 min', 'Join session'],
+  ['started', '09:58:00', 'Started 2 min ago', 'Join now'],
+])('%s', async (_l, scheduled_time, strip, foot) => {
+  await show([at('s1', '2026-12-08', { scheduled_time })]);
+  const card = screen.getByRole('article');
+  if (strip) expect(within(card).getByText(strip)).toBeInTheDocument();
+  else expect(card).not.toHaveTextContent(/Start/);
+  expect(within(card).getByText(foot)).toBeInTheDocument();
+  expect(Boolean(within(card).queryByRole('button', { name: /^Join/ }))).toBe(!foot.startsWith('Join opens'));
+});
+
+test('inside the join window: Join session; in person: the place, Directions, and the day', async () => {
   const view = await show([at('s1', '2026-12-08', { scheduled_time: '10:10:00' })]);
   expect(screen.getByRole('button', { name: 'Join session' })).toBeInTheDocument();
   view.unmount();
   await show([at('s1', '2026-12-10', { google_meet_link: null, session_place: 'in_person', location: { address: 'Koott Clinic, Kochi', maps_url: 'https://maps.example/k' } })]);
   expect(screen.getByText('Koott Clinic, Kochi')).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Get directions' })).toHaveAttribute('href', 'https://maps.example/k');
+  expect(screen.getByRole('link', { name: 'Directions' })).toHaveAttribute('href', 'https://maps.example/k');
+  expect(screen.getByText('See you on Thursday')).toBeInTheDocument();
   expect(screen.queryByText(/Join/)).not.toBeInTheDocument();
 });
 
 test('a moved session shows the time it was moved from', async () => {
   await show([at('s1', '2026-12-10', { status: 'rescheduled', original_scheduled_date: '2026-12-09', original_scheduled_time: '18:00:00' })]);
   expect(document.querySelector('s')).toHaveTextContent('Moved from Wed, 9 Dec, 6:00 PM');
+});
+
+test('only its first day is kept (every booking has one): nothing is said of a move', async () => {
+  await show([at('s1', '2026-12-10', { original_scheduled_date: '2026-12-10', original_scheduled_time: null })]);
+  expect(document.querySelector('s')).toBeNull();
 });
 
 test('past: the chips, one tap rates, Details opens the session', async () => {

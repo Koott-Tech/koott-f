@@ -7,7 +7,7 @@ import { packLeftToBook } from '@/lib/clientJourney';
 import { httpsOnly } from '@/lib/httpsLink';
 import { isPlanPurchase, planExpired } from '@/lib/planPurchases';
 import { IST } from '@/lib/sessionClock';
-import { notOverYet, startOf } from './shared';
+import { minutesOf, notOverYet, startOf } from './shared';
 
 /** The statuses of a session nobody has closed. */
 export const LIVE = ['booked', 'rescheduled', 'confirmed', 'pending'];
@@ -47,9 +47,16 @@ export function openPackOf(packs) {
     .sort((a, b) => new Date(b.purchased_at || 0) - new Date(a.purchased_at || 0))[0] || null;
 }
 
-/** The time a moved session was first booked for, when koott-b kept one and it differs; else null. */
+/** Until when Join stays (ms): the session's own length and an hour at least, as notOverYet keeps it upcoming. */
+export const endOf = (s, at) => (at ? at.getTime() + Math.max(60, minutesOf(s)) * 60_000 : null);
+
+/**
+ * The time a moved session was first booked for, when koott-b kept one and it differs; else
+ * null. Every booking keeps its first day; its first time is kept only by the first move, so
+ * without the time nothing is said (it would read as midnight).
+ */
 export function movedFrom(session) {
-  if (!session?.original_scheduled_date) return null;
+  if (!session?.original_scheduled_date || !session.original_scheduled_time) return null;
   const was = startOf({ scheduled_date: session.original_scheduled_date, scheduled_time: session.original_scheduled_time });
   const at = startOf(session);
   return was && at && was.getTime() !== at.getTime() ? was : null;

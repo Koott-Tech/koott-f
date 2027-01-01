@@ -413,7 +413,7 @@ for (const width of [390, 1280]) {
         await expect(menu).toBeVisible();
         await expect.poll(() => focusedIs(menu)).toBe(true);
         const items = menu.getByRole('menuitem');
-        await expect(items).toHaveText(['Add to calendar', 'Reschedule', 'Cancel booking']);
+        await expect(items).toHaveText(['Add to calendar', 'Reschedule', 'Change therapist', 'Cancel booking']);
         await expect(items.first()).toBeFocused();
         await page.keyboard.press('ArrowDown');
         await expect(items.nth(1)).toBeFocused();

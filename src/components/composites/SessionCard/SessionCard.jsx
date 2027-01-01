@@ -15,6 +15,7 @@ const CLOCK = <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" 
 const COPY = <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.33" y="5.33" width="8.67" height="8.67" rx="2" {...SVG} strokeWidth={1.33} /><path d="M10.67 5.33V4c0-1.1-.9-2-2-2H4a2 2 0 0 0-2 2v4.67c0 1.1.9 2 2 2h1.33" {...SVG} strokeWidth={1.33} /></svg>;
 const TICK = <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" {...SVG} strokeWidth={1.6} /></svg>;
 const PIN = <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.67c2.67-2.67 5.33-5.06 5.33-8a5.33 5.33 0 1 0-10.66 0c0 2.94 2.66 5.33 5.33 8Z" {...SVG} strokeWidth={1.4} /><circle cx="8" cy="6.67" r="2" {...SVG} strokeWidth={1.4} /></svg>;
+const NAVIGATE = <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M12.4 1.6L8.3 12.3L6.3 7.7L1.7 5.7L12.4 1.6Z" {...SVG} strokeWidth={1.4} /></svg>;
 /** The booking reference a card shows: the id's first block, upper case (support copies the whole id). */
 export const shortRef = (id) => (id ? String(id).split('-')[0].toUpperCase() : '');
 
@@ -40,6 +41,7 @@ export function Copy({ value, label }) {
   );
 }
 
+const DAY = 24 * 60 * 60 * 1000;
 const parts = (at, options) => Object.fromEntries(
   new Intl.DateTimeFormat('en-US', { timeZone: IST, ...options }).formatToParts(at).map((x) => [x.type, x.value]),
 );
@@ -52,36 +54,33 @@ export function sessionDate(at) {
   return `${p.weekday}, ${p.day} ${p.month}`;
 }
 
-/** "Fri, 1 Jan, 7:00 PM" in India; "Today, 7:00 PM" on the day itself unless `relative` is false.
+/** "Fri, 1 Jan, 7:00 PM" in India; "Today, 7:00 PM" on the day itself and "Tomorrow, …" the day
+    before it, unless `relative` is false.
     With `clientTimeZone`, a client whose own clock reads another time sees "7:00 PM IST". */
 export function sessionWhen(at, { relative = true, now = Date.now(), clientTimeZone } = {}) {
   if (!at) return '';
   const p = parts(at, { hour: 'numeric', minute: '2-digit', hour12: true });
-  const day = relative && dayKey(at) === dayKey(new Date(now)) ? 'Today' : sessionDate(at);
+  const key = dayKey(at);
+  const near = key === dayKey(new Date(now)) ? 'Today' : key === dayKey(new Date(now + DAY)) ? 'Tomorrow' : '';
+  const day = (relative && near) || sessionDate(at);
   const abroad = clientTimeZone && Boolean(sessionClock(at, clientTimeZone)?.other);
   return `${day}, ${p.hour}:${p.minute} ${p.dayPeriod}${abroad ? ' IST' : ''}`;
 }
 
-/** The two clocks: India's first with its IST chip, then the client's own when it differs.
-    `was` is the time the session was moved from: struck through, above the new one. */
-export function SessionTime({ startsAt, clientTimeZone, was }) {
+/** The two clocks: India's first with its IST chip, then the client's own when it differs. */
+export function SessionTime({ startsAt, clientTimeZone }) {
   const clock = sessionClock(startsAt, clientTimeZone);
   if (!clock) return null;
   return (
-    <span className={styles.times}>
-      {was ? (
-        <s className={styles.was}><span className={styles.srOnly}>Moved from </span>{sessionWhen(was, { relative: false })}</s>
+    <span className={styles.clock} data-session-clock="">
+      <span className={styles.time}>{sessionWhen(startsAt)}</span>
+      <span className={styles.zone}>{clock.zone}</span>
+      {clock.other ? (
+        <>
+          <span className={styles.time}>or {clock.other.time}</span>
+          <span className={styles.zone}>{clock.other.zone}</span>
+        </>
       ) : null}
-      <span className={styles.clock} data-session-clock="">
-        <span className={styles.time}>{sessionWhen(startsAt)}</span>
-        <span className={styles.zone}>{clock.zone}</span>
-        {clock.other ? (
-          <>
-            <span className={styles.time}>or {clock.other.time}</span>
-            <span className={styles.zone}>{clock.other.zone}</span>
-          </>
-        ) : null}
-      </span>
     </span>
   );
 }
@@ -93,14 +92,16 @@ export function SessionChip({ label, tone }) {
 
 /**
  * A session on the client's account screens (Figma "Sessions" 10946:9917 and the
- * frames after it, 10947:9915 the past ones; 31 Dec). Two variants:
+ * frames after it, 10947:9915 the past ones; 1 Jan 2027). Two variants:
  *
- *   next: a session still ahead. The therapist (48 photo, name, role; a tap opens the
- *   session with `onOpen`) and the `menu` slot; when it is (IST first, the client's own
- *   zone after it, `was` struck above it once it moved); the meeting link with copy, or
- *   the address in person; the `note` slot; and the foot: `primary` is the lime bar
- *   (Join session, Get directions), `wait` the quiet line in its place ("Join opens at
- *   6:45 PM"). `ready` lifts the card (10946:10126).
+ *   next: a session still ahead. Inside its last hour the green `strip` ("Starts in 40
+ *   min"). The therapist (48 photo, name, role; a tap opens the session with `onOpen`) and
+ *   the `menu` slot; when it is (IST first, the client's own zone after it; `was`, the time
+ *   it was moved from, on a struck row of its own above it); the meeting link with copy, or
+ *   the address in person, two lines at most, with Directions; the `note` slot (`noteSaved`: no line
+ *   over it once it can be joined); and the foot: `primary` is the lime bar (Join session, Join now), `wait` the quiet line in its
+ *   place ("Join opens at 6:50 PM", "See you on Saturday"), green with `soon`. `ready`
+ *   lifts the card, its strip's dot lit (10946:10126).
  *
  *     <SessionCard variant="next" therapist={{ name, photo, role }} startsAt={date}
  *       clientTimeZone={tz} meetUrl={url} note={<SessionNote … />} menu={<SessionMenu … />}
@@ -127,9 +128,12 @@ export function SessionCard({
   meetUrl,
   place,
   note,
+  noteSaved = false,
   menu,
   primary,
   wait,
+  strip,
+  soon = false,
   ready = false,
   onOpen,
   onViewDetails,
@@ -153,13 +157,13 @@ export function SessionCard({
     );
     const bar = primary ? (
       <>
-        {primary.icon === 'pin' ? <span className={styles.barIcon} aria-hidden="true">{PIN}</span>
-          : primary.icon ? <SizedIcon name={primary.icon} size={19} /> : null}
+        {primary.icon ? <SizedIcon name={primary.icon} size={19} /> : null}
         {primary.label}
       </>
     ) : null;
     return (
       <article className={clsx(styles.card, ready && styles.ready, className)} data-session-card="next" data-ready={ready || undefined} {...rest}>
+        {strip ? <p className={styles.strip}><span className={styles.dot} aria-hidden="true" />{strip}</p> : null}
         <div className={styles.nextHead}>
           {onOpen
             ? <button type="button" className={clsx(styles.who, styles.whoButton)} onClick={onOpen}>{who}</button>
@@ -168,14 +172,23 @@ export function SessionCard({
         </div>
         <div className={styles.rule} />
         <div className={styles.whenBlock}>
+          {was ? (
+            <div className={styles.whenRow}>
+              <span className={styles.tile} aria-hidden="true">{CLOCK}</span>
+              <s className={styles.was}><span className={styles.srOnly}>Moved from </span>{sessionWhen(was, { relative: false })}</s>
+            </div>
+          ) : null}
           <div className={styles.whenRow}>
             <span className={styles.tile} aria-hidden="true">{CLOCK}</span>
-            <SessionTime startsAt={startsAt} clientTimeZone={clientTimeZone} was={was} />
+            <SessionTime startsAt={startsAt} clientTimeZone={clientTimeZone} />
           </div>
           {inPerson ? (
             <div className={styles.whenRow}>
               <span className={styles.tile} aria-hidden="true">{PIN}</span>
-              <span className={styles.place}>{place.address || 'In-person session'}</span>
+              <span className={styles.place} title={place.address || undefined}>{place.address || 'In-person session'}</span>
+              {place.mapsUrl ? (
+                <a className={styles.directions} href={place.mapsUrl} target="_blank" rel="noopener noreferrer">{NAVIGATE}Directions</a>
+              ) : null}
             </div>
           ) : meetUrl ? (
             <div className={styles.whenRow}>
@@ -189,15 +202,13 @@ export function SessionCard({
         </div>
         {note ? (
           <>
-            <div className={styles.rule} />
+            {ready && noteSaved ? null : <div className={styles.rule} />}
             {note}
           </>
         ) : null}
-        {primary?.href ? (
-          <a className={styles.bar} href={primary.href} target="_blank" rel="noopener noreferrer">{bar}</a>
-        ) : primary ? (
-          <button type="button" className={clsx(styles.bar, styles.barJoin)} onClick={primary.onPress}>{bar}</button>
-        ) : wait ? <p className={styles.wait}>{wait}</p> : null}
+        {primary ? (
+          <button type="button" className={styles.bar} onClick={primary.onPress}>{bar}</button>
+        ) : wait ? <p className={clsx(styles.wait, soon && styles.soon)}>{wait}</p> : null}
       </article>
     );
   }

@@ -192,7 +192,7 @@ describe('an upcoming session', () => {
     await open(booked, { packs: [PACK] });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Session options' })); });
     const menu = screen.getByRole('menu', { name: 'Session options' });
-    expect(within(menu).getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Add to calendar', 'Reschedule', 'Cancel booking']);
+    expect(within(menu).getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Add to calendar', 'Reschedule', 'Change therapist', 'Cancel booking']);
     await act(async () => { fireEvent.click(within(menu).getByRole('menuitem', { name: 'Cancel booking' })); });
     await act(async () => { jest.advanceTimersByTime(20); });
     expect(within(screen.getByRole('dialog')).getByRole('heading', { name: 'Would another time help?' })).toBeInTheDocument();

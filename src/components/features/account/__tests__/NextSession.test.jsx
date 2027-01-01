@@ -30,6 +30,13 @@ test('a client with a session ahead: when, who with, how far away, View; the pag
   expect(document.documentElement).toHaveAttribute('data-k-next-session');
 });
 
+test('while it can be joined the pill is Join (Figma 8.6)', async () => {
+  mockGet.mockResolvedValue({ data: { sessions: [{ ...NEXT, scheduled_date: '2026-12-08', scheduled_time: '10:08:00', google_meet_link: 'https://meet.google.com/abc-defg-hij' }] } });
+  await show();
+  expect(screen.getByRole('button', { name: 'Join your session' })).toHaveTextContent('Join');
+  expect(screen.queryByRole('link', { name: 'View your next session' })).toBeNull();
+});
+
 test('nothing ahead, or a failed read: nothing', async () => {
   mockGet.mockResolvedValue({ data: { sessions: [{ ...NEXT, status: 'completed' }] } });
   await show();

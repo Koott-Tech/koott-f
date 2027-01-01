@@ -1073,7 +1073,7 @@ for (const width of [390, 1280]) {
         await india.getByRole('button', { name: 'Join session' }).click();
         await expect(page.getByTestId('session-card-opened')).toHaveText('Opened 2 times');
         await expect(abroad.getByRole('button', { name: 'Join session' })).toHaveCount(0);
-        await expect(abroad.getByText('Join opens at 5:45 PM IST')).toBeVisible();
+        await expect(abroad.getByText('Join opens at 5:50 PM IST')).toBeVisible();
       });
 
       await test.step('PackCard: Session Pack, Validity only when given, the pips and "n/N left", Book Follow-up only while any are left', async () => {

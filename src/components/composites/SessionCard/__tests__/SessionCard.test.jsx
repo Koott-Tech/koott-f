@@ -90,10 +90,10 @@ describe('next', () => {
   });
 
   test('in person: the address instead of the link', () => {
-    next({ meetUrl: '', place: { inPerson: true, address: 'Koott, Kochi' }, primary: { label: 'Get directions', icon: 'pin', href: 'https://maps.example/k' } });
+    next({ meetUrl: '', place: { inPerson: true, address: 'Koott, Kochi', mapsUrl: 'https://maps.example/k' }, primary: null, wait: 'See you on Thursday' });
     expect(screen.getByText('Koott, Kochi')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Copy the meeting link' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Get directions' })).toHaveAttribute('href', 'https://maps.example/k');
+    expect(screen.getByRole('link', { name: 'Directions' })).toHaveAttribute('href', 'https://maps.example/k');
   });
 
   test('before joining opens: a line, no button', () => {
@@ -108,6 +108,7 @@ test('sessionWhen: Today on the day, IST named only to a client on another clock
   expect(sessionWhen(AT, { now })).toBe('Today, 6:00 PM');
   expect(sessionWhen(AT, { now, relative: false, clientTimeZone: 'Asia/Kolkata' })).toBe('Thu, 10 Dec, 6:00 PM');
   expect(sessionWhen(AT, { now, relative: false, clientTimeZone: 'Europe/London' })).toBe('Thu, 10 Dec, 6:00 PM IST');
+  expect(sessionWhen(AT, { now: now - 24 * 60 * 60 * 1000 })).toBe('Tomorrow, 6:00 PM');
   expect(sessionWhen(null)).toBe('');
 });
 
