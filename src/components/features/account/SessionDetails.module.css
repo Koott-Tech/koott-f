@@ -7,7 +7,7 @@
 .rateTitle { margin: 0; color: inherit; font-size: 16.5px; font-weight: 600; line-height: 23px; }
 .rate .stars { --color-k-accent-rating: var(--k-amber-star); }
 .quiet { color: var(--k-ses-soft); font-size: 14px; line-height: 20px; }
-.invoice.invoice { min-height: 74px; }
+.invoice.invoice { min-height: 76px; }
 
 @media (min-width: 900px) {
   .chip { padding: 10px 0 0; }

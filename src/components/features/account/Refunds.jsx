@@ -2,7 +2,7 @@
 
 /**
  * Refunds (/profile/refunds; Figma 10947:10099) and Refund details (/profile/refunds/[id];
- * 10947:10161; 31 Dec).
+ * 10947:10161; 1 Jan 2027).
  *
  *   Refunds          one list: those still being verified (`verifying`, story 5.8: koott-b
  *                    names no amount before staff have decided, so neither does the card,
@@ -29,7 +29,7 @@ import { money, stampOf } from '@/lib/format';
 import { BY_HAND_REFUND_RULE, PACK_REFUND_RULE } from '@/lib/policy';
 import { IST } from '@/lib/sessionClock';
 import { BillCard } from './BillCard';
-import { Art, Plain, Screen, screenStyles as screen } from './Screen';
+import { Glass, Plain, Screen, screenStyles as screen } from './Screen';
 import { nameOf, photoOf, startOf } from './shared';
 import {
   NOT_COMING, accountOf, amountOf, expectedBy, isComing, isDone, isOpen, methodOf, stateOf, stepsOf, stillStands,
@@ -91,7 +91,7 @@ function RefundCard({ title, line, chip, booking, onOpen }) {
   return (
     <article className={screen.card} data-refund-card="">
       <div className={styles.head}>
-        <Art name="refund" size={48} />
+        <Glass name="refund" size={48} />
         <span className={styles.headText}>
           <span className={styles.amount}>{title}</span>
           {line ? <span className={styles.when}>{line}</span> : null}

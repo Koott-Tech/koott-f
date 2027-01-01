@@ -36,7 +36,7 @@ import { openHttps } from '@/lib/httpsLink';
 import { BillCard } from './BillCard';
 import { refundedWithoutPrice } from './refundState';
 import { useChangeSheet } from './change/ChangeSheet';
-import { Art, MainButton, Plain, Screen, screenStyles as screen } from './Screen';
+import { Glass, MainButton, Plain, Screen, screenStyles as screen } from './Screen';
 import { UpcomingCard } from './UpcomingCard';
 import { firstNameOf, isLive } from './sessionData';
 import { chipOf, isCancelled, minutesOf, notOverYet, startOf } from './shared';
@@ -257,7 +257,7 @@ export default function SessionDetails({ sessionId }) {
             disabled={receiptState === 'loading' || invoiceBusy || noInvoice}
             aria-busy={receiptState === 'loading' || invoiceBusy}
           >
-            <Art name="receipt" size={44} />
+            <Glass name="receipt" size={44} />
             <span className={screen.tapText}>
               <span className={screen.tapTitle}>Invoice</span>
               <span className={screen.tapSub}>

@@ -53,7 +53,6 @@
 /* ── the sheet ── */
 .sheet.sheet h2 { font-size: 21px; font-weight: 600; line-height: 25px; color: var(--k-ses-ink); }
 .sheet.sheet h2 + p { font-size: 14.5px; line-height: 21px; color: var(--k-ses-soft); }
-.art { flex: none; mix-blend-mode: multiply; }
 .form { display: flex; flex-direction: column; gap: 18px; margin: 0; }
 .textarea {
   box-sizing: border-box;

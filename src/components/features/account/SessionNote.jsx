@@ -19,7 +19,7 @@ import { clientApi } from '@/lib/api/client';
 import { Sheet } from '@/components/primitives/Sheet';
 import { Button } from '@/components/primitives/Button';
 import { firstNameOf } from './sessionData';
-import { Art } from './Screen';
+import { Glass } from './Screen';
 import styles from './SessionNote.module.css';
 
 /* What a failed note save says: the server's own reason for a 4xx (too long, session
@@ -122,7 +122,7 @@ export default function SessionNote({ session, onSaved }) {
         title={`Note for ${who}`}
         description={NOTE_KEPT}
         className={styles.sheet}
-        headEnd={<Art name="notes" size={60} className={styles.art} />}
+        headEnd={<Glass name="notes" size={60} />}
         fillOverKeyboard
       >
         <form className={styles.form} onSubmit={save} aria-busy={saving}>

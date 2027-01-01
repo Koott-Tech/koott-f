@@ -2,7 +2,7 @@
 
 /**
  * My sessions (/profile/sessions; Figma 10946:9917 upcoming, 10947:9915 past,
- * 10904:11208 empty; 31 Dec).
+ * 10904:11208 empty; 1 Jan 2027).
  *
  *   refunds banner   on Past, only when the client has one open; it opens /profile/refunds
  *   tabs             Upcoming · Past (Segmented)
@@ -32,7 +32,7 @@ import { IST } from '@/lib/sessionClock';
 import { RefundsBanner } from './RefundsBanner';
 import { isFailed, isOpen } from './refundState';
 import { useChangeSheet } from './change/ChangeSheet';
-import { Art, MainButton, Plain, Screen, screenStyles as screen } from './Screen';
+import { Glass, MainButton, Plain, Screen, screenStyles as screen } from './Screen';
 import { SessionPack } from './SessionPack';
 import { UpcomingCard } from './UpcomingCard';
 import { openPackOf, splitSessions } from './sessionData';
@@ -146,7 +146,7 @@ export default function MySessions() {
       return (
         <div className={styles.emptyWrap}>
           <div className={styles.empty}>
-            <Art name="chair" size={188} />
+            <Glass name="online" size={72} />
             <p className={styles.emptyTitle}>Nothing booked yet</p>
             {past.length === 0 ? <p className={styles.emptyText}>Your first one starts with a hello</p> : null}
           </div>

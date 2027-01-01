@@ -1,12 +1,12 @@
 'use client';
 
 /**
- * Account (/profile; Figma 10947:10595, its menu 10930:17098; 31 Dec).
+ * Account (/profile; Figma 10947:10595, its menu 10930:17098; 1 Jan 2027).
  *
  *   who you are    the initials, the name (the page's one h1), phone, since; the ⋮ menu:
  *                  Personal Details, Reschedule (to My sessions), Log out
  *   shortcuts      My sessions · Reports and prescription · Help and care team
- *   next session   one line, View goes to My sessions
+ *   next session   one line, View goes to My sessions; Join while it can be joined
  *   at the foot    Self help and assessments
  *
  * The session pack, the note, Join and the change sheet live on My sessions now. Payments
@@ -31,7 +31,7 @@ import { Skeleton } from '@/components/primitives/Skeleton';
 import { goBack } from '@/lib/clientJourney';
 import { IST } from '@/lib/sessionClock';
 import { NextSessionPill } from './NextSession';
-import { Art, HELP_HREF, Screen, screenStyles as screen } from './Screen';
+import { Glass, HELP_HREF, Screen, screenStyles as screen } from './Screen';
 import { DotsMenu } from './SessionMenu';
 import { nextSessionOf, openPackOf } from './sessionData';
 import { nameOf } from './shared';
@@ -68,7 +68,7 @@ const MENU = [
 ];
 
 const SHORTCUTS = [
-  { href: '/profile/sessions', art: 'move', label: 'My sessions' },
+  { href: '/profile/sessions', art: 'sessions', label: 'My sessions' },
   { href: '/profile/reports', art: 'reports', label: 'Reports and prescription' },
   { href: HELP_HREF, art: 'help', label: 'Help and care team' },
 ];
@@ -134,7 +134,7 @@ export default function Account() {
         <nav className={styles.shortcuts} aria-label="Your account">
           {SHORTCUTS.map((s) => (
             <Link key={s.href} href={s.href} className={styles.shortcut}>
-              <Art name={s.art} size={36} />
+              <Glass name={s.art} size={36} />
               <span>{s.label}</span>
             </Link>
           ))}

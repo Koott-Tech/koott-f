@@ -31,7 +31,7 @@ import { useFormErrors } from '@/components/primitives/Field';
 import { formatSessionDate } from '@/lib/sessionDate';
 import { ToastRegion } from '@/components/primitives/Toast';
 import { goBack } from '@/lib/clientJourney';
-import { Art, Screen, screenStyles as screen } from './Screen';
+import { Glass, Screen, screenStyles as screen } from './Screen';
 import { ListSkeleton, Pager, listState } from './Subpage';
 import { firstNameOf } from './sessionData';
 import { nameOf, startOf } from './shared';
@@ -149,7 +149,7 @@ function ReportRow({ session, onReport }) {
   const day = sessionDate(startOf(session));
   return (
     <button type="button" className={`${screen.tapRow} ${styles.report}`} onClick={() => onReport(session)} data-report-card="">
-      <Art name="notes" size={48} />
+      <Glass name="notes" size={48} />
       <span className={screen.tapText}>
         <span className={styles.reportTitle}>{summed ? 'Session summary' : `Session with ${who}`}</span>
         <span className={styles.reportSub}>{summed ? `${day}, from ${who}` : day}</span>

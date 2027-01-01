@@ -1,11 +1,58 @@
-.grid { display: flex; flex-direction: column; gap: 14px; }
-.person { display: flex; flex-direction: column; gap: 16px; padding: 20px 18px 18px; border-radius: 24px; corner-shape: var(--k-corner); background: var(--k-ses-panel); }
-.personHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.personTitle { margin: 0; color: inherit; font-size: 23px; font-weight: 600; line-height: 28px; }
-.personText { max-width: 210px; margin: 6px 0 0; color: var(--k-ses-soft); font-size: 15px; line-height: 22px; }
-.quick { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; }
+/* Help and care team (Figma 10947:10770, at 402 wide). */
+.grid { display: flex; flex-direction: column; gap: 10px; }
+
+/* Talk to a person: three faces over Koott's own name, faint behind them. */
+.person {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 11px;
+  overflow: hidden;
+  padding: 18px 16px 14px;
+  border: 1px solid var(--k-ses-care-edge);
+  border-radius: 24px;
+  corner-shape: var(--k-corner);
+  background: var(--k-ses-care);
+  text-align: center;
+}
+.person > * { position: relative; }
+.person > .watermark { position: absolute; top: 0; left: calc(50% - 207px); pointer-events: none; }
+.watermark img { display: block; }
+.faces { display: block; flex: none; width: 176px; height: 72px; }
+.faces img { position: absolute; }
+.personText { display: flex; flex-direction: column; gap: 2px; }
+.personTitle { margin: 0; color: inherit; font-size: 20px; font-weight: 600; line-height: 27px; }
+.personLine { margin: 0; color: var(--k-ses-soft); font-size: 14.5px; line-height: 20px; }
+.person .chat { height: 48px; border-radius: 24px; }
+
+.quick { display: flex; flex-direction: column; gap: 10px; padding-top: 8px; }
 .quickTitle { margin: 0; padding-left: 4px; color: inherit; font-size: 18px; font-weight: 600; line-height: 26px; }
-.emergency { margin: 0; padding: 0 4px; color: var(--k-ses-soft); font-size: 14px; line-height: 21px; }
+/* Rows of 50 with a line inside the card's 16. */
+.rows > * { position: relative; min-height: 50px; padding-block: 6px; font-size: 15px; }
+.rows > * + * { border-top: 0; }
+.rows > * + *::before { content: ''; position: absolute; top: 0; left: 16px; right: 16px; height: 1px; background: var(--k-ses-line); }
+
+.reach { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.reachOne {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 58px;
+  padding: 9px 8px 9px 14px;
+  border: 1px solid var(--k-ses-edge);
+  border-radius: 20px;
+  corner-shape: var(--k-corner);
+  background: var(--k-ses-white);
+  color: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 21px;
+  text-decoration: none;
+}
+.reachOne:focus-visible { outline: var(--k-stroke-focus) solid var(--color-k-focus-outline); outline-offset: 2px; }
+
+.emergency { margin: 0; padding: 4px 4px 0; color: var(--k-ses-soft); font-size: 14px; line-height: 21px; }
 .emergency a { color: inherit; }
 .srOnly { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 

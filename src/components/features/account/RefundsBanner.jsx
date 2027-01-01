@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * The refunds banner. My sessions draws "1 refund on its way" (Figma 10947:9915, 31 Dec);
+ * The refunds banner. My sessions draws "1 refund on its way" (Figma 10947:9915, 1 Jan 2027);
  * Payments keeps its own drawing with `tone="brand"` ("Active refunds: n", View all;
  * Figma 8074:13450). It opens /profile/refunds. The caller shows it only when count > 0.
  *
@@ -11,7 +11,7 @@
 
 import { SizedIcon } from '@/components/composites/SessionCard';
 import clsx from 'clsx';
-import { Art, screenStyles as screen } from './Screen';
+import { Glass, screenStyles as screen } from './Screen';
 import styles from './account.module.css';
 
 /* Figma's chevron-right (18 px, 1.5 stroke; 8074:13457), in the words' colour. */
@@ -31,8 +31,8 @@ export const refundsLine = (count, stuck = 0) => {
 export function RefundsBanner({ count, stuck = 0, onOpen, tone }) {
   if (tone !== 'brand') {
     return (
-      <button type="button" className={screen.tapRow} onClick={onOpen}>
-        <Art name="refund" size={44} />
+      <button type="button" className={`${screen.tapRow} ${screen.tap68}`} onClick={onOpen}>
+        <Glass name="refund" size={44} />
         <span className={screen.tapText}><span className={screen.tapTitle}>{refundsLine(count, stuck)}</span></span>
         <SizedIcon name="chevron-right" size={17} />
       </button>
