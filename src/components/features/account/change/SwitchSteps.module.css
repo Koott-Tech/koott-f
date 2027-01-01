@@ -1,0 +1,43 @@
+/* Change therapist after paying (Figma 11077:16415, 7.13 and 7.14), in the change sheet. */
+
+.switch { display: flex; flex-direction: column; gap: 16px; }
+.nobody { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0 4px; text-align: center; }
+
+.review { display: flex; flex-direction: column; gap: 12px; }
+.card {
+  margin: 0;
+  border: 1px solid var(--k-ses-edge);
+  border-radius: 24px;
+  corner-shape: var(--k-corner);
+  background: var(--k-ses-white);
+  box-shadow: var(--k-ses-shadow-card);
+  color: var(--k-ses-ink);
+}
+.faces {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr);
+  align-items: center;
+  margin: 0 16px;
+  padding: 20px 0 18px;
+  border-bottom: 1px solid var(--k-ses-line);
+}
+.face { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }
+.photo { border-radius: 50%; background: var(--k-ses-photo); object-fit: cover; object-position: 50% 0; }
+.initials { display: flex; align-items: center; justify-content: center; width: 60px; height: 60px; color: var(--k-ses-soft); font-size: 18px; font-weight: 600; }
+.name { margin-top: 8px; font-size: 15.5px; font-weight: 600; line-height: 22px; overflow-wrap: anywhere; }
+.old .photo { opacity: .55; }
+.old .name { color: var(--k-ses-faint); }
+.small { color: var(--k-ses-soft); font-size: 13px; line-height: 19px; }
+.arrow { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--k-ses-quiet); }
+.cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 18px 16px; }
+.cells dt { color: var(--k-ses-faint); }
+.cells dd { margin: 1px 0 0; }
+.value { font-size: 15px; font-weight: 600; line-height: 21px; }
+.bill { display: flex; flex-direction: column; gap: 10px; padding: 17px; }
+.bill > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.bill dt { color: var(--k-ses-soft); font-size: 14.5px; line-height: 21px; }
+.bill dd { margin: 0; font-size: 14.5px; font-weight: 500; line-height: 21px; }
+.bill .good { color: var(--k-ses-good); }
+.bill .total dt { color: var(--k-ses-ink); font-size: 16px; font-weight: 600; line-height: 23px; }
+.bill .total dd { font-size: 20px; font-weight: 600; line-height: 25px; }
+.bill > div + .total { padding-top: 12px; border-top: 1px dashed var(--k-ses-grip); }

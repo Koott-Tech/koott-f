@@ -134,46 +134,6 @@
   line-height: var(--text-k-body--line-height);
 }
 
-/* ── change therapist: the list ── */
-.therapist {
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-k-12);
-  width: 100%;
-  margin: 0;
-  padding: var(--spacing-k-10) var(--spacing-k-12);
-  border: var(--k-stroke-default) solid var(--color-k-border-default);
-  border-radius: var(--radius-k-12);
-  corner-shape: var(--k-corner);
-  background: var(--color-k-surface-card);
-  color: var(--color-k-text-body);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.therapist:hover { border-color: var(--color-k-border-brand); }
-.isOff,
-.isOff:hover { border-color: var(--color-k-border-default); cursor: default; }
-/* The words where "Choose" stands: on two lines on a narrow phone, never cut or wider than the sheet. */
-.isOff > .rowSub { max-width: 40%; white-space: normal; text-align: end; }
-.therapist:focus-visible {
-  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
-  outline-offset: 2px;
-}
-.go {
-  color: var(--color-k-text-brand);
-  font-size: var(--text-k-caption);
-  line-height: var(--text-k-caption--line-height);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.therapists {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--spacing-k-8);
-}
-
 /* ── a time taken meanwhile (SlotUnavailablePopup's words, inside the sheet) ── */
 .taken {
   display: flex;
@@ -224,7 +184,10 @@
 .checkBox .checkOld { color: var(--k-ses-faint); font-weight: 400; }
 .checkBox > .checkPay { padding-top: 14px; border-top: 1px solid var(--k-ses-box-line); }
 .ask { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
-.askTitle { margin: 0; color: var(--k-ses-ink); font-size: 21px; font-weight: 600; line-height: 25px; }
+.askTitle { margin: 0; letter-spacing: -.015em; color: var(--k-ses-ink); font-size: 21px; font-weight: 600; line-height: 25px; }
 .askText { max-width: 300px; margin: -8px 0 0; color: var(--k-ses-soft); font-size: 15px; line-height: 21px; }
-.askCancel { min-height: 44px; margin-top: -6px; padding: 0 12px; border: 0; background: none; color: var(--k-ses-soft); font: 500 15px/21px var(--font-k-sans); text-decoration: underline; cursor: pointer; }
+.askCancel { display: inline-flex; align-items: center; min-height: 44px; margin-top: -6px; padding: 0 12px; border: 0; background: none; color: var(--k-ses-soft); font: 500 15px/21px var(--font-k-sans); text-decoration: underline; cursor: pointer; }
+.tooLate { gap: 16px; padding-top: 2px; }
+.tooLate .askText { max-width: 320px; margin-top: -10px; line-height: 22px; }
+.tooLate .askCancel { margin-top: -10px; }
 .askCancel:focus-visible { outline: var(--k-stroke-focus) solid var(--color-k-focus-outline); outline-offset: -2px; border-radius: 12px; }

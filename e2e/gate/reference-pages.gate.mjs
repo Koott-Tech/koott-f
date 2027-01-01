@@ -889,7 +889,7 @@ const SESSION_DETAILS_STATES = [
     act: async (p) => {
       await p.getByRole('button', { name: 'Reschedule or cancel' }).click();
       await p.getByRole('button', { name: 'Cancel this session' }).click();
-      await p.getByRole('dialog', { name: 'Cancel this session?' }).waitFor({ state: 'visible' });
+      await p.getByRole('dialog', { name: 'It’s too close to cancel' }).waitFor({ state: 'visible' });
       await advance(p);
     },
   },

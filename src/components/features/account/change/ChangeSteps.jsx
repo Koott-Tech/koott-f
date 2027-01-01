@@ -4,13 +4,12 @@
  * The change sheet's steps (story 5.2), each in the words of the part it replaces:
  *
  *   ChoicesStep    ClientDashboard's "Manage your session" (ManageMenu)
- *   LateStep       LateSheet: inside 24 hours, or a change only the team can make
+ *   TooLateStep    "It’s too close to cancel" (Figma 7.16): inside 24 hours
+ *   LateStep       LateSheet: a change only the team can make, or a request already sent
  *   CancelStep     "Would another time help?" (Figma 10946:11075), the rule, "Yes, cancel",
  *                  koott-b's answer
  *   MoveCheck      "Move your session?" (10904:10779): from, to, ₹0
  *   ApprovalStep   RescheduleModal's approval popup (from the second move on)
- *   SwitchList     SwitchSheet: the other therapists, every one "Choose" (koott-b alone
- *                  decides a switch is the team's: 409 NEEDS_TEAM → the late step; H100)
  *   TakenNotice    SlotUnavailablePopup's words, inside the sheet (B4)
  *
  * Every call goes through src/lib/api; koott-b's messages are shown as they come.
@@ -19,24 +18,21 @@
 
 import { useEffect, useState } from 'react';
 import { clientApi } from '@/lib/api/client';
-import { publicApi } from '@/lib/api/public';
-import { Avatar } from '@/components/primitives/Avatar';
 import { Button } from '@/components/primitives/Button';
 import { Icon } from '@/components/primitives/Icon';
 import { StatusPill } from '@/components/primitives/StatusPill';
 import { TextArea } from '@/components/primitives/TextArea';
 import { operationsWhatsappUrl, whatsappUrl } from '@/lib/contact';
 import { inr } from '@/lib/format';
-import { NOT_TAKING, isBookable } from '@/lib/notBookable';
 import {
   BY_HAND_CANCEL_LINE, BY_HAND_REFUND_RULE, CANCELLATION_RULE, CANCEL_WINDOW_HOURS, PACKAGE_SESSION_RULE, PACK_CANCEL_LINE, PACK_REFUND_RULE, PLAN_SESSION_RULE, REFUND_RULE,
 } from '@/lib/policy';
 import { dateLabel, timeLabel } from '@/lib/sessionSlots';
 import { IST } from '@/lib/sessionClock';
-import { Art, MainButton } from '../Screen';
+import { Glass, MainButton } from '../Screen';
 import { nameOf, startOf } from '../shared';
 import {
-  attendText, cancelLabel, hoursToStart, isAssessment, lateCopy, opsText, requestLabel, whenLine, withinChangeWindow,
+  attendText, cancelLabel, hoursToStart, isAssessment, lateCopy, opsText, requestLabel, tooLateCopy, whenLine, withinChangeWindow,
 } from './changeRules';
 import styles from './ChangeSheet.module.css';
 
@@ -92,7 +88,26 @@ export function ChoicesStep({ session, onPick }) {
   );
 }
 
-/* ── less than 24 hours, or the team's to do ─────────────────────────────── */
+/* ── less than 24 hours ───────────────────────────────────────────────────── */
+
+/** Why it cannot be changed here any more, and a person who can help. */
+export function TooLateStep({ session, kind, onClose }) {
+  const copy = tooLateCopy(kind, session);
+  return (
+    <div className={`${styles.ask} ${styles.tooLate}`} data-change-step="too-late">
+      <Glass name="too-late" size={56} />
+      {/* The sheet's own title says the same to screen readers. */}
+      <p className={styles.askTitle} aria-hidden="true">{copy.title}</p>
+      <p className={styles.askText}>{copy.body}</p>
+      <MainButton onClick={onClose}>Keep my session</MainButton>
+      <a className={styles.askCancel} href={operationsWhatsappUrl(opsText(kind, session))} target="_blank" rel="noreferrer">
+        Something urgent? Talk to our care team
+      </a>
+    </div>
+  );
+}
+
+/* ── the team's to do ─────────────────────────────── */
 
 /**
  * Two ways forward: send a request (an Operations task; the session stays as it is
@@ -224,7 +239,7 @@ export function CancelStep({ session, onDone, onLate, onClose, onMove, onPhase }
   if (step === 'ask') {
     return (
       <div className={styles.ask} data-change-step="cancel">
-        <Art name="move" size={112} />
+        <Glass name="move" size={56} />
         {/* The sheet's own title says the same to screen readers. */}
         <p className={styles.askTitle} aria-hidden="true">Would another time help?</p>
         <p className={styles.askText}>{cancelling.kept ? `Rescheduling is free, and your ${cancelling.kept} stays as it is.` : 'Rescheduling is free.'}</p>
@@ -307,60 +322,6 @@ export function ApprovalStep({ reason, note, onNote, busy, error, onBack, onSend
         <Button kind="secondary" size="lg" fullWidth isDisabled={busy} onPress={onBack}>Cancel</Button>
         <Button kind="primary" size="lg" fullWidth loading={busy} onPress={onSend}>Request Reschedule</Button>
       </div>
-    </div>
-  );
-}
-
-/* ── change therapist: who instead ───────────────────────────────────────── */
-
-/**
- * The other therapists (the public list, as SwitchSheet read it). Every one who takes
- * bookings is "Choose": koott-b alone decides whether the switch is the team's (a package, or a
- * therapist who costs more than was paid: 409 NEEDS_TEAM → the late step with its
- * words). SwitchSheet's own price check read `individual_session_price`, which the
- * public list does not carry (it sends `price`), so it never fired; that is kept.
- */
-export function SwitchList({ session, onPick }) {
-  const [list, setList] = useState(null);
-  const [err, setErr] = useState('');
-  useEffect(() => {
-    let on = true;
-    publicApi.therapists.all()
-      .then((r) => { if (on) setList(((r?.data?.psychologists) || r?.psychologists || []).filter((p) => String(p.id) !== String(session.psychologist_id))); })
-      .catch((e) => { if (on) { setErr(errorText(e, 'Could not load therapists.')); setList([]); } });
-    return () => { on = false; };
-  }, [session.psychologist_id]);
-  return (
-    <div className={styles.stack} data-change-step="switch">
-      <p className={styles.note}>Choose who you&apos;d like to see instead, then pick a time that suits you. Your session moves to them; nothing else changes.</p>
-      {err ? <p className={styles.error} role="alert">{err}</p> : null}
-      {!list ? <p className={styles.muted}>Loading therapists…</p> : (
-        <div className={styles.therapists}>
-          {list.map((p) => {
-            const name = p.name || [p.first_name, p.last_name].filter(Boolean).join(' ');
-            const inner = (
-              <>
-                <Avatar name={name || '?'} src={p.cover_image_url || p.profile_picture_url || undefined} size={44} decorative />
-                <span className={styles.rowText}>
-                  <span className={styles.rowTitle}>{name}</span>
-                  <span className={styles.rowSub}>{p.designation || 'Therapist'}</span>
-                </span>
-              </>
-            );
-            // Shown on the site but taking no bookings (story 2.4): listed, not offered.
-            if (!isBookable(p)) {
-              return <div key={p.id} className={`${styles.therapist} ${styles.isOff}`}>{inner}<span className={styles.rowSub}>{NOT_TAKING}</span></div>;
-            }
-            return (
-              <button key={p.id} type="button" className={styles.therapist} onClick={() => onPick({ ...p, name })}>
-                {inner}
-                <span className={styles.go}>Choose</span>
-              </button>
-            );
-          })}
-          {!list.length && !err ? <p className={styles.muted}>No other therapists are available right now.</p> : null}
-        </div>
-      )}
     </div>
   );
 }

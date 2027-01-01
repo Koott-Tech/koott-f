@@ -160,7 +160,7 @@ for (const size of SIZES) {
         await expect(sheet.getByRole('heading', { name: 'Move your session?' })).toBeVisible();
         expect(await sheet.innerText()).not.toMatch(/₹(?!0(?!\S))|INR/); // "To pay ₹0" is no price of hers
         await sheet.getByRole('button', { name: 'Move session' }).click();
-        await expect(sheet).toBeHidden();
+        await expect(sheet.getByRole('heading', { name: 'Session moved' })).toBeVisible();
         expect(api.requests.filter((r) => r.path === `/clients/sessions/${mine.id}/reschedule`)).toHaveLength(1);
       });
 

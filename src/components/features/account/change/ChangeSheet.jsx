@@ -12,28 +12,29 @@
  *   change.open(session)               the choices ("Reschedule or cancel")
  *   change.open(session, 'cancel')     straight at a choice (the ⋮ menu's keys:
  *                                      'reschedule' | 'change-therapist' | 'cancel')
- *   {change.sheet}                     inside the page's 12 Dec root (its portal), with
- *                                      the page's toast region
+ *   {change.sheet}                     inside the page's 12 Dec root (its portal)
  *
  * Steps: choices → time (→ approval) | cancel | switch → switch-time, and the late step
- * (inside 24 hours, a request already with the team, or a change only the team can
- * make). koott-b decides every cancel, refund, move and switch; the sheet shows its
+ * (a request already with the team, or a change only the team can make) or, inside
+ * 24 hours, "It’s too close to cancel" (Figma 7.16). koott-b decides every cancel, refund, move and switch; the sheet shows its
  * words. After a change `onChanged` runs (the page reads the session again) and the
  * account's cached reads are forgotten (clearClientReads). A move is checked once more
- * ("Move your session?", Figma 10904:10779) and ends with the toast "Moved. Irene knows
- * too"; a switch with today's toast.
+ * ("Move your session?", Figma 10904:10779) and so is a switch ("Review and pay", ₹0);
+ * both end on DonePage ("Session moved", "Jalita is your therapist").
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { clientApi } from '@/lib/api/client';
 import { clearClientReads } from '@/lib/api/useApi';
 import { Sheet } from '@/components/primitives/Sheet';
-import { ToastRegion, showToast } from '@/components/primitives/Toast';
 import { clientTimeZone } from '@/lib/sessionSlots';
 import {
-  approvalReason, firstStep, kindOfMenuKey, lateCopy, movedToast, rescheduleBody, sessionLine, slotKindOf, switchKindOf, switchBody,
+  approvalReason, dearerReason, firstStep, kindOfMenuKey, lateCopy, rescheduleBody, sessionLine, slotKindOf, switchKindOf, switchBody, tooLateCopy,
+  withinChangeWindow,
 } from './changeRules';
-import { CancelStep, ChoicesStep, LateStep, MoveCheck, NoteStep, SwitchList } from './ChangeSteps';
+import { CancelStep, ChoicesStep, LateStep, MoveCheck, NoteStep, TooLateStep } from './ChangeSteps';
+import { DonePage } from './DonePage';
+import { SwitchList, SwitchReview } from './SwitchSteps';
 import { firstNameOf } from '../sessionData';
 import { nameOf, startOf } from '../shared';
 import { FreeChip, TimeStep } from './TimeStep';
@@ -79,7 +80,11 @@ export function ChangeSheet({ session, kind, isOpen, onClose, onChanged, timeZon
   if (!session) return null;
 
   const go = (k) => { setPhase('pick'); setView(startView(session, k)); };
-  const toLate = (k, reason) => { setPhase('pick'); setView({ step: 'late', kind: k, reason }); };
+  const toLate = (k, reason, tooLate = false) => { setPhase('pick'); setView({ step: 'late', kind: k, reason, tooLate }); };
+
+  if (view.step === 'done') {
+    return <DonePage isOpen={isOpen} kind={view.done} session={session} slot={view.slot} therapist={view.therapist} timeZone={tz} onClose={onClose} />;
+  }
 
   let title = 'Manage your session';
   let body = null;
@@ -89,6 +94,14 @@ export function ChangeSheet({ session, kind, isOpen, onClose, onChanged, timeZon
   let headEnd;
   switch (view.step) {
     case 'late':
+      // Inside the window the reason and a person; a request already sent keeps saying so.
+      if ((view.tooLate || withinChangeWindow(session)) && session.change_request?.kind !== view.kind) {
+        title = tooLateCopy(view.kind, session).title;
+        ownTitle = true;
+        line = null;
+        body = <TooLateStep session={session} kind={view.kind} onClose={onClose} />;
+        break;
+      }
       title = lateCopy(view.kind).title;
       body = <LateStep session={session} kind={view.kind} reason={view.reason} onSent={changed} onClose={onClose} />;
       break;
@@ -97,7 +110,7 @@ export function ChangeSheet({ session, kind, isOpen, onClose, onChanged, timeZon
       title = ownTitle ? CANCEL_ASK : phase === 'done' ? 'Update your session' : 'Cancel this session?';
       if (ownTitle) line = null;
       body = (
-        <CancelStep session={session} onDone={changed} onLate={(reason) => toLate('cancel', reason)} onClose={onClose}
+        <CancelStep session={session} onDone={changed} onLate={(reason) => toLate('cancel', reason, true)} onClose={onClose}
           onMove={() => go('reschedule')} onPhase={setPhase} />
       );
       break;
@@ -117,44 +130,49 @@ export function ChangeSheet({ session, kind, isOpen, onClose, onChanged, timeZon
           check={(props) => <MoveCheck session={session} timeZone={tz} {...props} />}
           fallbackError="Failed to reschedule session"
           submit={(slot, reason) => clientApi.rescheduleSession(session.id, rescheduleBody(session, slot, reason))}
-          onSuccess={(res) => {
+          onSuccess={(res, slot) => {
             changed();
             if (REQUEST_SENT.test(res?.message || '')) { setView({ step: 'note', text: res.message }); return; }
-            onClose();
-            showToast(movedToast(session), { icon: 'check' });
+            setView({ step: 'done', done: 'moved', slot });
           }}
-          onTeam={(e) => toLate('reschedule', e.message)}
+          onTeam={(e) => toLate('reschedule', e.message, e.code === 'WITHIN_24H')}
           onPhase={setPhase}
         />
       );
       break;
     case 'switch':
       title = 'Change therapist';
+      line = 'You only pay the difference.';
       body = (
         <SwitchList
           session={session}
-          onPick={(therapist) => setView({ step: 'switch-time', therapist })}
+          timeZone={tz}
+          onPick={(therapist, slot) => { setPhase(slot ? 'check' : 'pick'); setView({ step: 'switch-time', therapist, slot }); }}
+          onDearer={(therapist) => toLate('switch', dearerReason(therapist))}
+          onKeep={onClose}
         />
       );
       break;
     case 'switch-time': {
       const name = view.therapist?.name;
-      title = `Choose a time with ${name || 'your new therapist'}`;
+      title = phase === 'check' ? 'Review and pay' : `Choose a time with ${name || 'your new therapist'}`;
+      if (phase === 'check') line = null;
       body = (
         <TimeStep
           psychologistId={view.therapist.id}
           kind={switchKindOf(session, view.therapist)}
           tz={tz}
           firstName={firstNameOf(view.therapist)}
-          submitLabel="Switch therapist"
+          start={view.slot}
+          check={(props) => <SwitchReview session={session} therapist={view.therapist} timeZone={tz} {...props} />}
           fallbackError="Failed to reschedule session"
           submit={(slot) => clientApi.switchTherapist(session.id, switchBody(view.therapist, slot))}
-          onSuccess={() => {
+          onSuccess={(_, slot) => {
             changed();
-            onClose();
-            showToast(`Your session is now with ${name || 'your new therapist'}. The new link is on its way.`);
+            setView({ step: 'done', done: 'switched', slot, therapist: view.therapist });
           }}
-          onTeam={(e) => toLate('switch', e.message)}
+          onTeam={(e) => toLate('switch', e.message, e.code === 'WITHIN_24H')}
+          onPhase={setPhase}
         />
       );
       break;
@@ -227,24 +245,17 @@ export function useChangeSheet({ onChanged, timeZone } = {}) {
       window.requestAnimationFrame(check);
     }
   }, []);
-  // The toast after a move or a switch shows in the page's own region (nothing is
-  // drawn until there is one).
-  const sheet = (
-    <>
-      {target ? (
-        <ChangeSheet
-          key={target.n}
-          session={target.session}
-          kind={target.kind}
-          isOpen={target.open}
-          onClose={close}
-          onChanged={onChanged}
-          timeZone={timeZone}
-        />
-      ) : null}
-      <ToastRegion />
-    </>
-  );
+  const sheet = target ? (
+    <ChangeSheet
+      key={target.n}
+      session={target.session}
+      kind={target.kind}
+      isOpen={target.open}
+      onClose={close}
+      onChanged={onChanged}
+      timeZone={timeZone}
+    />
+  ) : null;
   return { open, close, sheet, isOpen: Boolean(target?.open) };
 }
 

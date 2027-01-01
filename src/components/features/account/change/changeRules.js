@@ -59,6 +59,24 @@ export function lateFor(kind, session, now = Date.now()) {
   return withinChangeWindow(session, now);
 }
 
+/** What was paid for a session (koott-b sends the payment's amount, else the session's price). */
+export const paidFor = (s) => Number(s?.amount ?? s?.price) || 0;
+
+/**
+ * What one session costs more with `therapist` than was paid (0: the same, below 0: less), or
+ * null when the public list does not say: it gives the price of an individual session only.
+ * A hint for the list; koott-b decides (409 NEEDS_TEAM).
+ */
+export function extraFor(session, therapist) {
+  const price = Number(therapist?.individual_session_price || therapist?.price) || 0;
+  const paid = paidFor(session);
+  if (slotKindOf(session) !== 'individual' || !price || !paid) return null;
+  return price - paid;
+}
+
+/** Why a dearer therapist is the team's to arrange: nothing can be paid for a change here. */
+export const dearerReason = (therapist) => `${firstNameOf(therapist) || 'This therapist'}'s sessions cost more than you paid, so our team needs to arrange this switch.`;
+
 const PACKAGE_REASON = 'This session is part of a package with your therapist, so our team needs to arrange the switch.';
 
 /**
@@ -206,5 +224,15 @@ export const requestLabel = (s) => (s?.change_request ? REQUEST_LABEL[s.change_r
 /** The cancel row: "View cancellation request" once one exists. */
 export const cancelLabel = (s) => (s?.cancel_request || s?.change_request?.kind === 'cancel' ? 'View cancellation request' : 'Cancel this session');
 
-/** "Moved. Irene knows too" (Figma 10946:10974): koott-b tells the therapist of every move. */
-export const movedToast = (session) => `Moved. ${firstNameOf(session?.psychologist) || 'Your therapist'} knows too`;
+/** Under 24 hours (Figma 7.16): what cannot be done, and why, per kind. */
+export function tooLateCopy(kind, session) {
+  const first = firstNameOf(session?.psychologist) || 'your therapist';
+  const [verb, cant] = {
+    cancel: ['cancel', 'be cancelled or refunded'],
+    switch: ['change therapist', 'go to someone else'],
+  }[kind] || ['move', 'be moved'];
+  return {
+    title: `It’s too close to ${verb}`,
+    body: `Your session is less than ${CANCEL_WINDOW_HOURS} hours away and ${first} has kept the time for you, so it can’t ${cant}.`,
+  };
+}

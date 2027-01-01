@@ -7,9 +7,9 @@
  * lib/sessionSlots fetchSlots. What is sent is the slot's IST date and time.
  *
  * Reschedule (Figma 10904:10702): `from`, the session's start, is "Now on …" over the
- * days, and with `check` a tap on a time is the answer: it goes on to the check (or the
- * approval). Without `check` (Change therapist, which no frame draws) the time is picked
- * and the button under the times, `submitLabel`, sends it.
+ * days. A tap on a time is the answer: it goes on to the check (or the approval). Change
+ * therapist at the session's own time has nothing to pick: `start` is that slot, and the
+ * step begins at the check.
  *
  * `submit(slot, reason)` makes the call (clientApi.rescheduleSession or
  * switchTherapist). koott-b's answer is routed:
@@ -18,14 +18,13 @@
  *                                                      time, the free times read again
  *   anything else (a 500, no connection, a timeout)  → the message here, the slot kept
  * A reschedule that needs the admin's approval (`approval` is its reason) asks first
- * (ApprovalStep). Any other reschedule is shown once more before it is sent: `check` draws
+ * (ApprovalStep). Any other change is shown once more before it is sent: `check` draws
  * that step ({ slot, busy, error, onConfirm }). `onPhase` tells the sheet, which changes its
  * title ('pick' | 'approve' | 'check').
  */
 
 import { useState } from 'react';
 import { TimePicker } from '@/components/composites/TimePicker';
-import { Button } from '@/components/primitives/Button';
 import { Icon } from '@/components/primitives/Icon';
 import { dateLabel, timeLabel } from '@/lib/sessionSlots';
 import { isSlotTaken, teamCode } from './changeRules';
@@ -39,13 +38,13 @@ const shortDay = (instant, tz) => dateLabel(instant, tz, { weekday: 'short', day
 /** Moving costs nothing (lib/policy RESCHEDULE_LINE): the chip at the right of "Move to". */
 export const FreeChip = () => <span className={t.free}>Free</span>;
 
-export function TimeStep({ psychologistId, firstName = '', kind, tz, from = null, submitLabel = '', approval = '', check, submit, onSuccess, onTeam, onPhase, fallbackError }) {
+export function TimeStep({ psychologistId, firstName = '', kind, tz, from = null, start = null, approval = '', check, submit, onSuccess, onTeam, onPhase, fallbackError }) {
   const slots = useSessionSlots({ psychologistId, kind, tz });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [taken, setTaken] = useState(null); // the slot someone else got
   const [approving, setApproving] = useState(false);
-  const [checking, setChecking] = useState(null); // the slot being checked once more
+  const [checking, setChecking] = useState(start); // the slot being checked once more
   const [note, setNote] = useState('');
 
   const send = async (slot, reason) => {
@@ -76,8 +75,9 @@ export function TimeStep({ psychologistId, firstName = '', kind, tz, from = null
     if (!slot) return;
     setTaken(null);
     if (approval) { setApproving(true); onPhase?.('approve'); return; }
-    if (check) { setError(''); setChecking(slot); onPhase?.('check'); return; }
-    send(slot);
+    setError('');
+    setChecking(slot);
+    onPhase?.('check');
   };
 
   if (approving) {
@@ -132,15 +132,10 @@ export function TimeStep({ psychologistId, firstName = '', kind, tz, from = null
         monthError={slots.daysErr}
         monthIn="inline"
         slot={slots.slot}
-        onPick={(x) => { setError(''); setTaken(null); slots.choose(x); if (check) confirm(x); }}
+        onPick={(x) => { setError(''); setTaken(null); slots.choose(x); confirm(x); }}
         taken={taken}
       />
       {error ? <p className={styles.error} role="alert">{error}</p> : null}
-      {check ? null : (
-        <Button kind="primary" size="lg" fullWidth isDisabled={!slots.slot} loading={busy} onPress={() => confirm()}>
-          {submitLabel}
-        </Button>
-      )}
     </div>
   );
 }

@@ -1,9 +1,9 @@
 // Journey 3: reschedule a session (EXPERIENCE.md › Key flows, Flow 2), in the change
 // sheet on the session (story 5.2; /dashboard is gone): My sessions → the session →
 // "Reschedule or cancel" → the sheet → Change Date & Time → Fri 11 Dec, 7:30 PM →
-// the toast, and Session details shows the new time. Then a session inside 24 hours
-// (the late step: a request to the team, or WhatsApp to Operations), and a server
-// error that keeps the chosen time.
+// "Session moved", and Session details shows the new time. Then a session inside 24 hours
+// ("It's too close to move": keep it, or a person on WhatsApp), and a server error that
+// keeps the chosen time.
 //
 // Thu 10 Dec, 6:00 PM IST is 56 hours after the fixtures' "now", so the client may
 // move it herself (24-hour rule).
@@ -57,11 +57,15 @@ test('reschedule a session', async ({ page, baseURL }) => {
     await scanScreen(page, 'Change sheet · time', { include: '[role="dialog"]' });
   });
 
-  await test.step('Fri 11 Dec, 7:30 PM: the IST date and time are sent; the toast says where it moved', async () => {
+  await test.step('Fri 11 Dec, 7:30 PM: the IST date and time are sent; the page says where it moved', async () => {
     await pickFriday730(sheet);
     await sheet.getByRole('button', { name: 'Move session' }).click();
+    await expect(sheet.getByRole('heading', { name: 'Session moved' })).toBeVisible();
+    await expect(sheet).toContainText('Meera knows too');
+    await expect(sheet).toContainText('Was Thu, 10 Dec');
+    await scanScreen(page, 'Session moved', { include: '[role="dialog"]' });
+    await sheet.getByRole('button', { name: 'View session' }).click();
     await expect(sheet).toBeHidden();
-    await expect(page.getByText('Moved. Meera knows too')).toBeVisible();
     const put = api.requests.filter((r) => r.method === 'PUT' && r.path === RESCHEDULE);
     expect(put).toHaveLength(1);
     expect(put[0].body).toEqual({ new_date: '2026-12-11', new_time: '19:30:00', psychologist_id: 'a3f1c2d4-1111-4a6b-9c01-000000000001' });
@@ -72,7 +76,7 @@ test('reschedule a session', async ({ page, baseURL }) => {
     await expect(page).toHaveURL(new RegExp(`/profile/sessions/${SESSION_ID}$`));
     // react-aria's Button announces its loading state through its live announcer, by
     // the button's id; that node outlives the closed sheet for 7 s and axe reads it as
-    // an unnamed image. Scan once it has cleared (the toast has gone by then too).
+    // an unnamed image. Scan once it has cleared.
     await expect.poll(() => page.locator('[data-live-announcer] [role="img"]').count(), { timeout: 12_000 }).toBe(0);
     await scanScreen(page, 'Session details · moved');
     await page.goto('/profile/sessions');
@@ -85,42 +89,22 @@ test('reschedule a session', async ({ page, baseURL }) => {
   expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
 });
 
-test('inside 24 hours: the late step sends a request to the team, or WhatsApp to Operations', async ({ page, baseURL }) => {
+test('inside 24 hours: why it cannot be moved, and a person on WhatsApp', async ({ page, baseURL }) => {
   const { api } = await startJourney(page, { baseURL, signedIn: true });
   // The session moves to tonight, 8:00 PM IST (ten hours away).
   api.state.sessionChanges = { [SESSION_ID]: { scheduled_date: '2026-12-08', scheduled_time: '20:00:00' } };
   const sheet = sheetOf(page);
 
-  await test.step('Change Date & Time goes to the rule', async () => {
-    await page.goto(`/profile/sessions/${SESSION_ID}`);
-    await page.getByRole('button', { name: 'Reschedule or cancel' }).click();
-    await sheet.getByRole('button', { name: /Change Date & Time/ }).click();
-    await expect(sheet.getByRole('heading', { name: 'Change date & time' })).toBeVisible();
-    await expect(sheet).toContainText('Less than 24 hours to go');
-    await expect(sheet).toContainText("Your session is less than 24 hours away, so it can't be moved here.");
-    await expect(sheet).toContainText('Your session stays as it is until our team gets back to you.');
-    const wa = sheet.getByRole('link', { name: /Talk to Operations on WhatsApp/ });
-    await expect(wa).toHaveAttribute('href', `https://wa.me/910000000000?text=${encodeURIComponent("Hi Koott, I'd like to reschedule my session with Meera Nair on Tue, 8 Dec 2026 at 8:00 pm.")}`);
-    await scanScreen(page, 'Change sheet · late', { include: '[role="dialog"]' });
-  });
-
-  await test.step('Send a request to our team: one request, koott-b\'s words', async () => {
-    await sheet.getByRole('button', { name: 'Send a request to our team' }).click();
-    await expect(sheet.getByRole('status')).toHaveText('Your request has been sent to our team. We will contact you soon.');
-    const sent = api.requests.filter((r) => r.method === 'POST' && r.path === `/clients/sessions/${SESSION_ID}/change-request`);
-    expect(sent.map((r) => r.body)).toEqual([{ kind: 'reschedule' }]);
-    expect(api.requests.some((r) => r.path === RESCHEDULE)).toBe(false);
-    await scanScreen(page, 'Change sheet · request sent', { include: '[role="dialog"]' });
-    await sheet.getByRole('button', { name: 'Close' }).last().click();
-    await expect(sheet).toBeHidden();
-  });
-
-  await test.step('Asked again, the sheet says the request is already with the team', async () => {
-    await page.getByRole('button', { name: 'Reschedule or cancel' }).click();
-    await expect(sheet).toContainText('Reschedule requested');
-    await sheet.getByRole('button', { name: /Change Date & Time/ }).click();
-    await expect(sheet.getByRole('status')).toHaveText('Your request is already with our team. We will contact you soon.');
-  });
+  await page.goto(`/profile/sessions/${SESSION_ID}`);
+  await page.getByRole('button', { name: 'Reschedule or cancel' }).click();
+  await sheet.getByRole('button', { name: /Change Date & Time/ }).click();
+  await expect(sheet.getByRole('heading', { name: 'It’s too close to move' })).toBeVisible();
+  await expect(sheet).toContainText('Your session is less than 24 hours away and Meera has kept the time for you, so it can’t be moved.');
+  await expect(sheet.getByRole('link', { name: 'Something urgent? Talk to our care team' })).toHaveAttribute('href', `https://wa.me/910000000000?text=${encodeURIComponent("Hi Koott, I'd like to reschedule my session with Meera Nair on Tue, 8 Dec 2026 at 8:00 pm.")}`);
+  await scanScreen(page, 'Change sheet · too late', { include: '[role="dialog"]' });
+  await sheet.getByRole('button', { name: 'Keep my session' }).click();
+  await expect(sheet).toBeHidden();
+  expect(api.requests.some((r) => r.path === RESCHEDULE || r.path.endsWith('/change-request'))).toBe(false);
 
   expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
 });

@@ -87,8 +87,7 @@ for (const { api: version, booked, therapist, minutes, first, next, sent } of CA
     await expect(sheet.getByRole('button', { name: first, exact: true })).toHaveCount(0);
     await sheet.getByRole('button', { name: next, exact: true }).click();
     await sheet.getByRole('button', { name: 'Move session' }).click();
-    await expect(sheet).toBeHidden();
-    await expect(page.getByText(/^Moved\. /)).toBeVisible();
+    await expect(sheet.getByRole('heading', { name: 'Session moved' })).toBeVisible();
 
     const moves = api.requests.filter((r) => r.method === 'PUT' && r.path === `/clients/sessions/${ID}/reschedule`);
     expect(moves.map((r) => r.body.new_time)).toEqual([taken.slice(11), sent]);
@@ -130,7 +129,7 @@ test('one session of a package is cancelled: no refund is stated, there or on th
 test.describe('a visitor in New York', () => {
   test.use({ timezoneId: 'America/New_York' });
 
-  test('India\'s clock decides the 24 hours: five minutes over is hers to move, five under is the team\'s', async ({ page, baseURL }) => {
+  test('India\'s clock decides the 24 hours: five minutes over is hers to move, five under is too late', async ({ page, baseURL }) => {
     const { api } = await startJourney(page, { baseURL, signedIn: true });
     const sheet = page.getByRole('dialog');
     const openAt = async (time) => {
@@ -144,16 +143,14 @@ test.describe('a visitor in New York', () => {
     await expect(sheet.getByRole('heading', { name: 'Move to' })).toBeVisible();
     await expect(sheet.getByRole('group', { name: 'Choose a day' })).toBeVisible();
 
-    // Under 24 hours the menu's two changes are off, with the reason (31 Dec); the sheet asks the team.
+    // Under 24 hours the menu's changes are grey and open the reason (1 Jan 2027).
     await openAt('09:55:00');
-    await expect(move).toBeDisabled();
-    await expect(page.getByRole('menuitem', { name: 'Cancel booking' })).toBeDisabled();
-    await expect(page.getByText('Less than 24 hours to go, so moving and cancelling are off here. Our care team can help.')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(move).toHaveCount(0);
+    await page.getByRole('menuitem', { name: /^Cancel booking, not possible now/ }).click();
+    await expect(sheet.getByRole('heading', { name: 'It’s too close to cancel' })).toBeVisible();
+    await sheet.getByRole('button', { name: 'Keep my session' }).click();
+    await expect(sheet).toBeHidden();
     await page.getByRole('button', { name: 'Reschedule or cancel' }).click();
     await sheet.getByRole('button', { name: /Change Date & Time/ }).click();
-    await expect(sheet.getByRole('heading', { name: 'Change date & time' })).toBeVisible();
-    await expect(sheet).toContainText('Less than 24 hours to go');
+    await expect(sheet.getByRole('heading', { name: 'It’s too close to move' })).toBeVisible();
   });
 });

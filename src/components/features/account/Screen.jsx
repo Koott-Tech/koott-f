@@ -47,7 +47,7 @@ export function Screen({ name, title, line, art, top, onBack, help = false, foot
                 <h1 className={styles.title}>{title}</h1>
                 {line ? <p className={styles.line}>{line}</p> : null}
               </div>
-              {art ? <Art name={art} size={76} className={styles.art} /> : null}
+              {art ? <Glass name={art} size={52} /> : null}
             </div>
           ) : null}
           {top}
@@ -63,6 +63,29 @@ export function Screen({ name, title, line, art, top, onBack, help = false, foot
 /** A picture from the design's set at `size`; its white ground is multiplied away. */
 export function Art({ name, size, className }) {
   return <Image unoptimized src={`/design/objects/${name}.webp`} alt="" width={size} height={size} className={clsx(styles.blend, className)} style={{ width: size, height: size }} />;
+}
+
+/* What each picture's file adds round its square: its soft shadow, as Figma exports it, in
+   hundredths of the square. [top, right, bottom, left] */
+const GLASS = {
+  move: [0, 3.59, 8.21, 4.74],
+  notes: [0, 0.75, 0, 0],
+  online: [0, 4.32, 1.64, 7.6],
+  'too-late': [0, 4.06, 8.88, 5.36],
+  receipt: [0, 0, 2.19, 0],
+  help: [0, 0, 2.33, 0],
+};
+
+/** One of Figma's "Koott glass" pictures (1 Jan 2027) in a square of `size`; the shadow lies outside it. */
+export function Glass({ name, size, className }) {
+  const [top, right, bottom, left] = (GLASS[name] || [0, 0, 0, 0]).map((n) => (n * size) / 100);
+  const width = size + left + right;
+  const height = size + top + bottom;
+  return (
+    <span className={clsx(styles.glass, className)} data-glass={name} aria-hidden="true" style={{ width: size, height: size }}>
+      <Image unoptimized src={`/design/koott/glass-${name}.svg`} alt="" width={Math.round(width)} height={Math.round(height)} style={{ top: -top, left: -left, width, height, maxWidth: 'none' }} />
+    </span>
+  );
 }
 
 /** The lime main button of a screen, a link when `href` is given. */

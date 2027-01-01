@@ -149,7 +149,7 @@ test('Payments lists what was paid; the banner opens Refunds and View Details th
     await page.getByRole('link', { name: 'Help and care team' }).click();
     await expect(page).toHaveURL(/\/profile\/help$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Help and care team' })).toBeAttached();
-    await expect(page.getByRole('link', { name: 'Chat on WhatsApp' })).toHaveAttribute('href', /^https:\/\/wa\.me\//);
+    await expect(page.getByRole('link', { name: 'Chat with us' })).toHaveAttribute('href', /^https:\/\/wa\.me\//);
     await scanScreen(page, 'Help and care team');
     await page.getByRole('link', { name: 'Payments and refunds' }).click();
     await expect(page).toHaveURL(/\/profile\/payments$/);
@@ -218,21 +218,22 @@ test('the ⋮ menus open the change sheet where they are; Change therapist switc
     await expect(sheet).toBeHidden();
   });
 
-  await test.step('Change therapist on a single session: Joseph Kurian, Fri 11 Dec 7:30 PM → switch-therapist', async () => {
+  await test.step('Change therapist on a single session: Joseph Kurian, free at the same time and no dearer → switch-therapist', async () => {
     await page.goto(`/profile/sessions/${SINGLE_UPCOMING.id}`);
     await page.getByRole('button', { name: 'Reschedule or cancel' }).click();
     await sheet.getByRole('button', { name: /^Change therapist/ }).click();
     await expect(sheet.getByRole('heading', { name: 'Change therapist' })).toBeVisible();
     await scanScreen(page, 'Change sheet · therapists', { include: '[role="dialog"]' });
-    await sheet.getByRole('button', { name: /Joseph Kurian/ }).click();
-    await expect(sheet.getByRole('heading', { name: 'Choose a time with Joseph Kurian' })).toBeVisible();
-    await sheet.locator('[data-day="2026-12-11"]').click();
-    await sheet.getByRole('button', { name: '7:30 PM', exact: true }).click();
-    await sheet.getByRole('button', { name: 'Switch therapist' }).click();
+    await expect(sheet.getByRole('tab', { name: 'Free at 6:00 PM' })).toHaveAttribute('aria-selected', 'true');
+    await sheet.getByRole('button', { name: /^Joseph Kurian/ }).click();
+    await expect(sheet.getByRole('heading', { name: 'Review and pay' })).toBeVisible();
+    await scanScreen(page, 'Change sheet · review', { include: '[role="dialog"]' });
+    await sheet.getByRole('button', { name: 'Confirm change' }).click();
+    await expect(sheet.getByRole('heading', { name: 'Joseph is your therapist' })).toBeVisible();
+    await sheet.getByRole('button', { name: 'View session' }).click();
     await expect(sheet).toBeHidden();
-    await expect(page.getByText('Your session is now with Joseph Kurian. The new link is on its way.')).toBeVisible();
     const sw = api.requests.filter((r) => r.method === 'POST' && r.path === `/clients/sessions/${SINGLE_UPCOMING.id}/switch-therapist`);
-    expect(sw.map((r) => r.body)).toEqual([{ psychologist_id: 'a3f1c2d4-1111-4a6b-9c01-000000000006', new_date: '2026-12-11', new_time: '19:30:00' }]);
+    expect(sw.map((r) => r.body)).toEqual([{ psychologist_id: 'a3f1c2d4-1111-4a6b-9c01-000000000006', new_date: '2026-12-12', new_time: '18:00:00' }]);
   });
 
   await test.step('A pack session\'s switch goes to the team, with today\'s reason', async () => {

@@ -8,7 +8,7 @@
 import { ApiError } from '@/lib/api/errors';
 import {
   TEAM_CODES, approvalReason, attendText, cancelLabel, firstStep, hoursToStart, isAssessment, isPackageSession,
-  isSlotTaken, kindOfMenuKey, lateCopy, lateFor, movedToast, needsApproval, opsText, requestLabel, rescheduleBody,
+  isSlotTaken, kindOfMenuKey, lateCopy, lateFor, extraFor, tooLateCopy, needsApproval, opsText, requestLabel, rescheduleBody,
   sessionLine, slotKindOf, switchBody, switchKindOf, teamCode, withinChangeWindow,
 } from '../changeRules';
 
@@ -107,10 +107,23 @@ describe.each(ZONES)('with the machine in %s', (zone) => {
     expect(sessionLine(session({ scheduled_date: '2026-09-03', scheduled_time: '09:05:00' }))).toBe('Meera Nair · Thu, 3 Sept 2026 · 9:05 am');
   });
 
-  test('the toast after a move names the therapist, never by a pronoun', () => {
-    expect(movedToast({ psychologist: { first_name: 'Irene', last_name: 'Cherian' } })).toBe('Moved. Irene knows too');
-    expect(movedToast({ psychologist: { name: 'Dr. Meera Nair' } })).toBe('Moved. Meera knows too');
-    expect(movedToast({})).toBe('Moved. Your therapist knows too');
+  test('too late: why, per kind, with the therapist by name, never a pronoun', () => {
+    const irene = { psychologist: { first_name: 'Irene', last_name: 'Cherian' } };
+    expect(tooLateCopy('cancel', irene)).toEqual({
+      title: 'It’s too close to cancel',
+      body: 'Your session is less than 24 hours away and Irene has kept the time for you, so it can’t be cancelled or refunded.',
+    });
+    expect(tooLateCopy('reschedule', { psychologist: { name: 'Dr. Meera Nair' } }).body).toContain('Meera has kept the time for you, so it can’t be moved.');
+    expect(tooLateCopy('switch', {}).body).toContain('your therapist has kept');
+  });
+
+  test('what another therapist costs more: an individual session only, against what was paid', () => {
+    expect(extraFor({ price: 1300, amount: 1100 }, { price: 1300 })).toBe(200);
+    expect(extraFor({ price: 1100 }, { price: 1100 })).toBe(0);
+    expect(extraFor({ price: 1100 }, { price: 2000, individual_session_price: 900 })).toBe(-200);
+    expect(extraFor({ price: 1100, session_type: 'couple' }, { price: 1100 })).toBeNull();
+    expect(extraFor({ price: 1100 }, {})).toBeNull();
+    expect(extraFor({ price: 0 }, { price: 1100 })).toBeNull();
   });
 });
 

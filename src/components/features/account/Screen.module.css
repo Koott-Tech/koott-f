@@ -11,9 +11,9 @@
   font-family: var(--font-k-sans);
   -webkit-font-smoothing: antialiased;
 }
-/* Sheets inside these screens: the design's lighter dim and 28 corners. Two classes, so they win
+/* Sheets inside these screens: the design's lighter dim and 30 corners. Two classes, so they win
    over the dec12 scope's own values on the same element. */
-.page.page { --color-k-veil: var(--k-ses-veil); --radius-k-sheet: 28px; }
+.page.page { --color-k-veil: var(--k-ses-veil); --radius-k-sheet: 30px; }
 .page *,
 .page *::before,
 .page *::after { box-sizing: border-box; }
@@ -41,8 +41,9 @@
 .titleText { min-width: 0; }
 .title { margin: 0; color: inherit; font-family: inherit; font-size: 24px; font-weight: 600; line-height: 29px; letter-spacing: -.36px; overflow-wrap: anywhere; }
 .line { margin: 4px 0 0; color: var(--k-ses-soft); font-size: 15px; line-height: 21px; }
-.blend,
-.art { flex: none; mix-blend-mode: multiply; }
+.blend { flex: none; mix-blend-mode: multiply; }
+.glass { position: relative; display: block; flex: none; }
+.glass img { position: absolute; }
 
 .body { display: flex; flex: 1; flex-direction: column; gap: 14px; padding: 17px 16px 40px; }
 .body16 { gap: 16px; }
@@ -107,6 +108,7 @@
   text-decoration: none;
   cursor: pointer;
 }
+.tap68 { min-height: 68px; }
 .tapRow:disabled { cursor: default; }
 .tapText { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .tapTitle { font-size: 15.5px; font-weight: 600; line-height: 22px; }

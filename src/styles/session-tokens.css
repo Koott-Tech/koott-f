@@ -1,43 +1,54 @@
-/* The account and session screens' own values (Figma "Sessions" and "Account", 31 Dec 2026:
-   10946:9917 to 10947:10854). They sit beside tokens.css rather than in it: only these
+/* The account and session screens' own values (Figma "Sessions" and "Account",
+   11077:16415; greys as drawn again on 1 Jan 2027). They sit beside tokens.css rather than in it: only these
    screens, the resume card and the floating next-session card read them. */
 :root {
-  --k-ses-ink: #1C1D1B;
-  --k-ses-soft: #5F625D;
-  --k-ses-faint: #85877F;
-  --k-ses-off: #B4BAB6;
+  --k-ses-ink: #1C241F;
+  --k-ses-soft: #535E58;
+  --k-ses-faint: #6B746F;
+  --k-ses-off: #9CA49F;
   --k-ses-white: #FFFFFF;
-  --k-ses-edge: #E6EAE8;
+  --k-ses-edge: #E3E7E5;
   --k-ses-edge-ready: #D9E6F0;
-  --k-ses-line: #EDF1EF;
-  --k-ses-box-line: #E3E0D9;
-  --k-ses-quiet: #F1F4F3;
-  --k-ses-panel: #F4F7F7;
-  --k-ses-box: #F4F6F7;
-  --k-ses-track: #ECEFF0;
-  --k-ses-chip: #EEF3F1;
-  --k-ses-off-chip: #EEF1F0;
-  --k-ses-field-edge: #DDE4E1;
-  --k-ses-field-locked: #F6F8F7;
+  --k-ses-line: #F0F3F1;
+  --k-ses-box-line: #E3E7E5;
+  --k-ses-quiet: #F5F7F6;
+  --k-ses-panel: #F5F7F6;
+  --k-ses-box: #F5F7F6;
+  --k-ses-track: #F5F7F6;
+  --k-ses-chip: #F5F7F6;
+  --k-ses-off-chip: #F5F7F6;
+  --k-ses-field-edge: #E3E7E5;
+  --k-ses-field-locked: #F5F7F6;
   --k-ses-note-edge: #9CA49F;
-  --k-ses-grip: #D5DBD8;
+  --k-ses-grip: #CDD3CF;
   --k-ses-photo: linear-gradient(180deg, #EEF3EE 0%, #DDE7DF 100%);
   --k-ses-lime: linear-gradient(180deg, #E0FA9C 0%, #CFF571 100%);
+  --k-ses-lime-deep: linear-gradient(180deg, #DDF89A 0%, #D1F46E 100%); /* the next-session pill's View, a move's own button */
+  --k-ses-care: linear-gradient(180deg, #F2F6E9 0%, #FBFCF8 62%, #FFFFFF 100%); /* Talk to a person */
+  --k-ses-care-edge: #E9EEE6;
   --k-ses-avatar: #DFF6B4;
   --k-ses-avatar-ink: #3A5A10;
   --k-ses-good: #467A12;
   --k-ses-good-soft: #EEF6E2;
+  --k-ses-strip: linear-gradient(90deg, #8FD48D57 0%, #8FD48D0F 100%); /* over a card that starts within the hour */
+  --k-ses-strip-ink: #267A34;
+  --k-ses-strip-dot: #50BE5A;
+  --k-ses-strip-halo: #50BE5A47;
+  --k-ses-soon: #F1F9E4; /* "Join opens in 30 min" */
+  --k-ses-glass: #FFFFFF4D; /* the close button over the sky */
+  --k-ses-free: #2F7A34;
   --k-ses-info: #1D5F9F;
   --k-ses-info-soft: #E9F3FD;
   --k-ses-pip: #7CB320;
   --k-ses-pip-off: #E9EEEC;
   --k-ses-step: #7DB322;
-  --k-ses-step-off: #DFE6E2;
+  --k-ses-step-off: #E3E7E5;
   --k-ses-veil: #1215126B;
   --k-ses-shadow-card: 0 10px 26px #23403A0D, 0 1px 2px #23403A08;
   --k-ses-shadow-ready: 0 18px 40px #23403A1F, 0 2px 4px #23403A0A;
   --k-ses-shadow-menu: 0 18px 44px #23403A2E, 0 2px 6px #23403A0F;
   --k-ses-shadow-tab: 0 2px 4px #23403A0D, 0 1px 1px #23403A0F;
+  --k-ses-shadow-pill: 0 14px 5px #1C241F03, 0 8px 5px #1C241F05, 0 3px 3px #1C241F08, 0 1px 2px #1C241F0A;
   --k-ses-shadow-float: 0 18px 48px #1C170D1A, 0 2px 6px #1C170D0D;
   --k-ses-shadow-resume: 0 10px 30px #1C170D12, 0 1px 3px #1C170D0A;
   --k-ses-shadow-bar: 0 -8px 28px #1C170D0F;

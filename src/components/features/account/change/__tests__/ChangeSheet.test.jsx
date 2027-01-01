@@ -20,11 +20,13 @@ const api = {
 const refundIs = (refund) => api.getSessionRefund.mockResolvedValue({ success: true, data: { refund } });
 jest.mock('../../../../../lib/api/client', () => ({ clientApi: new Proxy({}, { get: (_, k) => (...a) => api[k](...a) }) }));
 const mockTherapists = jest.fn();
-jest.mock('../../../../../lib/api/public', () => ({ publicApi: { therapists: { all: (...a) => mockTherapists(...a) } } }));
+const mockOrder = jest.fn();
+jest.mock('../../../../../lib/api/public', () => ({ publicApi: { therapists: { all: (...a) => mockTherapists(...a), order: (...a) => mockOrder(...a) } } }));
 const mockClear = jest.fn(() => Promise.resolve());
 jest.mock('../../../../../lib/api/useApi', () => ({ clearClientReads: (...a) => mockClear(...a) }));
-const mockToast = jest.fn();
-jest.mock('../../../../primitives/Toast', () => ({ showToast: (...a) => mockToast(...a) }));
+const mockPush = jest.fn();
+let mockPath = '/profile/sessions';
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush }), usePathname: () => mockPath }));
 const mockSlots = jest.fn();
 jest.mock('../../../../../lib/sessionSlots', () => ({
   ...jest.requireActual('../../../../../lib/sessionSlots'),
@@ -69,7 +71,10 @@ beforeAll(() => {
 afterAll(() => jest.useRealTimers());
 beforeEach(() => {
   Object.values(api).forEach((f) => f.mockReset());
-  [mockTherapists, mockClear, mockToast, mockSlots, onClose, onChanged].forEach((f) => f.mockClear());
+  mockPath = '/profile/sessions';
+  mockOrder.mockReset();
+  mockOrder.mockResolvedValue({ data: { order: [] } });
+  [mockTherapists, mockClear, mockPush, mockSlots, onClose, onChanged].forEach((f) => f.mockClear());
   refundIs('automatic');
   mockSlots.mockImplementation(async () => ({ '2026-12-11': [FRI_1930, FRI_2030] }));
 });
@@ -193,14 +198,13 @@ describe('cancel', () => {
     expect(within(dialog()).getByRole('status')).toHaveTextContent('Your session is cancelled.');
   });
 
-  test('koott-b says WITHIN_24H (the window crossed meanwhile): the late step, "No refund"', async () => {
+  test('koott-b says WITHIN_24H (the window crossed meanwhile): the too close to cancel', async () => {
     api.cancelSession.mockRejectedValue(apiError({ status: 409, code: 'WITHIN_24H', message: "Your session is less than 24 hours away, so it can't be cancelled here and isn't refunded." }));
     await open(base, 'cancel');
     await press('Cancel and get a refund');
     await press('Yes, cancel');
-    expect(screen.getByRole('heading', { name: 'Cancel this session?' })).toBeInTheDocument();
-    expect(within(dialog()).getByText('No refund')).toBeInTheDocument();
-    expect(within(dialog()).getByText(/so it can't be cancelled here and isn't refunded\./)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'It’s too close to cancel' })).toBeInTheDocument();
+    expect(within(dialog()).getByText('Your session is less than 24 hours away and Meera has kept the time for you, so it can’t be cancelled or refunded.')).toBeInTheDocument();
   });
 
   test('no answer (network or timeout) stays here with the message, never the late step', async () => {
@@ -217,18 +221,19 @@ describe('cancel', () => {
 describe('the late step', () => {
   const soon = { ...base, scheduled_date: '2026-12-08', scheduled_time: '20:00:00' };
 
-  test('under 24 hours, Reschedule goes straight to it: a request to the team, or WhatsApp to Operations', async () => {
-    api.requestSessionChange.mockResolvedValue({ success: true, message: 'Your request has been sent to our team. We will contact you soon.' });
-    await open(soon, 'reschedule');
-    expect(screen.getByRole('heading', { name: 'Change date & time' })).toBeInTheDocument();
-    expect(within(dialog()).getByText('Less than 24 hours to go')).toBeInTheDocument();
-    expect(within(dialog()).getByText('Your session stays as it is until our team gets back to you.')).toBeInTheDocument();
-    expect(within(dialog()).getByRole('link', { name: /Talk to Operations on WhatsApp/ })).toHaveAttribute('href',
-      `https://wa.me/918606040400?text=${encodeURIComponent("Hi Koott, I'd like to reschedule my session with Meera Nair on Tue, 8 Dec 2026 at 8:00 pm.")}`);
-    await press('Send a request to our team');
-    expect(api.requestSessionChange).toHaveBeenCalledWith('s1', 'reschedule');
-    expect(within(dialog()).getByRole('status')).toHaveTextContent('Your request has been sent to our team. We will contact you soon.');
-    expect(onChanged).toHaveBeenCalled();
+  test.each([
+    ['reschedule', 'move', 'be moved', 'reschedule'],
+    ['switch', 'change therapist', 'go to someone else', 'change the therapist for'],
+    ['cancel', 'cancel', 'be cancelled or refunded', 'cancel'],
+  ])('under 24 hours, %s says why, keeps the session, and offers a person (Figma 7.16)', async (kind, title, cant, asks) => {
+    await open(soon, kind);
+    expect(screen.getByRole('heading', { name: `It’s too close to ${title}` })).toBeInTheDocument();
+    expect(within(dialog()).getByText(`Your session is less than 24 hours away and Meera has kept the time for you, so it can’t ${cant}.`)).toBeInTheDocument();
+    expect(within(dialog()).getByRole('link', { name: 'Something urgent? Talk to our care team' })).toHaveAttribute('href',
+      `https://wa.me/918606040400?text=${encodeURIComponent(`Hi Koott, I'd like to ${asks} my session with Meera Nair on Tue, 8 Dec 2026 at 8:00 pm.`)}`);
+    await press('Keep my session');
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(api.requestSessionChange).not.toHaveBeenCalled();
   });
 
   test('a request of this kind already with the team says so, without sending another', async () => {
@@ -247,7 +252,7 @@ describe('the late step', () => {
 });
 
 describe('change date & time', () => {
-  test('a free time, then the check: from, to, ₹0; the IST date and time are sent, and the toast', async () => {
+  test('a free time, then the check: from, to, ₹0; the IST date and time are sent, and Session moved', async () => {
     api.rescheduleSession.mockResolvedValue({ success: true, message: 'Session rescheduled successfully', data: {} });
     await open(base, 'reschedule');
     await waitFor(() => expect(mockSlots).toHaveBeenCalled());
@@ -260,9 +265,16 @@ describe('change date & time', () => {
     expect(api.rescheduleSession).not.toHaveBeenCalled();
     await press('Move session');
     expect(api.rescheduleSession).toHaveBeenCalledWith('s1', { new_date: '2026-12-11', new_time: '19:30:00', psychologist_id: 'p1', reason: undefined });
-    expect(mockToast).toHaveBeenCalledWith('Moved. Meera knows too', { icon: 'check' });
-    expect(onClose).toHaveBeenCalled();
     expect(onChanged).toHaveBeenCalled();
+    // The full page (Figma 7.9b): what it is now, what it was, and that it was free.
+    expect(screen.getByRole('heading', { name: 'Session moved' })).toBeInTheDocument();
+    expect(dialog()).toHaveTextContent('Meera knows too');
+    expect(dialog()).toHaveTextContent('DateFri, 11 DecWas Thu, 10 DecTime7:30 PM ISTWas 6:00 PM');
+    expect(dialog()).toHaveTextContent('Moving feeFree');
+    expect(onClose).not.toHaveBeenCalled();
+    await press('View session');
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith('/profile/sessions/s1');
   });
 
   test('a client in London checks both times in the clock they picked in', async () => {
@@ -306,7 +318,7 @@ describe('change date & time', () => {
     await press('Request Reschedule');
     expect(api.rescheduleSession).toHaveBeenCalledWith('s1', { new_date: '2026-12-11', new_time: '19:30:00', psychologist_id: 'p1', reason: 'Work trip' });
     expect(within(dialog()).getByRole('status')).toHaveTextContent('Reschedule request sent to admin for approval');
-    expect(mockToast).not.toHaveBeenCalled();
+    expect(screen.queryByRole('heading', { name: 'Session moved' })).toBeNull();
   });
 
   test.each([
@@ -328,7 +340,7 @@ describe('change date & time', () => {
     await press('Book 8:30 PM instead');
     await press('Move session');
     expect(api.rescheduleSession).toHaveBeenLastCalledWith('s1', { new_date: '2026-12-11', new_time: '20:30:00', psychologist_id: 'p1', reason: undefined });
-    expect(mockToast).toHaveBeenCalledWith('Moved. Meera knows too', { icon: 'check' });
+    expect(screen.getByRole('heading', { name: 'Session moved' })).toBeInTheDocument();
   });
 
   test.each([
@@ -358,12 +370,12 @@ describe('change date & time', () => {
     await press('7:30 PM');
     await press('Move session');
     expect(api.rescheduleSession).toHaveBeenCalledWith('s1', { new_date: '2026-12-11', new_time: '19:30:00', psychologist_id: 'p1', reason: undefined });
-    expect(mockToast).toHaveBeenCalled();
+    expect(screen.getByRole('heading', { name: 'Session moved' })).toBeInTheDocument();
   });
 
-  test.each(['reschedule', 'cancel'])('one minute under 24 hours, seen from New York: %s is the team\'s', async (kind) => {
+  test.each(['reschedule', 'cancel'])('one minute under 24 hours, seen from New York: %s says it is too close', async (kind) => {
     await open({ ...base, scheduled_date: '2026-12-09', scheduled_time: '09:59:00' }, kind, 'America/New_York');
-    expect(within(dialog()).getByRole('button', { name: /Send a/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^It’s too close to/ })).toBeInTheDocument();
     expect(mockSlots).not.toHaveBeenCalled();
   });
 
@@ -373,7 +385,7 @@ describe('change date & time', () => {
     await pickFriday();
     await press('Move session');
     expect(within(dialog()).getByRole('status')).toHaveTextContent('Reschedule request sent to admin for approval');
-    expect(mockToast).not.toHaveBeenCalled();
+    expect(screen.queryByRole('heading', { name: 'Session moved' })).toBeNull();
   });
 
   test('a 500 or no answer: the message here, the time kept, never the late step', async () => {
@@ -401,43 +413,105 @@ describe('change date & time', () => {
 });
 
 describe('change therapist', () => {
-  const others = { data: { psychologists: [MEERA, { id: 'p6', first_name: 'Joseph', last_name: 'Kurian', name: 'Joseph Kurian', designation: 'Psychologist' }] } };
+  const JOSEPH = { id: 'p6', first_name: 'Joseph', last_name: 'Kurian', name: 'Joseph Kurian', designation: 'Psychologist', price: 1100, experience_years: 4, languages: ['Malayalam', 'English', 'Tamil'] };
+  const others = { data: { psychologists: [MEERA, JOSEPH] } };
+  // Thursday 6:00 PM, the session's own time.
+  const THU_1800 = { date: '2026-12-10', time: '18:00:00', startsAt: '2026-12-10T12:30:00.000Z', label: '6:00 PM' };
+  const tab = (name) => act(async () => { fireEvent.click(within(dialog()).getByRole('tab', { name })); });
+  const row = (name) => within(dialog()).getByRole('button', { name: new RegExp(`^${name}`) });
+  const freeAtSix = (...ids) => mockSlots.mockImplementation(async (id, from) => (from === '2026-12-10' && ids.includes(id) ? { '2026-12-10': [THU_1800] } : { '2026-12-11': [FRI_1930, FRI_2030] }));
 
-  test('the others, Choose, a time with them: switch-therapist with the IST date and time', async () => {
+  test('free at the same time and at the same price: review at ₹0, Confirm change, and the new therapist', async () => {
     mockTherapists.mockResolvedValue(others);
+    freeAtSix('p6');
     api.switchTherapist.mockResolvedValue({ success: true, message: "Your session is now with Joseph. You'll get the new joining link on WhatsApp and email." });
     await open(base, 'switch');
-    expect(within(dialog()).queryByText('Meera Nair', { selector: 'span' })).toBeNull();
-    await press(/Joseph Kurian\s*Psychologist\s*Choose/);
-    expect(screen.getByRole('heading', { name: 'Choose a time with Joseph Kurian' })).toBeInTheDocument();
-    expect(mockSlots.mock.calls.at(-1)[0]).toBe('p6');
-    await pickFriday();
-    await press('Switch therapist');
-    expect(api.switchTherapist).toHaveBeenCalledWith('s1', { psychologist_id: 'p6', new_date: '2026-12-11', new_time: '19:30:00' });
-    expect(mockToast).toHaveBeenCalledWith('Your session is now with Joseph Kurian. The new link is on its way.');
+    expect(within(dialog()).getByText('You only pay the difference.')).toBeInTheDocument();
+    expect(within(dialog()).getByRole('tab', { name: 'Free at 6:00 PM' })).toHaveAttribute('aria-selected', 'true');
+    expect(row('Meera Nair')).toHaveTextContent('Now');
+    expect(row('Joseph Kurian')).toHaveTextContent('Joseph KurianPsychologist4+ yrs, Malayalam and 2 moreSame price');
+    await act(async () => { fireEvent.click(row('Joseph Kurian')); });
+    expect(screen.getByRole('heading', { name: 'Review and pay' })).toBeInTheDocument();
+    expect(dialog()).toHaveTextContent(/MeeraUntil now.*JosephFrom nowWhenThu, 10 Dec, 6:00 PMStays the same/);
+    expect(dialog()).toHaveTextContent('1 session with Joseph₹1,100Already paid− ₹1,100To pay₹0');
+    expect(api.switchTherapist).not.toHaveBeenCalled();
+    await press('Confirm change');
+    expect(api.switchTherapist).toHaveBeenCalledWith('s1', { psychologist_id: 'p6', new_date: '2026-12-10', new_time: '18:00:00' });
     expect(onChanged).toHaveBeenCalled();
+    expect(screen.getByRole('heading', { name: 'Joseph is your therapist' })).toBeInTheDocument();
+    expect(dialog()).toHaveTextContent('Same time, same plan');
+    expect(dialog()).toHaveTextContent('Paid today₹0');
   });
 
-  test('someone taking no bookings is listed, not offered (story 2.4)', async () => {
-    mockTherapists.mockResolvedValue({ data: { psychologists: [MEERA, { id: 'p6', name: 'Joseph Kurian', designation: 'Psychologist', bookable: false }, { id: 'p7', name: 'Devi Pillai', designation: 'Psychiatrist', bookable: true }] } });
+  test('from Everyone, not free at that time: a time first, then the review', async () => {
+    mockTherapists.mockResolvedValue(others);
+    freeAtSix();
+    api.switchTherapist.mockResolvedValue({ success: true });
     await open(base, 'switch');
-    expect(within(dialog()).getByText('Joseph Kurian')).toBeInTheDocument();
-    expect(within(dialog()).getByText('Not taking new bookings')).toBeInTheDocument();
-    expect(within(dialog()).queryByRole('button', { name: /Joseph Kurian/ })).toBeNull();
-    expect(within(dialog()).getByRole('button', { name: /Devi Pillai/ })).toBeInTheDocument();
+    expect(within(dialog()).getByText('Nobody else is free at 6:00 PM.')).toBeInTheDocument();
+    await tab('Everyone');
+    await act(async () => { fireEvent.click(row('Joseph Kurian')); });
+    expect(screen.getByRole('heading', { name: 'Choose a time with Joseph Kurian' })).toBeInTheDocument();
+    await pickFriday();
+    expect(dialog()).toHaveTextContent('Was Thu, 10 Dec, 6:00 PM');
+    await press('Confirm change');
+    expect(api.switchTherapist).toHaveBeenCalledWith('s1', { psychologist_id: 'p6', new_date: '2026-12-11', new_time: '19:30:00' });
+    expect(dialog()).toHaveTextContent('Your new link is on its way');
+    expect(dialog()).toHaveTextContent('DateFri, 11 DecWas Thu, 10 Dec');
   });
+
+  test('one who costs more: the difference, and our team arranges it; nothing asks for money', async () => {
+    mockTherapists.mockResolvedValue({ data: { psychologists: [MEERA, { ...JOSEPH, price: 1300 }] } });
+    freeAtSix('p6');
+    await open(base, 'switch');
+    expect(row('Joseph Kurian')).toHaveTextContent('+ ₹200a session');
+    await act(async () => { fireEvent.click(row('Joseph Kurian')); });
+    expect(within(dialog()).getByText("Joseph's sessions cost more than you paid, so our team needs to arrange this switch.")).toBeInTheDocument();
+    expect(dialog()).not.toHaveTextContent(/to pay|agree/i);
+    await press('Send a request to our team');
+    expect(api.requestSessionChange).toHaveBeenCalledWith('s1', 'switch');
+    expect(api.switchTherapist).not.toHaveBeenCalled();
+  });
+
+  test('one who costs less: no sum that does not add up, and nothing promised back', async () => {
+    mockTherapists.mockResolvedValue({ data: { psychologists: [MEERA, { ...JOSEPH, price: 900 }] } });
+    freeAtSix('p6');
+    await open(base, 'switch');
+    expect(row('Joseph Kurian')).toHaveTextContent('No extra');
+    await act(async () => { fireEvent.click(row('Joseph Kurian')); });
+    expect(dialog().querySelectorAll('dl')[1]).toHaveTextContent(/^To pay₹0$/);
+  });
+
+  test('someone taking no bookings is not offered (story 2.4); one free only later is not asked about', async () => {
+    mockTherapists.mockResolvedValue({ data: { psychologists: [MEERA, { ...JOSEPH, bookable: false }, { id: 'p7', name: 'Devi Pillai', designation: 'Psychiatrist', bookable: true }] } });
+    mockOrder.mockResolvedValue({ data: { order: [{ id: 'p7', nextAvailableAt: '2026-12-20T04:30:00.000Z' }] } });
+    await open(base, 'switch');
+    expect(mockSlots).not.toHaveBeenCalled();
+    await tab('Everyone');
+    expect(within(dialog()).queryByText('Joseph Kurian')).toBeNull();
+    expect(row('Devi Pillai')).toBeInTheDocument();
+  });
+
+  test('a tap on the one they have keeps them', async () => {
+    mockTherapists.mockResolvedValue(others);
+    await open(base, 'switch');
+    await act(async () => { fireEvent.click(row('Meera Nair')); });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  const toTimes = async (name) => { await tab('Everyone'); await act(async () => { fireEvent.click(row(name)); }); };
 
   test('with another therapist a consultation still asks for individual times', async () => {
     mockTherapists.mockResolvedValue(others);
     await open({ ...base, package: { package_type: 'psychiatry_15' } }, 'switch');
-    await press(/Joseph Kurian\s*Psychologist\s*Choose/);
+    await toTimes('Joseph Kurian');
     expect(mockSlots.mock.calls.at(-1)[3]).toBe('individual');
   });
 
   test('with another psychiatrist a consultation asks for its own 15 minutes', async () => {
     mockTherapists.mockResolvedValue({ data: { psychologists: [MEERA, { id: 'p7', first_name: 'Devi', last_name: 'Pillai', name: 'Devi Pillai', designation: 'Psychiatrist' }] } });
     await open({ ...base, package: { package_type: 'psychiatry_15' } }, 'switch');
-    await press(/Devi Pillai\s*Psychiatrist\s*Choose/);
+    await toTimes('Devi Pillai');
     expect(mockSlots.mock.calls.at(-1)[3]).toBe('psychiatry_15');
   });
 
@@ -445,26 +519,39 @@ describe('change therapist', () => {
     mockTherapists.mockResolvedValue(others);
     api.switchTherapist.mockRejectedValueOnce(apiError({ status: 409, message: 'The new therapist is not free then — it overlaps another booking at 7:30 PM IST. Pick another time.' }));
     await open({ ...base, package: { package_type: 'cs_init_child' } }, 'switch');
-    await press(/Joseph Kurian/);
+    await toTimes('Joseph Kurian');
     await pickFriday();
     const reads = mockSlots.mock.calls.length;
-    await press('Switch therapist');
+    await press('Confirm change');
     expect(within(dialog()).getByRole('alert')).toHaveTextContent('Oops! That slot was just booked');
     expect(mockSlots.mock.calls.length).toBeGreaterThan(reads);
     mockSlots.mock.calls.forEach((call) => expect(call[3]).toBe('cs_init_child'));
   });
 
-  test('koott-b says NEEDS_TEAM (they cost more than was paid): the late step with koott-b\'s words', async () => {
+  test('koott-b says NEEDS_TEAM: the late step with koott-b\'s words', async () => {
     mockTherapists.mockResolvedValue(others);
     const words = "Joseph Kurian's sessions cost more than you paid, so our team needs to arrange this switch. Send a request or talk to us on WhatsApp.";
     api.switchTherapist.mockRejectedValue(apiError({ status: 409, code: 'NEEDS_TEAM', message: words }));
     await open(base, 'switch');
-    await press(/Joseph Kurian/);
+    await toTimes('Joseph Kurian');
     await pickFriday();
-    await press('Switch therapist');
+    await press('Confirm change');
     expect(screen.getByRole('heading', { name: 'Change therapist' })).toBeInTheDocument();
     expect(within(dialog()).getByText(words)).toBeInTheDocument();
     await press('Send a request to our team');
     expect(api.requestSessionChange).toHaveBeenCalledWith('s1', 'switch');
+  });
+});
+
+describe('the page after a change', () => {
+  test('on the session\'s own page View session only closes', async () => {
+    mockPath = '/profile/sessions/s1';
+    api.rescheduleSession.mockResolvedValue({ success: true, message: 'Session rescheduled successfully', data: {} });
+    await open(base, 'reschedule');
+    await pickFriday();
+    await press('Move session');
+    await press('View session');
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(mockPush).not.toHaveBeenCalled();
   });
 });
