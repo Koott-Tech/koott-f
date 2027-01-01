@@ -30,7 +30,6 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { useRouter } from 'next/navigation';
 import { UNSAFE_PortalProvider } from 'react-aria';
 import clsx from 'clsx';
-import Image from 'next/image';
 
 import { StoryViewer } from '@/components/composites/StoryViewer';
 import { VOICE_PLACEHOLDER } from '@/components/composites/TherapistCard';
@@ -89,7 +88,7 @@ const I = {
   back: <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M11.25 13.5 6.75 9l4.5-4.5" {...S} /></svg>,
   share: <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M15.75 9v3.15c0 1.26 0 1.89-.245 2.371a2.25 2.25 0 0 1-.984.984c-.48.245-1.11.245-2.371.245h-6.3c-1.26 0-1.89 0-2.371-.245a2.25 2.25 0 0 1-.984-.984C2.25 14.041 2.25 13.41 2.25 12.15V9M6 5.25l3-3 3 3M9 2.25v9" {...S} /></svg>,
   plus: <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3.75 9h10.5" {...S} /><path d="M9 3.75v10.5" {...S} /></svg>,
-  play: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.3v11.4l9.2-5.7-9.2-5.7Z" fill="currentColor" /></svg>,
+  play: <svg viewBox="3 2.9 14.2 14.2" aria-hidden="true"><path d="M6.5 4.3v11.4l9.2-5.7-9.2-5.7Z" fill="currentColor" /></svg>,
   pause: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.5h2.6v11H6.5zM10.9 4.5h2.6v11h-2.6z" fill="currentColor" /></svg>,
   headphones: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3v5ZM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3v5Z" {...S} /></svg>,
 };
@@ -368,6 +367,9 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
           </div>
 
           <header className={styles.hero}>
+            <span className={styles.backdrop} aria-hidden="true">
+              <img src="/design/profile5/wordmark.webp" alt="" style={{ width: 402, height: 222.333 }} />
+            </span>
             <div className={styles.portrait}>
               {hasStories ? (
                 <button type="button" className={styles.avatarOpen} onClick={() => setViewer({ mode: 'story', start: 0 })}
@@ -416,7 +418,7 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
                 )}
                 {fullyBooked && (
                   <div className={clsx(styles.note, styles.full, 'km-swap')} data-fully-booked="">
-                    <Image src="/design/objects/full.webp" alt="" width={42} height={42} style={{ width: 42, height: 42 }} />
+                    <img src="/design/koott/glass-fully-booked.svg" alt="" style={{ width: 41.766, height: 42.679 }} />
                     <span className={styles.noteText}>
                       <span className={styles.noteTitle}>Fully booked right now</span>
                       <span className={styles.noteSub}>We’ll WhatsApp you when a time opens</span>
@@ -436,7 +438,7 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
                 {languages.length > 0 && (
                   <ul className={styles.langs} aria-label="Languages">
                     <li className={styles.speaks}>
-                      <img src="/design/profile3/translate.svg" alt="" style={{ width: 18, height: 18 }} />Speaks
+                      <img src="/design/profile5/translate.svg" alt="" style={{ width: 18, height: 18 }} />Speaks
                     </li>
                     {languages.map((l) => <li className={styles.lang} key={l}>{l}</li>)}
                   </ul>
@@ -644,8 +646,7 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
                             </span>
                             {time && (
                               <span className={styles.badge}>
-                                <img src="/design/profile3/tile-play.svg" alt="" style={{ width: 10, height: 10 }} />
-                                <span>{time}</span>
+                                {time}
                               </span>
                             )}
                           </span>

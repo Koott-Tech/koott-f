@@ -78,7 +78,9 @@ describe('StoryViewer', () => {
     expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
     expect(screen.getByRole('slider', { name: 'Seek' })).toBeInTheDocument();
     expect(screen.getByText('Swipe up for the next video')).toBeInTheDocument();
-    expect(screen.getByText('A short hello')).toBeInTheDocument();
+    // The 1 Jan frame draws no title; a screen reader still hears it, on the video.
+    expect(screen.queryByText('A short hello')).toBeNull();
+    expect(screen.getByLabelText('A short hello')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Book a session' })).toBeNull();
     expect(onSeen).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }));

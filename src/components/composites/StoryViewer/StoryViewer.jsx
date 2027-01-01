@@ -9,14 +9,13 @@
  *                 the picture, and the name alone underneath. A tap on the right third goes on, on the
  *                 left third goes back, in the middle pauses or resumes; pressing
  *                 and holding anywhere pauses until the finger lifts.
- *   mode="video"  Figma 8012:21196: one video with a glass play button and a
+ *   mode="video"  Figma 10872:18520 (1 Jan): one video with a glass play button and a
  *                 scrubber, the next one a swipe up (or a flick of the wheel, or
  *                 the down arrow) away, "Swipe up for the next video".
  *
  * Both draw the same shell: a card on the near-black page, the header inside it,
  * and the person with "Book a session" underneath (their 52 px photo on a 2 px
- * lime ring). The header's left button (a chevron in a story, ✕ over a video; "Close"
- * in both) is the only one that closes it, with Escape; mute sits on the right, only
+ * lime ring). The header's left button (a chevron, "Close") is the only one that closes it, with Escape; mute sits on the right, only
  * for a clip with sound (18 Dec, S1/S2).
  *
  * What plays depends on the link:
@@ -40,19 +39,14 @@ import styles from './StoryViewer.module.css';
 
 const STORY_SECONDS = 7; // a clip we cannot time ourselves
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.67, strokeLinecap: 'round', strokeLinejoin: 'round' };
-/* The speaker of Figma's volume-max (10945:12194), shared by the two story icons. */
+/* The speaker of Figma's volume-max (10945:12194), shared by the two sound icons. */
 const SPEAKER = 'M8.0286 3.63807L5.39052 6.27614C5.2464 6.42027 5.17433 6.49233 5.09024 6.54387C5.01568 6.58956 4.93439 6.62323 4.84936 6.64364C4.75345 6.66667 4.65154 6.66667 4.44772 6.66667H3C2.53329 6.66667 2.29993 6.66667 2.12167 6.75749C1.96487 6.83739 1.83739 6.96487 1.75749 7.12167C1.66667 7.29993 1.66667 7.53329 1.66667 8V12C1.66667 12.4667 1.66667 12.7001 1.75749 12.8783C1.83739 13.0351 1.96487 13.1626 2.12167 13.2425C2.29993 13.3333 2.53329 13.3333 3 13.3333H4.44772C4.65154 13.3333 4.75345 13.3333 4.84936 13.3564C4.93439 13.3768 5.01568 13.4104 5.09024 13.4561C5.17433 13.5077 5.2464 13.5797 5.39052 13.7239L8.0286 16.3619C8.38558 16.7189 8.56407 16.8974 8.71731 16.9095C8.85027 16.9199 8.98021 16.8661 9.06684 16.7647C9.16667 16.6478 9.16667 16.3954 9.16667 15.8905V4.10948C9.16667 3.60463 9.16667 3.35221 9.06684 3.23532C8.98021 3.1339 8.85027 3.08008 8.71731 3.09054C8.56407 3.1026 8.38558 3.28109 8.0286 3.63807Z';
 const V = {
-  close: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" {...S} /></svg>,
   back: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 15 7.5 10l5-5" {...S} /></svg>,
   max: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.4566 4.16667C17.6377 5.80853 18.3333 7.82303 18.3333 10C18.3333 12.177 17.6377 14.1915 16.4566 15.8333M13.1211 6.66667C13.7802 7.61153 14.1667 8.76063 14.1667 10C14.1667 11.2394 13.7802 12.3885 13.1211 13.3333" {...S} /><path d={SPEAKER} {...S} /></svg>,
   off: <svg viewBox="0 0 20 20" aria-hidden="true"><path d={SPEAKER} {...S} /><path d="m13.5 7.75 4.5 4.5M18 7.75l-4.5 4.5" {...S} /></svg>,
-  loud: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10.4 3.6 6.7 6.5H3.9v7h2.8l3.7 2.9V3.6Z" {...S} /><path d="M14 7a4 4 0 0 1 0 6" {...S} /><path d="M16.3 4.8a7 7 0 0 1 0 10.4" {...S} /></svg>,
-  muted: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10.4 3.6 6.7 6.5H3.9v7h2.8l3.7 2.9V3.6Z" {...S} /><path d="m14 8 4 4M18 8l-4 4" {...S} /></svg>,
   play: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5-12-7.5Z" fill="currentColor" /></svg>,
   pause: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4.5h3.2v15H7.5zM13.3 4.5h3.2v15h-3.2z" fill="currentColor" /></svg>,
-  tick: <svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="currentColor" /><path d="m4.4 7.2 1.8 1.8 3.4-3.6" fill="none" stroke="var(--color-k-surface-media-dark)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>,
-  swipe: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16.5v-13M5.8 7.7 10 3.5l4.2 4.2" {...S} /></svg>,
 };
 
 /* ── what kind of link is this? ──────────────────────────────────────────── */
@@ -270,6 +264,7 @@ export function StoryViewer({
           key={clip.url + at}
           ref={video}
           src={clip.url}
+          aria-label={clip.title || undefined}
           poster={ownPicture(clip.poster || clip.thumb) || undefined}
           autoPlay
           playsInline
@@ -331,7 +326,7 @@ export function StoryViewer({
 
           <div className={styles.head}>
             <button type="button" className={styles.round} onClick={close} aria-label="Close">
-              {story ? V.back : V.close}
+              {V.back}
             </button>
 
             {story ? (
@@ -350,7 +345,7 @@ export function StoryViewer({
             {kind === 'file' ? (
               <button type="button" className={styles.round} onClick={() => setMuted((m) => !m)}
                 aria-label={muted ? 'Unmute' : 'Mute'}>
-                {story ? (muted ? V.off : V.max) : (muted ? V.muted : V.loud)}
+                {muted ? V.off : V.max}
               </button>
             ) : null}
           </div>
@@ -397,16 +392,15 @@ export function StoryViewer({
             <span className={styles.whoText}>
               <span className={styles.name}>
                 <span>{name}</span>
-                {verified && (story ? <img src="/design/profile4/story-verified.svg" alt="" style={{ width: 14, height: 14 }} /> : V.tick)}
+                {verified && <img src="/design/profile4/story-verified.svg" alt="" style={{ width: 14, height: 14 }} />}
               </span>
-              {!story && clip?.title && <span className={styles.cap}>{clip.title}</span>}
             </span>
           </div>
           {onBook && <button type="button" className={styles.go} onClick={() => { onBook(); }}>Book a session</button>}
         </div>
 
         {!story && clips.length > 1 && (
-          <p className={styles.hint}>{V.swipe}Swipe up for the next video</p>
+          <p className={styles.hint}><img src="/design/profile5/swipe-up.svg" alt="" style={{ width: 20, height: 20 }} />Swipe up for the next video</p>
         )}
       </div>
     </div>

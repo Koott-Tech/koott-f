@@ -69,7 +69,7 @@ export function IntroPlayer({ src, first }) {
         <span className={styles.meetTime}>{playing && seconds ? clock(at) || '0:00' : clock(seconds)}</span>
       </div>
       <span className={styles.hear}>
-        <img className={styles.hearTab} src="/design/profile4/hear-tab.svg" alt="" style={{ width: 269.355, height: 28 }} />
+        <img className={styles.hearTab} src="/design/profile5/hear-tab.svg" alt="" style={{ width: 269.355, height: 28 }} />
         <span className={styles.hearLabel}>Hear {first}</span>
       </span>
     </div>

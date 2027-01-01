@@ -15,6 +15,7 @@
   --page: var(--k-neutral-0);
   --round: var(--k-ref-profile-round);
   position: relative;
+  overflow-x: clip; /* the hero's backdrop is as wide as the screen */
   background: var(--page);
   color: var(--ink);
   font-family: var(--font-k-sans);
@@ -31,16 +32,15 @@
 
 .wrap { max-width: var(--w); margin: 0 auto; }
 
-/* ── back · name · share: 56 tall once pinned (Figma 10905:9761), 8 px lower at rest,
-   where Figma has the phone's own status bar. ── */
+/* ── back · name · share: 56 tall, at rest and once pinned (Figma 10985:17220, 10905:9761) ── */
 .bar {
   position: sticky;
-  top: calc(var(--top) - 8px);
+  top: var(--top);
   z-index: 6;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--spacing-k-16) var(--pad) var(--spacing-k-8);
+  padding: var(--spacing-k-8) var(--pad);
   pointer-events: none; /* the photo reaches up between the buttons */
 }
 .bar > * { pointer-events: auto; }
@@ -77,9 +77,11 @@
   width: 40px;
   height: 40px;
   border-radius: var(--radius-k-full);
-  background: var(--round);
+  background: var(--k-neutral-0);
   color: var(--ink);
+  transition: background-color var(--km-dur-swap) var(--km-ease-out);
 }
+.bar[data-pinned] .round { background: var(--round); }
 .round svg { width: 18px; height: 18px; }
 /* Story 3.11: a 44 × 44 hit area around the button (WCAG 2.5.8); it draws nothing. */
 .round, .meetPlay { position: relative; }
@@ -100,8 +102,22 @@
 .pill span:last-child { font-size: 15px; font-weight: 600; line-height: 21px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pillInitials { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: var(--radius-k-full); background: var(--quiet); font-size: 11px; font-weight: 600; }
 
-/* ── hero: plain white; the 150 photo starts 10 px above the bar's foot (Figma 10905:9837) ── */
-.hero { display: flex; flex-direction: column; align-items: center; margin-top: -18px; padding-bottom: 30px; background: var(--k-neutral-0); }
+/* ── hero (Figma 10985:17209): warm-neutral-100 fading to white behind the bar and the
+   photo, the koott wordmark pressed into it; the 150 photo starts 18 px above the bar's
+   foot. --lead is the room above the photo, which the backdrop reaches up through. ── */
+.hero { --lead: 38px; position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; margin-top: -18px; padding-bottom: 30px; }
+.backdrop {
+  position: absolute;
+  z-index: -1;
+  top: calc(-1 * var(--lead));
+  bottom: 0;
+  left: calc(50% - 50vw);
+  width: 100vw;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--k-warm-neutral-100) 0%, var(--k-neutral-0) 100%);
+  pointer-events: none;
+}
+.backdrop img { position: absolute; left: 50%; top: calc(var(--lead) + 23.667px); max-width: none; transform: translateX(-50%); }
 .portrait { display: flex; justify-content: center; width: 100%; }
 .avatarOpen { position: relative; display: block; border-radius: var(--radius-k-full); -webkit-tap-highlight-color: transparent; }
 .avatar {
@@ -207,13 +223,13 @@
 .note { display: flex; align-items: center; gap: var(--spacing-k-12); min-height: 70px; margin: 0 var(--pad); border-radius: 22px; corner-shape: var(--k-corner); }
 .pack { justify-content: space-between; padding: 14px 18px; border: 1px solid var(--line); }
 .full { padding: 14px var(--spacing-k-16); background: var(--quiet); }
-.full img { flex: none; mix-blend-mode: multiply; }
+.full img { flex: none; }
 .noteText { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .noteTitle { font-size: 15px; font-weight: 600; line-height: 21px; color: var(--ink); }
 .noteSub { font-size: 13px; line-height: 18px; color: var(--ink-soft); }
 .dots { display: flex; flex: none; gap: 5px; }
 .dots i { width: 10px; height: 10px; border-radius: var(--radius-k-full); background: var(--k-ref-profile-dot); }
-.dots i[data-used] { background: var(--ink); }
+.dots i[data-used] { background: var(--k-ref-profile-dot-used); }
 
 /* audio intro */
 .meet { display: flex; flex-direction: column; align-items: center; padding: 0 var(--pad); }
@@ -288,7 +304,7 @@
   gap: 2px;
   padding: var(--spacing-k-8) var(--spacing-k-8) var(--spacing-k-8) var(--spacing-k-12);
   border-radius: var(--radius-k-full);
-  background: linear-gradient(90deg, var(--k-warm-surface) 0%, rgba(248, 247, 241, 0) 100%);
+  background: linear-gradient(90deg, var(--k-neutral-100) 0%, rgba(255, 255, 255, 0) 100%);
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;
@@ -329,7 +345,7 @@
 .moreRound.isOpen img { transform: rotate(180deg); }
 
 /* the switch (Areas of work, From …; 10905:9950) */
-.segmented { position: relative; isolation: isolate; display: flex; margin: 0 var(--pad); padding: var(--spacing-k-4); border-radius: 18px; corner-shape: var(--k-corner); background: var(--k-ref-profile-switch); }
+.segmented { position: relative; isolation: isolate; display: flex; margin: 0 var(--pad); padding: var(--spacing-k-4); border-radius: var(--radius-k-full); background: var(--k-ref-profile-switch); }
 .seg { position: relative; flex: 1 1 0; min-width: 0; height: 38px; padding: 0 var(--spacing-k-4); font-size: 14px; font-weight: 500; line-height: 20px; color: var(--ink-soft); white-space: nowrap; }
 .seg.isOn { font-weight: 600; color: var(--ink); }
 /* D7b (MO2 gap 19): the white tile is one thumb that slides to the chosen
@@ -341,8 +357,7 @@
   bottom: var(--spacing-k-4);
   left: var(--spacing-k-4);
   width: calc((100% - 2 * var(--spacing-k-4)) / var(--k-n));
-  border-radius: 14px;
-  corner-shape: var(--k-corner);
+  border-radius: var(--radius-k-full);
   background: var(--color-k-surface-card);
   box-shadow: var(--k-ref-profile-switch-shadow);
   transform: translateX(calc(var(--k-i) * 100%));
@@ -384,16 +399,13 @@
 .tileThumb > img,
 .gThumb img { object-fit: cover; }
 .tilePlay { position: absolute; left: 10px; bottom: 10px; display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: var(--radius-k-full); background: var(--k-neutral-0); }
-.gThumb::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(3, 43, 34, 0) 45%, var(--k-ref-shade-ink) 100%); }
+.gThumb::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(3, 43, 34, .06) 0%, rgba(3, 43, 34, .45) 100%); }
 .badge {
   position: absolute;
-  left: var(--spacing-k-8);
-  bottom: var(--spacing-k-8);
+  left: 10px;
+  bottom: 10px;
   z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-k-4);
-  padding: var(--spacing-k-4) var(--spacing-k-8) var(--spacing-k-4) 6px;
+  padding: 3px var(--spacing-k-8);
   border-radius: var(--radius-k-full);
   background: rgba(255, 255, 255, .22);
   backdrop-filter: blur(4px);
@@ -425,9 +437,9 @@
 .mTitle { font-size: 15px; font-weight: 500; line-height: 21px; color: var(--ink); }
 .mMeta { font-size: 13px; line-height: 18px; color: var(--ink-soft); }
 .mThumb { flex: none; border-radius: 18px; corner-shape: var(--k-corner); object-fit: cover; background: var(--k-ref-profile-cover); }
-.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-k-16); padding: 0 var(--pad); }
-.gTile { display: flex; flex-direction: column; gap: var(--spacing-k-8); text-align: left; }
-.gThumb { position: relative; display: block; width: 100%; aspect-ratio: 177 / 220; border-radius: 22px; corner-shape: var(--k-corner); overflow: hidden; background: var(--quiet); }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-k-24) var(--spacing-k-16); padding: 0 var(--pad); }
+.gTile { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.gThumb { position: relative; display: block; width: 100%; aspect-ratio: 177 / 220; border-radius: var(--radius-k-16); corner-shape: var(--k-corner); overflow: hidden; background: var(--quiet); }
 .gPlay {
   position: absolute;
   left: 50%;
@@ -440,12 +452,13 @@
   height: 48px;
   margin: -24px 0 0 -24px;
   border-radius: var(--radius-k-full);
-  background: var(--color-k-glass-on-dark);
-  backdrop-filter: blur(8px);
+  background: rgba(255, 255, 255, .28);
+  border: 1px solid rgba(255, 255, 255, .55);
+  backdrop-filter: blur(7px);
   color: var(--color-k-text-on-dark);
 }
-.gPlay svg { width: 22px; height: 22px; }
-.gTitle { font-size: 14px; font-weight: 500; line-height: 20px; color: var(--ink); }
+.gPlay svg { width: 20px; height: 20px; }
+.gTitle { font-size: 14px; font-weight: 500; line-height: 18px; color: var(--color-k-text-body); }
 
 /* ── the bar at the bottom (10905:10098): always there while the page scrolls ── */
 .spacer { height: 110px; }
@@ -457,7 +470,7 @@
   gap: var(--spacing-k-12);
   width: 100%;
   max-width: var(--w);
-  padding: 14px var(--pad) max(14px, env(safe-area-inset-bottom, 0px));
+  padding: var(--spacing-k-16) var(--pad) max(var(--spacing-k-16), env(safe-area-inset-bottom, 0px));
   background: var(--k-neutral-0);
   box-shadow: var(--k-ref-profile-bar-shadow);
   /* Held still while the page changes (D1.4; app/motion.css). */
@@ -522,8 +535,7 @@ button.next { text-align: left; -webkit-tap-highlight-color: transparent; }
 /* ── tablet: one wider column ── */
 @media (min-width: 768px) {
   .page { --top: 64px; --w: 600px; }
-  .bar { top: var(--top); padding: var(--spacing-k-8) var(--pad); }
-  .hero { margin-top: -10px; }
+  .hero { --lead: 46px; margin-top: -10px; }
 }
 
 /* ── laptop: who they are and the booking card on the left, the sheet on the right ── */
@@ -538,7 +550,8 @@ button.next { text-align: left; -webkit-tap-highlight-color: transparent; }
     padding: 0 40px 56px;
   }
   .bar { grid-column: 1 / -1; grid-row: 1; margin: 0 -40px; padding: var(--spacing-k-4) 40px var(--spacing-k-12); }
-  .hero { grid-column: 1; grid-row: 2; margin-top: 0; padding-top: 28px; overflow: hidden; border-radius: var(--radius-k-24); corner-shape: var(--k-corner); box-shadow: var(--shadow-k-md); }
+  .hero { --lead: 28px; grid-column: 1; grid-row: 2; margin-top: 0; padding-top: 28px; overflow: hidden; border-radius: var(--radius-k-24); corner-shape: var(--k-corner); box-shadow: var(--shadow-k-md); }
+  .backdrop { top: 0; left: 0; width: 100%; }
   .sheet { grid-column: 2; grid-row: 2 / span 2; border-radius: var(--radius-k-24); corner-shape: var(--k-corner); box-shadow: var(--shadow-k-md); overflow: clip; }
   .tabs { border-radius: var(--radius-k-24) var(--radius-k-24) 0 0; }
   /* The card stays in reach too: it stops under the bar and scrolls no further. */

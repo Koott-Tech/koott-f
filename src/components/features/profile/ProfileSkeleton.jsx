@@ -30,7 +30,7 @@ import styles from './TherapistProfile.module.css';
 
 const Bone = ({ w = '100%', h = 14, r = 8, style, className }) => (
   <span className={clsx('km-skeleton', className)} aria-hidden="true"
-    style={{ display: 'block', width: w, height: h, borderRadius: r, flex: 'none', background: 'var(--k-ref-profile-switch)', ...style }} />
+    style={{ display: 'block', width: w, height: h, borderRadius: r, flex: 'none', background: 'var(--k-neutral-25)', ...style }} />
 );
 
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' };
@@ -39,7 +39,7 @@ const SHARE = <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M15.75 9v3.15
 
 /** One of the profile's own pictures, as is, so the file is the one the profile draws. */
 const Pic = ({ width, height, ...rest }) => (
-  <Image alt="" width={Math.round(width)} height={height} unoptimized loading="eager" style={{ width, height }} {...rest} />
+  <Image alt="" width={Math.round(width)} height={Math.round(height)} unoptimized loading="eager" style={{ width, height }} {...rest} />
 );
 
 /** Media is only sure while the demo set fills it (data/demoProfileMedia). */
@@ -74,7 +74,7 @@ const Blocks = () => (
 );
 
 /** The pictures the sheet draws, which the card fetches ahead so none pops in as it slides. */
-export const SHEET_PICTURES = ['/design/profile3/play-audio.svg', '/design/profile4/hear-tab.svg', '/design/profile3/translate.svg'];
+export const SHEET_PICTURES = ['/design/profile5/wordmark.webp', '/design/profile3/play-audio.svg', '/design/profile5/hear-tab.svg', '/design/profile5/translate.svg'];
 
 export default function ProfileSkeleton({ preview = null }) {
   const p = preview;
@@ -91,6 +91,9 @@ export default function ProfileSkeleton({ preview = null }) {
         </div>
 
         <header className={styles.hero} aria-hidden="true">
+          <span className={styles.backdrop}>
+            <Pic src="/design/profile5/wordmark.webp" width={402} height={222.333} />
+          </span>
           <div className={styles.portrait}>
             {p ? (
               <span className={styles.avatar}>
@@ -104,12 +107,12 @@ export default function ProfileSkeleton({ preview = null }) {
                   {!p.photo && <span className={styles.initials}>{initials(p.name)}</span>}
                 </span>
               </span>
-            ) : <Bone w={124} h={124} r={9999} style={{ margin: '18px 0 8px' }} />}
+            ) : <Bone w={124} h={124} r={9999} style={{ margin: '18px 0 8px', background: 'var(--k-neutral-0)' }} />}
           </div>
           <div className={styles.intro}>
             {p?.name
               ? <span className={styles.name}>{p.name}</span>
-              : <span className={styles.name} style={{ display: 'flex', alignItems: 'center', height: 28 }}><Bone w={160} h={22} /></span>}
+              : <span className={styles.name} style={{ display: 'flex', alignItems: 'flex-start', height: 28 }}><Bone w={160} h={22} /></span>}
             {!p && <span className={styles.role} style={{ display: 'flex', alignItems: 'center', height: 21 }}><Bone w={180} h={16} r={6} /></span>}
             {p?.role && <span className={styles.role}>{p.role}</span>}
           </div>
@@ -136,7 +139,7 @@ export default function ProfileSkeleton({ preview = null }) {
                   <span className={styles.meetTime}><Bone w={24} h={10} /></span>
                 </div>
                 <span className={styles.hear}>
-                  <Pic className={styles.hearTab} src="/design/profile4/hear-tab.svg" width={269.355} height={28} />
+                  <Pic className={styles.hearTab} src="/design/profile5/hear-tab.svg" width={269.355} height={28} />
                   {p?.name && <span className={styles.hearLabel}>Hear {p.first}</span>}
                 </span>
               </div>
@@ -153,7 +156,7 @@ export default function ProfileSkeleton({ preview = null }) {
               {p?.languages?.length > 0 && (
                 <div className={styles.langs}>
                   <span className={styles.speaks}>
-                    <Pic src="/design/profile3/translate.svg" width={18} height={18} />Speaks
+                    <Pic src="/design/profile5/translate.svg" width={18} height={18} />Speaks
                   </span>
                   {p.languages.map((l) => <span className={styles.lang} key={l}>{l}</span>)}
                 </div>

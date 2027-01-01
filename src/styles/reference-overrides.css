@@ -53,19 +53,20 @@
   --k-ref-avatar-shadow: 0 12px 30px #0F335C29; /* the photo (Figma 10935:10029) */
   --k-ref-pill-shadow: 0 0 1px rgba(148, 148, 148, .1), 0 1px 1px rgba(148, 148, 148, .09), 0 3px 2px rgba(148, 148, 148, .05), 0 6px 2px rgba(148, 148, 148, .01);
   --k-ref-story-shade: linear-gradient(180deg, rgba(13, 21, 17, .45) 0%, rgba(13, 21, 17, 0) 18%, rgba(13, 21, 17, 0) 72%, rgba(13, 21, 17, .6) 100%); /* over a story's picture (Figma 10945:12194) */
-  --k-ref-profile-dot: #DAD8D2; /* a session still left on the pack card */
-  /* The 31 Dec profile (Figma 10905:9821) */
-  --k-ref-profile-ink: #1C1D1B; /* names, headings, lines, the picked tab's bar */
-  --k-ref-profile-soft: #5F625D; /* the role, other tabs, second lines */
-  --k-ref-profile-quiet: #F4F6F7; /* section breaks, list, chips, the fully booked card */
-  --k-ref-profile-round: #F1F4F3; /* back and share */
-  --k-ref-profile-switch: #ECEFF0; /* the switches, the loading blocks */
-  --k-ref-profile-line: #E6EAEC; /* rules and the pack card's edge */
-  --k-ref-profile-list-line: #EDF4FB; /* between two concern lines */
+  --k-ref-profile-dot: var(--k-neutral-300); /* a session still left on the pack card */
+  --k-ref-profile-dot-used: #7DB322; /* one already had */
+  /* The 31 Dec profile (Figma 10905:9821), its greys as redrawn on 1 Jan: the shared neutrals */
+  --k-ref-profile-ink: var(--k-neutral-900); /* names, headings, lines, the picked tab's bar */
+  --k-ref-profile-soft: var(--k-neutral-600); /* the role, other tabs, second lines */
+  --k-ref-profile-quiet: var(--k-neutral-50); /* section breaks, list, chips, the fully booked card */
+  --k-ref-profile-round: var(--k-neutral-50); /* back and share once the bar is pinned (white over the hero) */
+  --k-ref-profile-switch: var(--k-neutral-50); /* the switches */
+  --k-ref-profile-line: var(--k-neutral-200); /* rules and the pack card's edge */
+  --k-ref-profile-list-line: var(--k-neutral-50); /* between two concern lines */
   --k-ref-profile-hear: #4A5A69; /* "Hear {first}" */
   --k-ref-profile-photo-top: #EEF3EE; /* behind the photo */
   --k-ref-profile-photo-foot: #DDE7DF;
-  --k-ref-profile-cover: #EAF4FD; /* behind an article's cover */
+  --k-ref-profile-cover: var(--k-neutral-50); /* behind an article's cover */
   --k-ref-profile-switch-shadow: 0 2px 8px #1C170D0D, 0 1px 2px #1C170D0F;
   --k-ref-profile-bar-shadow: 0 -8px 28px #1C170D0F; /* the Book bar */
   --k-ref-profile-tile-sky: linear-gradient(180deg, #9FCBF5 0%, #E1EFFC 100%); /* the video tiles, in turn */

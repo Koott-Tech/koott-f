@@ -1,4 +1,4 @@
-/* StoryViewer (story 3.2): Figma 10945:12194 (story, 31 Dec) and 8012:21196 (video), drawn
+/* StoryViewer (story 3.2): Figma 10945:12194 (story, 31 Dec) and 10872:18520 (video, 1 Jan), drawn
    at 402. A card on the near-black page with the header inside it, the person and
    "Book a session" underneath. Colours and motion come from the tokens only. */
 
@@ -140,16 +140,15 @@
 .bar { flex: 1; height: 3px; border-radius: var(--radius-k-2); background: rgba(255, 255, 255, var(--k-ref-alpha-35)); overflow: hidden; }
 .bar em { display: block; width: 100%; height: 3px; border-radius: var(--radius-k-2); background: var(--color-k-text-on-dark); transform: scaleX(0); transform-origin: 0 50%; will-change: transform; }
 
-/* ── the video viewer's transport (370x72, pad 24/16): glass play + scrubber ── */
+/* ── the video viewer's transport (370x72, pad 16): glass play + scrubber ── */
 .transport {
   position: relative;
   z-index: 3;
   display: flex;
   align-items: center;
   gap: var(--spacing-k-16);
-  padding: var(--spacing-k-24) var(--spacing-k-16);
+  padding: var(--spacing-k-16);
 }
-.transport .viewer .round svg { width: 22px; height: 22px; }
 .track { position: relative; flex: 1; height: 11px; display: flex; align-items: center; cursor: pointer; }
 .track i { display: block; width: 100%; height: 3px; border-radius: var(--radius-k-2); background: rgba(255, 255, 255, .3); }
 .track em { position: absolute; left: 0; width: 100%; height: 3px; border-radius: var(--radius-k-2); background: var(--color-k-text-on-dark); transform: scaleX(0); transform-origin: 0 50%; will-change: transform; }
@@ -158,8 +157,7 @@
 .track b { position: absolute; width: 10px; height: 10px; border-radius: var(--radius-k-full); background: var(--color-k-text-on-dark); transform: translateX(-5px); }
 
 /* ── who it is, and the way in (370x92): a 52 px ring round a 44 px photo ── */
-.book { display: flex; align-items: center; gap: var(--spacing-k-16); width: 100%; padding: var(--spacing-k-20) 0; }
-.isStory .book { padding: var(--spacing-k-24) 0; }
+.book { display: flex; align-items: center; gap: var(--spacing-k-16); width: 100%; padding: var(--spacing-k-24) 0; }
 .who { display: flex; align-items: center; gap: var(--spacing-k-12); flex: 1; min-width: 0; }
 .whoText { display: flex; flex-direction: column; min-width: 0; }
 /* D2.2 (Figma 10280:28326): the profile's ring colours (--k-gradient-ring, D3.2),
@@ -185,8 +183,6 @@
 }
 .name { display: flex; align-items: center; gap: var(--spacing-k-4); min-width: 0; }
 .name span { font-size: var(--text-k-label-lg); font-weight: 600; line-height: 20px; color: var(--color-k-text-on-dark); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.name svg { width: 14px; height: 14px; flex: none; color: var(--color-k-ring-start); }
-.cap { font-size: var(--text-k-caption); font-weight: 400; line-height: 16px; color: rgba(255, 255, 255, var(--k-ref-alpha-72)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .viewer .go {
   display: flex;
   align-items: center;
@@ -216,7 +212,7 @@
   line-height: 16px;
   color: var(--color-k-text-on-dark);
 }
-.hint svg { width: 20px; height: 20px; opacity: .3; }
+.hint img { transform: rotate(-90deg); }
 
 /* ── tablet and laptop: the card keeps a portrait shape in the middle ── */
 @media (min-width: 768px) {
