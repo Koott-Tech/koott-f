@@ -38,7 +38,7 @@ const shortTime = (when, zone) => when
 
 /**
  * The card's short form (D11.5): today "Today, 12 PM" (comma: user, 19 Dec); the next six days the
- * day's three letters and the time, "MON 4 PM"; later the date alone, "12 FEB".
+ * day's three letters and the time, "MON, 4 PM"; later the date alone, "12 FEB".
  * Never "Tomorrow", never a full month name. In `tz` (IST by default), against `now`.
  */
 export function cardWhenLabel(startsAt, tz = IST_TIMEZONE, now = Date.now()) {
@@ -50,7 +50,7 @@ export function cardWhenLabel(startsAt, tz = IST_TIMEZONE, now = Date.now()) {
   if (ahead === 0) return `Today, ${shortTime(when, zone)}`;
   if (ahead > 0 && ahead <= 6) {
     const day = when.toLocaleDateString('en-GB', { timeZone: zone, weekday: 'short' }).slice(0, 3).toUpperCase();
-    return `${day} ${shortTime(when, zone)}`;
+    return `${day}, ${shortTime(when, zone)}`;
   }
   const date = when.toLocaleDateString('en-GB', { timeZone: zone, day: 'numeric' });
   const month = when.toLocaleDateString('en-GB', { timeZone: zone, month: 'short' }).slice(0, 3).toUpperCase();

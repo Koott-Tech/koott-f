@@ -5,7 +5,7 @@
  * free time, as the therapist card writes it.
  *
  *   within an hour   "Next available in" · ⚡ "16 min" (or "Under a minute")
- *   later            "Next available" · "Today 8:25 PM" / "MON 4 PM" / "12 FEB" · "+2 slots"
+ *   later            "Next available" · "Today, 8:25 PM" / "MON, 4 PM" / "12 FEB" · "+2 slots"
  *   none             "Next available" · "Ask for a time"
  *
  *   <AvailabilityLine nextAt={iso | null} slotsOnDay={n | null} />
@@ -16,8 +16,8 @@
  * the machine's zone. It is read against the visitor's clock, so only once hydrated
  * (lib/useHydrated): the server's clock differs, and different text would not hydrate.
  * Until then it says "Next available" over a blank value of the same height.
- * D11.5: the short forms only (lib/nextAvailable cardWhenLabel): "Today 12 PM",
- * "MON 4 PM" within the week, "12 FEB" later; never "Tomorrow".
+ * D11.5: the short forms only (lib/nextAvailable cardWhenLabel): "Today, 12 PM",
+ * "MON, 4 PM" within the week, "12 FEB" later; never "Tomorrow".
  */
 
 import clsx from 'clsx';

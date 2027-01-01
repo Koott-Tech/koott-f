@@ -23,13 +23,13 @@ it('a name with no copy of ours stops the page and says which', () => {
 
 it('each person on About has their own photo: a therapist the one of their profile', () => {
   const people = [];
-  const walk = (v) => { if (v?.name && v.photo) people.push([v.name, v.photo.match(/624142_(\w{8})|cutout\/([\w-]+)/)?.slice(1).find(Boolean)]); if (v && typeof v === 'object') Object.values(v).forEach(walk); };
+  const walk = (v) => { if (v?.name && v.photo) people.push([v.name, v.photo.match(/624142_(\w{8})|(?:cutout|koott)\/([\w-]+)/)?.slice(1).find(Boolean)]); if (v && typeof v === 'object') Object.values(v).forEach(walk); };
   walk(ABOUT_V3);
   expect(people).toEqual([
     ['Aswathy Sambath', 'aswathy-sampath'],
     ['Dr. Aswathy Balan', 'dr-aswathy-balan'],
     ['Dr. Thaniya K Leela', 'dr-thaniya-k-leela'],
-    ['Faisal Vysam Purath', '51092bc3'],
+    ['Faisal Vysam Purath', 'founder'],
     ['Dr. Aswathy Usha Raman', 'dr-aswathi-usha-raman'],
     ['Shuhaima Hanna Katti', 'shuhaima-katti'],
     ['Athulya O', 'athulya-o'],

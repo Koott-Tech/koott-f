@@ -52,8 +52,8 @@ describe('cardWhenLabel (D11.5)', () => {
     expect(cardWhenLabel('2026-12-08T07:00:00Z', undefined, now)).toBe('Today, 12:30 PM');
   });
   test('the next six days: three capital letters and the time, never "Tomorrow"', () => {
-    expect(cardWhenLabel('2026-12-09T10:30:00Z', undefined, now)).toBe('WED 4 PM');
-    expect(cardWhenLabel('2026-12-14T03:45:00Z', undefined, now)).toBe('MON 9:15 AM');
+    expect(cardWhenLabel('2026-12-09T10:30:00Z', undefined, now)).toBe('WED, 4 PM');
+    expect(cardWhenLabel('2026-12-14T03:45:00Z', undefined, now)).toBe('MON, 9:15 AM');
     expect(cardWhenLabel('2026-12-09T06:30:00Z', undefined, now)).not.toMatch(/Tomorrow/);
   });
   test('a week or more ahead: the date and a three-letter month, no time', () => {
@@ -64,7 +64,7 @@ describe('cardWhenLabel (D11.5)', () => {
   test('the day turns at India\'s midnight', () => {
     const late = at('2026-12-08T18:20:00Z'); // 23:50 IST, Tue 8
     expect(cardWhenLabel('2026-12-08T18:29:00Z', undefined, late)).toBe('Today, 11:59 PM');
-    expect(cardWhenLabel('2026-12-08T18:30:00Z', undefined, late)).toBe('WED 12 AM');
+    expect(cardWhenLabel('2026-12-08T18:30:00Z', undefined, late)).toBe('WED, 12 AM');
   });
   test('nothing for no time or a bad one', () => {
     expect(cardWhenLabel(null)).toBe('');

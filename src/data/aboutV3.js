@@ -12,7 +12,6 @@
  */
 
 import { SUPPORT_EMAIL, SUPPORT_MAILTO, SUPPORT_PHONE_INTL, SUPPORT_TEL } from '@/lib/contact';
-import { sitePicture } from '@/lib/sitePictures';
 
 const A = '/design/about';
 
@@ -117,7 +116,7 @@ export const ABOUT_V3 = {
   leadership: {
     title: 'The people behind Koott',
     lead: 'Care is a shared responsibility here. Each of us holds a part of the journey.',
-    founder: { name: 'Faisal Vysam Purath', role: 'CEO and Founder', photo: sitePicture('624142_51092bc349e24362872e738e85e51b58~mv2.webp') },
+    founder: { name: 'Faisal Vysam Purath', role: 'CEO and Founder', photo: '/design/koott/founder.webp' },
     people: [
       { name: 'Dr. Aswathy Usha Raman', role: 'Chief of Therapy Operations', photo: '/therapists/cutout/dr-aswathi-usha-raman.webp' },
       { name: 'Shuhaima Hanna Katti', role: 'Head of Experience and Quality', photo: '/therapists/cutout/shuhaima-katti.webp' },
