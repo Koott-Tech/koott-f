@@ -3,7 +3,7 @@
 /**
  * Booked's beats (story 4.2, B8; the 1 Jan 2027 design, Figma 10903:8038 then 8065): the
  * clover opens and its tick draws (`settled` at 700 ms, as that ends), and
- * 1.4 s later the clover lifts and the ticket slides up (`leaving`). The page does not move
+ * 0.9 s later the clover and the ticket go up together (`leaving`). The page does not move
  * on by itself any more: the ticket stays until the client acts.
  *
  *   const { settled, leaving, transition } = useBookedMoveOn({ booked });
@@ -17,7 +17,7 @@ import { ms, prefersReducedMotion } from '@/lib/motion';
 /** The clover is open and its tick is there (700 ms, --km-dur-booked-turn). */
 export const BOOKED_TICK_MS = ms.bookedTurn;
 /** The tick holds, then the ticket comes. */
-export const BOOKED_HOLD_MS = 1400;
+export const BOOKED_HOLD_MS = 900;
 
 /** The booked session's page, or the list when its id is not known. */
 export const bookedSessionPath = (sessionId) => (sessionId ? `/profile/sessions/${sessionId}` : '/profile/sessions');

@@ -11,7 +11,7 @@
 .rail{display:flex;gap:12px;width:100%;max-width:1176px;margin:0 auto;padding:0 28px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:28px;scrollbar-width:none;overscroll-behavior-x:contain;}
 .rail::-webkit-scrollbar{display:none;}
 .card{flex:none;display:flex;flex-direction:column;width:290px;padding:4px;border-radius:24px;background:var(--k-neutral-0);scroll-snap-align:start;}
-.photo{display:block;height:250px;border-radius:20px;overflow:hidden;background:var(--k-lime-120);}
+.photo{display:block;height:250px;border-radius:20px;overflow:hidden;background:var(--k-neutral-50);}
 .photo img{object-fit:cover;object-position:top center;}
 .body{display:flex;flex-direction:column;gap:4px;padding:18px 20px 22px;}
 .name{font-size:20px;line-height:26px;font-weight:600;letter-spacing:-0.1px;color:var(--color-k-text-primary);}

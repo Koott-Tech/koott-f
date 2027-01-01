@@ -48,6 +48,7 @@ import { SUPPORT_WHATSAPP } from '@/lib/contact';
 import { inr as money } from '@/lib/format';
 import css from './Landing.module.css';
 import { Logo } from '@/components/primitives/Logo';
+import { therapistPhoto } from '@/lib/therapistPhoto';
 
 const CARE_WHATSAPP = SUPPORT_WHATSAPP; // lib/contact
 const ART = '/design/home2';
@@ -129,7 +130,7 @@ export default function Landing({ page }) {
       pageSlug: profileSlug(p), // its /service-page URL (the live slug where it has one)
       name: p.name || `${p.first_name || ''} ${p.last_name || ''}`.trim(),
       role: p.designation || p.specialist_category || '',
-      photo: p.cover_image_url || p.profile_picture_url || null,
+      photo: therapistPhoto(p) || null,
       voice: p.voice_intro_url || null,
       tags: Array.isArray(p.area_of_expertise) ? p.area_of_expertise : [],
       years: p.experience_years ?? p.experience ?? null,

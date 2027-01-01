@@ -125,5 +125,5 @@ test('the CSS moves only transform and opacity (and draws the tick), and reduced
     const moved = [...frames.matchAll(/([a-z-]+)\s*:/g)].map((m) => m[1]).filter((p) => !['opacity', 'transform', 'stroke-dashoffset'].includes(p));
     expect([name, moved]).toEqual([name, []]);
   }
-  expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*\.ticketIn \{ animation: bookedWord/);
+  expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*\.rise\.rise \{ transform: none; transition-property: opacity; \}/);
 });

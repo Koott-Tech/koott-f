@@ -6,6 +6,7 @@ import { inr } from '@/lib/format';
 import { sessionLength } from '@/lib/sessionLengths';
 import { IST, istToInstant } from '@/lib/sessionSlots';
 import { readType } from '../constants';
+import { therapistPhoto } from '@/lib/therapistPhoto';
 
 /** Ticket's props from koott-b's session (GET /clients/sessions/:id); what it does not say is left out. */
 export function ticketOf(session) {
@@ -18,7 +19,7 @@ export function ticketOf(session) {
   const time = session.scheduled_time;
   return {
     name: [p.first_name, p.last_name].filter(Boolean).join(' ') || p.name || '',
-    photo: p.profile_picture_url || p.cover_image_url || '',
+    photo: therapistPhoto(p),
     role: p.designation || '',
     startsAt: session.scheduled_date && time ? istToInstant(session.scheduled_date, String(time).slice(0, 8)) : null,
     tz: IST,

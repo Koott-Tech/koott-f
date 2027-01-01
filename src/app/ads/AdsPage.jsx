@@ -1,5 +1,6 @@
 'use client';
 
+import { therapistPhoto } from '@/lib/therapistPhoto';
 import React, { useState, useEffect, useRef } from 'react';
 import Script from 'next/script';
 import Head from 'next/head';
@@ -1631,7 +1632,7 @@ export default function AdsLandingPage() {
               <div className="guide-cards-container" style={{ padding: 0 }}>
                 {psychologists.map((psych, idx) => {
                     const name = psych.name || `${psych.first_name || ''} ${psych.last_name || ''}`.trim();
-                    let imageSrc = psych.cover_image_url;
+                    let imageSrc = therapistPhoto(psych);
                     
                     // Normalize the image URL
                     if (imageSrc) {
@@ -1685,7 +1686,8 @@ export default function AdsLandingPage() {
                                 objectFit: "cover",
                                 aspectRatio: "4/5",
                                 position: "relative",
-                                zIndex: 2
+                                zIndex: 2,
+                                background: "var(--k-neutral-50)"
                               }}
                               onError={(e) => {
                                 e.target.style.display = 'none';

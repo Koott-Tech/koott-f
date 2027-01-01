@@ -55,7 +55,7 @@ describe('tokens.css: the 12 Dec colours', () => {
     expect(theme).toMatchObject({
       '--color-k-surface-warm': 'var(--k-warm-surface)',
       '--color-k-surface-warm-neutral': 'var(--k-warm-neutral-100)',
-      '--color-k-surface-avatar': 'var(--k-cream-50)',
+      '--color-k-surface-avatar': 'var(--k-neutral-50)',
       '--color-k-surface-lime-soft': 'var(--k-lime-50)',
       '--color-k-surface-violet-soft': 'var(--k-violet-100)',
       '--color-k-ring-start': 'var(--k-lime-400)',

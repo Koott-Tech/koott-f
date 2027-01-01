@@ -65,8 +65,8 @@
   --km-dur-sheet-rise: 260ms;
   --km-dur-shake: 320ms;
   --km-dur-booked-land: 520ms;
-  --km-dur-booked-tick: 260ms;
-  --km-dur-ticket: 600ms;
+  --km-dur-booked-tick: 380ms;
+  --km-dur-ticket: 800ms;
   --km-dur-cloud: 40000ms;
   /* Home's hero: the turning line's crossfade (D2.5; on a token in D7b). */
   --km-dur-hero-line: 600ms;

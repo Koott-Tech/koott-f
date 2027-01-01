@@ -560,7 +560,7 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
                       return (
                         <button type="button" className={styles.tile} key={`${v.title}-${i}`}
                           onClick={() => setViewer({ mode: 'video', start: intro.length + i })}>
-                          <span className={styles.tileThumb}>
+                          <span className={clsx(styles.tileThumb, thumb === photo && styles.isPhoto)}>
                             {thumb && <RevealImg src={thumb} alt="" style={{ width: '100%', height: '100%' }} />}
                             <span className={styles.tilePlay}>
                               <img src="/design/profile4/tile-play.svg" alt="" style={{ width: 16, height: 16 }} />

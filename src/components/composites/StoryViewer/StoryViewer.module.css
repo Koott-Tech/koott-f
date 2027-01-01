@@ -179,7 +179,7 @@
   height: 44px;
   border-radius: var(--radius-k-full);
   object-fit: cover;
-  background: var(--color-k-surface-inverse);
+  background: var(--k-neutral-50);
 }
 .name { display: flex; align-items: center; gap: var(--spacing-k-4); min-width: 0; }
 .name span { font-size: var(--text-k-label-lg); font-weight: 600; line-height: 20px; color: var(--color-k-text-on-dark); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

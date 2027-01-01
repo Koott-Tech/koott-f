@@ -14,6 +14,8 @@ const CLOUDS = {
     { width: 400, height: 190, left: 'calc(50% - 11px)', top: 590, opacity: 0.36, filter: 'blur(3.5px)' },
   ],
 };
+/** One screen: Booked's clouds fade into the ticket's. */
+const MOMENT = ['booked', 'ticket'];
 const TONE = { review: look.skyReview, confirming: look.skyWhite, booked: look.skyBooked, ticket: look.skyBooked };
 
 /**
@@ -24,12 +26,14 @@ const TONE = { review: look.skyReview, confirming: look.skyWhite, booked: look.s
  *   <Sky scene="review" />   'review' | 'booked' | 'ticket' | 'confirming'
  */
 export function Sky({ scene }) {
+  const scenes = MOMENT.includes(scene) ? MOMENT : [scene];
+  const clouds = scenes.flatMap((of) => CLOUDS[of].map((c) => ({ of, ...c })));
   return (
     <span className={`${look.sky} ${TONE[scene]}`} aria-hidden="true" data-sky={scene}>
-      {CLOUDS[scene].map((c) => (
+      {clouds.map(({ of, ...c }) => (
         <Image
-          key={c.top} src="/design/objects/cloud.webp" alt="" width={c.width} height={c.height}
-          className={`${look.cloud} km-loop-cloud`} style={{ ...c, maxWidth: 'none' }} unoptimized
+          key={`${of}${c.top}`} src="/design/objects/cloud.webp" alt="" width={c.width} height={c.height}
+          className={`${look.cloud} km-loop-cloud`} style={{ ...c, maxWidth: 'none', opacity: of === scene ? c.opacity : 0 }} unoptimized
         />
       ))}
     </span>

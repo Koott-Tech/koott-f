@@ -11,10 +11,6 @@
  *   <Logo variant="mark" size={28} />          the clover alone, 28 px square
  *   <Logo label="" />                          decorative (inside a link that has its own name)
  *   <Logo loading="lazy" />                    below the fold (no preload; the footer)
- *   <Logo size="bar" hat />                    with the Christmas hat on the clover (D11.2): drawn
- *                                              always, shown only from html[data-k-hero="christmas"]
- *                                              (lib/heroSeason, set by useHeroTheme), so the server's
- *                                              HTML never depends on the date
  *
  * Sizes are the ones Figma draws per place (mark px; the wordmark keeps its own
  * 55.17 x 16.06 proportions and scales with the gap):
@@ -67,34 +63,13 @@ export function logoGeometry(size = 'menu') {
   };
 }
 
-/**
- * The Christmas hat (D11.2; not in Figma): soft red with a white trim and
- * pompom, tilted onto the clover's top left; the tip sways slowly (CSS).
- */
-export function ChristmasHat() {
-  return (
-    <svg className={styles.hat} viewBox="0 0 24 20" aria-hidden="true" data-logo-hat="">
-      <g className={styles.hatTip}>
-        <path d="M3.2 15.2C4.6 8.6 8.6 3.2 14.6 2.1c3-.55 5.6.7 6.4 3.6-1.6-.9-3.6-.8-5.1.6-2 1.9-3 5.2-2.7 8.9Z" className={styles.hatRed} />
-        <path d="M13.2 15.2c-.3-3.7.7-7 2.7-8.9 1.5-1.4 3.5-1.5 5.1-.6l-.3.9c-1.3-.5-2.8-.3-3.9.8-1.7 1.7-2.5 4.6-2.3 7.8Z" className={styles.hatShade} />
-        <circle cx="21" cy="6.3" r="2.35" className={styles.hatTrim} />
-      </g>
-      <rect x="1.4" y="13.4" width="14.2" height="4.4" rx="2.2" className={styles.hatTrim} />
-      <rect x="1.4" y="16.2" width="14.2" height="1.6" rx=".8" className={styles.hatFold} />
-    </svg>
-  );
-}
-
-export function Logo({ variant = 'full', size = 'menu', label = 'Koott', loading, hat = false, className, style }) {
+export function Logo({ variant = 'full', size = 'menu', label = 'Koott', loading, className, style }) {
   const g = logoGeometry(variant === 'footer' ? 'footer' : size);
   const named = Boolean(label);
   const a11y = named ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true };
-  const img = (
+  const mark = (
     <img src={LOGO_SRC.mark} alt="" loading={loading} width={Math.round(g.mark)} height={Math.round(g.mark)} style={{ width: g.mark, height: g.mark }} />
   );
-  const mark = hat
-    ? <span className={styles.markWrap} style={{ '--logo-mark': `${g.mark}px` }}>{img}<ChristmasHat /></span>
-    : img;
   if (variant === 'mark') {
     return <span className={clsx(styles.logo, className)} style={style} data-logo="mark" {...a11y}>{mark}</span>;
   }

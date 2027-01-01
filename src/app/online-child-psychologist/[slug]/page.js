@@ -12,6 +12,7 @@
  * - Consider splitting into smaller components for better code splitting in future
  */
 
+import { therapistPhoto } from '@/lib/therapistPhoto';
 import React, { useState, useEffect, useRef, Suspense, useMemo, useCallback, use } from 'react';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
@@ -2107,14 +2108,14 @@ const TherapistProfileContent = ({ slug, packageId }) => {
             {/* Mobile: Profile Picture at top */}
             <div className="relative z-10 flex items-center justify-center md:hidden h-full mt-20" style={{ pointerEvents: 'auto' }}>
               <div className="relative">
-                <div className="w-48 h-52 rounded-[20px] overflow-hidden relative bg-white" style={{ paddingTop: '0', border: 'none' }}>
+                <div className="w-48 h-52 rounded-[20px] overflow-hidden relative bg-[var(--k-neutral-50)]" style={{ paddingTop: '0', border: 'none' }}>
                   {/* Doctor Profile Picture or Fallback */}
                   {(selectedDoctor.profile_picture_url || selectedDoctor.cover_image_url ||
                     (selectedDoctor.name && (selectedDoctor.name.toLowerCase().includes('irene') ||
                                            selectedDoctor.name.toLowerCase().includes('marium')))) ? (
                     <img 
                       src={(() => {
-                        const rawUrl = selectedDoctor.profile_picture_url || selectedDoctor.cover_image_url;
+                        const rawUrl = therapistPhoto(selectedDoctor);
                         if (rawUrl) {
                           return normalizeImageUrl(rawUrl);
                         }
@@ -2197,14 +2198,14 @@ const TherapistProfileContent = ({ slug, packageId }) => {
             <div className="hidden md:flex items-center gap-8 ml-32 mt-20">
           {/* Desktop: Profile Picture - Left aligned */}
               <div className="relative flex-shrink-0">
-                <div className="w-80 h-88 rounded-[20px] overflow-hidden relative bg-white therapist-profile-image" style={{ border: 'none' }}>
+                <div className="w-80 h-88 rounded-[20px] overflow-hidden relative bg-[var(--k-neutral-50)] therapist-profile-image" style={{ border: 'none' }}>
                 {/* Doctor Profile Picture or Fallback */}
                 {(selectedDoctor.profile_picture_url || selectedDoctor.cover_image_url ||
                   (selectedDoctor.name && (selectedDoctor.name.toLowerCase().includes('irene') ||
                                          selectedDoctor.name.toLowerCase().includes('marium')))) ? (
                   <img 
                     src={(() => {
-                      const rawUrl = selectedDoctor.profile_picture_url || selectedDoctor.cover_image_url;
+                      const rawUrl = therapistPhoto(selectedDoctor);
                       if (rawUrl) {
                         return normalizeImageUrl(rawUrl);
                       }

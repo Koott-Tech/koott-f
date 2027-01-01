@@ -431,10 +431,6 @@ function ConcernMarquee({ tags }) {
   );
 }
 
-/** The local photos (/therapists/<slug>.webp) each have a background-free copy in
-    /therapists/cutout/, which the card shows inside its quiet grey circle. */
-const cutoutOf = (src) => (/^\/therapists\/[^/]+\.webp$/.test(src) ? src.replace('/therapists/', '/therapists/cutout/') : src);
-
 export function TherapistCard({
   therapist: t, nextAt = null, slotsOnDay = null, profileHref, bookHref, hint = false, className, style, tagOffset = 0,
 }) {
@@ -496,7 +492,7 @@ export function TherapistCard({
     if (!profileHref?.startsWith('/service-page/')) return; // an old link by id: a plain move
     e.preventDefault();
     const preview = {
-      id: t.id, name: t.name, first: firstNameOf(t), role: t.role, photo: t.photo, thumb: t.photo && cutoutOf(t.photo),
+      id: t.id, name: t.name, first: firstNameOf(t), role: t.role, photo: t.photo, thumb: t.photo,
       years: t.years, price: bookable ? t.price : 0, languages: langs, reg: t.reg, bookable, nextAt,
     };
     startOpening({ href: profileHref, preview, content: <ProfileSkeleton preview={preview} /> });
@@ -527,7 +523,7 @@ export function TherapistCard({
             <span className={styles.portrait} ref={portraitRef}>
               <img className={styles.ring} src="/design/card2/ring.svg" alt="" width={92} height={92} aria-hidden="true" />
               {t.photo
-                ? <img className={styles.face} src={cutoutOf(t.photo)} alt="" width={80} height={80} loading="lazy" onError={(e) => { if (e.currentTarget.src.includes('/cutout/')) e.currentTarget.src = t.photo; }} />
+                ? <img className={styles.face} src={t.photo} alt="" width={80} height={80} loading="lazy" />
                 : <span className={styles.photoFallback} aria-hidden="true">{(t.name || '?').charAt(0)}</span>}
             </span>
           </span>

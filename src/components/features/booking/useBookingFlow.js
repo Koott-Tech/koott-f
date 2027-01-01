@@ -43,6 +43,7 @@ import { isFreeThen, samePlan } from './change/whoIsFree';
 import { bookingSlug } from '@/lib/therapistSlug';
 import { usePayment } from './usePayment';
 import { useBookedMoveOn } from './states/useBookedMoveOn';
+import { therapistPhoto } from '@/lib/therapistPhoto';
 
 const monthOf = (key) => { const d = fromYmd(key); return new Date(d.getFullYear(), d.getMonth(), 1); };
 const sameStart = (a, b) => new Date(a.startsAt).getTime() === new Date(b.startsAt).getTime();
@@ -580,7 +581,7 @@ export function useBookingFlow(openedSlug, { own = null, ownPackage = null } = {
     saveDraft({
       slug,
       therapistId: therapist.id,
-      therapist: { name, role: therapist.designation || '', photo: therapist.cover_image_url || therapist.profile_picture_url || '' },
+      therapist: { name, role: therapist.designation || '', photo: therapistPhoto(therapist) },
       kind,
       kindLabel: kind ? `${TYPE_LABEL[kind]} · ${lengthLabel(minutes)}` : '',
       slot: slot ? { date: slot.date, time: slot.time, startsAt: slot.startsAt } : null,

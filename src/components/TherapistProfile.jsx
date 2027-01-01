@@ -35,6 +35,7 @@ import {
   clientTimeZone, fetchSlots, fromYmd, isPsychiatristRecord, packageKind, zoneLabel,
 } from '@/lib/sessionSlots';
 import { inr } from '@/lib/format';
+import { therapistPhoto } from '@/lib/therapistPhoto';
 
 
 const title = (s) => String(s).replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
@@ -110,7 +111,7 @@ export default function TherapistProfile({ therapist, bookHref }) {
   const t = therapist || {};
   const slug = therapistSlug(t);
   const name = t.name || `${t.first_name || ''} ${t.last_name || ''}`.trim();
-  const avatar = t.profile_picture_url || t.cover_image_url;
+  const avatar = therapistPhoto(t);
 
   const [details, setDetails] = useState(null);
   const [packages, setPackages] = useState([]);

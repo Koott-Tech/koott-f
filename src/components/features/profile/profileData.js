@@ -6,6 +6,7 @@
 import { packageKind } from '@/lib/sessionSlots';
 import { CANCELLATION_RULE } from '@/lib/policy';
 import { reviewMeta } from '@/components/features/home/reviews';
+import { therapistPhoto } from '@/lib/therapistPhoto';
 
 export const nameOf = (t) => t?.name || `${t?.first_name || ''} ${t?.last_name || ''}`.trim();
 /**
@@ -21,7 +22,7 @@ export const firstNameOf = (t) => {
   const rest = TITLE.test(words[0] || '') ? words.slice(1) : words;
   return rest.find((w) => !isInitial(w)) || words[0] || 'them';
 };
-export const photoOf = (t) => t?.profile_picture_url || t?.cover_image_url || '';
+export const photoOf = therapistPhoto;
 export const initials = (n) => (n || '').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || '·';
 
 export const asList = (v) => {

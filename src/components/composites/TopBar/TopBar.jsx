@@ -19,13 +19,11 @@
  * Therapists · Services · Conditions · Resources · About us, D10.3),
  * `action` ({ label, onClick }: a lime pill after Log In, laptop only; Home's
  * "Book a session", Figma 10759:5630), `className`.
- * The logo wears the Christmas hat in season (D11.2, Logo `hat`).
  */
 
 import Link from 'next/link';
 import clsx from 'clsx';
 import { Logo } from '@/components/primitives/Logo';
-import { useHeroTheme } from '@/lib/useHeroTheme';
 import styles from './TopBar.module.css';
 
 /** Home's laptop links (D10.3; the desktop Figma's nav 10759:5621). */
@@ -38,15 +36,13 @@ export const HOME_BAR_LINKS = [
 ];
 
 export function TopBar({ onMenu, onLogIn, signedInClient = false, links = HOME_BAR_LINKS, action = null, className }) {
-  // The logo's Christmas hat shows in season (D11.2; CSS reads the mark on <html>).
-  useHeroTheme();
   return (
     <div className={clsx(styles.bar, className)} data-top-bar="">
       <button type="button" className={styles.burger} onClick={onMenu} aria-label="Menu">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5h18M3 15.5h18" /></svg>
       </button>
       <Link href="/" className={styles.logo} aria-label="Koott home">
-        <Logo size="bar" label="" hat />
+        <Logo size="bar" label="" />
       </Link>
       {/* The Figma is phone-only: on a laptop the menu's main links sit in the bar. */}
       <nav className={styles.nav} aria-label="Main">

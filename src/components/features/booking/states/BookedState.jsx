@@ -22,7 +22,7 @@ const TICK = (
 /**
  * Booked (1 Jan 2027 design; Figma 10903:8038, 8065): the therapist's photo of Confirming fades
  * as Koott's clover opens over it on the sky, the tick draws, and "Booked" says it; then
- * the clover lifts, small, to the top of the ticket, which slides up under it. The ticket
+ * the clover lifts, small, and the ticket rises under it in the same movement. The ticket
  * stays until the client opens the session (onSession) or closes it (onClose). Under
  * reduced motion everything fades in place.
  *
@@ -35,6 +35,7 @@ export function BookedState({ booked, ticket, onSession, onClose, more = null })
   const { leaving } = useBookedMoveOn({ booked });
   const heading = useRef(null);
   useEffect(() => { if (leaving) heading.current?.focus({ preventScroll: true }); }, [leaving]);
+  const waiting = leaving ? {} : { inert: true, 'aria-hidden': true };
   return (
     <div
       className={`${s.screen}${leaving ? ` ${s.lifted}` : ''}`}
@@ -51,18 +52,16 @@ export function BookedState({ booked, ticket, onSession, onClose, more = null })
             {TICK}
           </span>
         </span>
+        <div className={s.wordSpot} aria-hidden={leaving || undefined}><p className={s.word} role="status">Booked</p></div>
         {leaving ? (
-          <>
-            <IconButton icon="x-close" aria-label="Close" className={s.close} onPress={onClose} />
-            <Ticket {...ticket} headingRef={heading} className={s.ticketIn} />
-            <div className={`${s.foot} km-fade`}>
-              <Button kind="quiet" size="lg" fullWidth className={look.black} onPress={onSession}>View session</Button>
-              {more}
-            </div>
-          </>
-        ) : (
-          <p className={s.word} role="status">Booked</p>
-        )}
+          <span className={s.later}><IconButton icon="x-close" aria-label="Close" className={s.close} onPress={onClose} /></span>
+        ) : null}
+        {/* Drawn from the start, out of sight and out of reach, so that nothing is built while it moves. */}
+        <div className={s.rise} {...waiting}><Ticket {...ticket} headingRef={heading} /></div>
+        <div className={`${s.foot} ${s.later}`} {...waiting}>
+          <Button kind="quiet" size="lg" fullWidth className={look.black} onPress={onSession}>View session</Button>
+          {more}
+        </div>
       </div>
     </div>
   );

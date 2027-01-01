@@ -43,7 +43,7 @@
 .photo {
   display: block;
   border-radius: var(--radius-k-full);
-  background: var(--k-neutral-100);
+  background: var(--k-neutral-50);
   object-fit: cover;
   object-position: 50% 0;
 }

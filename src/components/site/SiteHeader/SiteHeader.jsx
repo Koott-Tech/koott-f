@@ -16,7 +16,6 @@ import { SiteMenu } from '../SiteMenu';
 import { useFrameLogout, useFrameSession } from '../useFrameSession';
 import styles from './SiteHeader.module.css';
 import { Logo } from '@/components/primitives/Logo';
-import { useHeroTheme } from '@/lib/useHeroTheme';
 
 export const HEADER_VARIANTS = ['solid', 'transparent'];
 
@@ -155,8 +154,6 @@ export function SiteHeader({ variant = 'solid', position = 'fixed', preview, cla
   const pathname = usePathname();
   const session = useFrameSession(preview);
   const logOut = useFrameLogout(preview);
-  // The logo's Christmas hat shows in season (D11.2; CSS reads the mark on <html>).
-  useHeroTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
@@ -194,7 +191,7 @@ export function SiteHeader({ variant = 'solid', position = 'fixed', preview, cla
           />
 
           <Link href="/" className={styles.logo} aria-label="Koott home">
-            <Logo variant={transparent ? 'light' : 'full'} size="bar" label="" hat />
+            <Logo variant={transparent ? 'light' : 'full'} size="bar" label="" />
           </Link>
 
           <nav className={styles.nav} aria-label="Main">

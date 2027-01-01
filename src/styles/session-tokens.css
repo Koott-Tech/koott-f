@@ -21,7 +21,7 @@
   --k-ses-field-locked: #F5F7F6;
   --k-ses-note-edge: #9CA49F;
   --k-ses-grip: #CDD3CF;
-  --k-ses-photo: linear-gradient(180deg, #EEF3EE 0%, #DDE7DF 100%);
+  --k-ses-photo: var(--k-neutral-50); /* the one grey behind every therapist's photo */
   --k-ses-lime: linear-gradient(180deg, #E0FA9C 0%, #CFF571 100%);
   --k-ses-lime-deep: linear-gradient(180deg, #DDF89A 0%, #D1F46E 100%); /* the next-session pill's View, a move's own button */
   --k-ses-care: linear-gradient(180deg, #F2F6E9 0%, #FBFCF8 62%, #FFFFFF 100%); /* Talk to a person */

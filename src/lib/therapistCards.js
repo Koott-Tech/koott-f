@@ -16,6 +16,7 @@ import { profileSlug, therapistSlug } from '@/lib/therapistSlug';
 import { isChildTeen } from '@/lib/filters/childTeen';
 import { isBookable } from '@/lib/notBookable';
 import { qualificationsOf } from '@/lib/filters/qualifications';
+import { therapistPhoto } from '@/lib/therapistPhoto';
 
 /**
  * Map an API psychologist onto the old card's shape (moved here from
@@ -44,7 +45,7 @@ export function toCard(p) {
     priceFrom: isBookable(p) && p.price ? `Starting from INR${p.price}` : '',
     bio: introOf(p),
     modes: ['audio', 'video'],
-    photo: p.cover_image_url || null,
+    photo: therapistPhoto(p) || null,
     specialist: p.specialist_category || null,
     concerns: Array.isArray(p.area_of_expertise) ? p.area_of_expertise : [],
   };
@@ -71,7 +72,7 @@ export function toListCard(p) {
     role: p.designation || p.specialist_category || '',
     // The profile's band while it opens (lib/profileOpening); null: this answer does not say.
     reg: p.registration_number === undefined ? null : String(p.registration_number || '').trim(),
-    photo: p.cover_image_url || p.profile_picture_url || null,
+    photo: therapistPhoto(p) || null,
     voice: p.voice_intro_url || null,
     years: Number(p.experience_years) || 0,
     // Shown but switched off (koott-b `bookable: false`): no price, time or booking (story 2.4).

@@ -49,10 +49,10 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
-test('4.2\'s timings are kept: the tick beat is the sparkle\'s turn token, 700 ms, then 1.4 s', () => {
+test('4.2\'s timings are kept: the tick beat is the sparkle\'s turn token, 700 ms, then 0.9 s', () => {
   expect(BOOKED_TICK_MS).toBe(700);
   expect(ms.bookedTurn).toBe(BOOKED_TICK_MS);
-  expect(BOOKED_HOLD_MS).toBe(1400);
+  expect(BOOKED_HOLD_MS).toBe(900);
   expect(curtainOutMs(true)).toBe(180 + 1100); // the splash: 180 ms wait, 1100 ms lift
   expect(curtainOutMs(false)).toBe(ms.page);
 });

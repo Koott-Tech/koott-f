@@ -87,6 +87,7 @@
 .cloud {
   position: absolute;
   mix-blend-mode: screen;
+  transition: opacity var(--km-dur-ticket) var(--km-ease-out);
 }
 
 /* ── The bar at the foot: white, its shadow above it ── */

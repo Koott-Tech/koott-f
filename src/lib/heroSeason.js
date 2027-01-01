@@ -7,8 +7,7 @@
  * the visitor's, and Home is an ISR page): the markup is the same for both
  * versions and CSS picks one from `html[data-k-hero]`. HERO_THEME_SCRIPT sets
  * it before the hero paints (app/page.js renders it as an inline script);
- * useHeroTheme (lib/useHeroTheme, client only) sets it after a client-side navigation and on pages without the
- * script (the logo's hat in the site header).
+ * useHeroTheme (lib/useHeroTheme, client only) sets it after a client-side navigation.
  *
  * The entrance (`html[data-k-hero-enter]`): 'wait' while the preloader or the
  * white loader covers the page, 'play' once it lifts, removed when it is done.

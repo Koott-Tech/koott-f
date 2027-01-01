@@ -12,6 +12,7 @@
 import { useCallback, useState } from 'react';
 import { clientApi } from '@/lib/api/client';
 import { sessionLength } from '@/lib/sessionLengths';
+import { therapistPhoto } from '@/lib/therapistPhoto';
 
 /* ── icons (Untitled UI, at the Figma stroke weights) ─────────────────────── */
 
@@ -53,7 +54,7 @@ export const Icon12 = {
 /* ── reading the server's shapes ──────────────────────────────────────────── */
 
 export const nameOf = (p) => [p?.first_name, p?.last_name].filter(Boolean).join(' ').trim();
-export const photoOf = (p) => p?.profile_picture_url || p?.cover_image_url || p?.profile_image || '';
+export const photoOf = therapistPhoto;
 export const initials = (n) => (n || '').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || '·';
 
 /** A session's start as a real Date. Times are stored IST; the browser shows them in `tz`. */

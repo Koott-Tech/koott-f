@@ -67,6 +67,7 @@ import { Sky } from './look/Sky';
 import look from './look/Look.module.css';
 import b from './Booking.module.css';
 import s from './steps/FirstSteps.module.css';
+import { therapistPhoto } from '@/lib/therapistPhoto';
 
 const shortWhen = (instant, tz) => `${dateLabel(instant, tz, { weekday: 'short', day: 'numeric', month: 'short' })} · ${timeLabel(instant, tz)}`;
 
@@ -115,7 +116,7 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
   }
 
   const name = f.name;
-  const photo = therapist.profile_picture_url || therapist.cover_image_url || '';
+  const photo = therapistPhoto(therapist);
   const firstName = therapist.first_name || name.split(' ')[0] || '';
   const role = therapist.designation || therapist.title || '';
   const initials = name.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();

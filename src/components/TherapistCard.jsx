@@ -33,6 +33,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { track } from '@/analytics';
+import { therapistPhoto } from '@/lib/therapistPhoto';
 
 /* Voice-message waveform proportions (as in WhatsApp / iMessage): fine 2px
    rounded bars, 2px apart — quiet enough to sit under the intro text. */
@@ -89,7 +90,7 @@ export const cardFields = (p) => {
     id: p.id,
     name: p.name || `${p.first_name || ''} ${p.last_name || ''}`.trim(),
     role: p.designation || p.specialization || '',
-    photo: p.cover_image_url || p.profile_picture_url || null,
+    photo: therapistPhoto(p) || null,
     bio: introOf(p),
     years,
     price: Number(p.individual_session_price || p.price) || 0,

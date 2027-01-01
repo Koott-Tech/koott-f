@@ -164,7 +164,7 @@
   height: 130px;
   border-radius: var(--radius-k-full);
   border: 1px solid var(--k-ref-role-tint);
-  background: linear-gradient(180deg, var(--k-ref-profile-photo-top) 0%, var(--k-ref-profile-photo-foot) 100%);
+  background: var(--k-neutral-50);
   overflow: hidden;
 }
 .photo img { object-fit: cover; }
@@ -398,6 +398,7 @@
 .tile:nth-child(3n) .tileThumb { background: var(--k-ref-profile-tile-lime); }
 .tileThumb > img,
 .gThumb img { object-fit: cover; }
+.tile .tileThumb.isPhoto { background: var(--k-neutral-50); } /* the therapist's own photo stands in */
 .tilePlay { position: absolute; left: 10px; bottom: 10px; display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: var(--radius-k-full); background: var(--k-neutral-0); }
 .gThumb::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(3, 43, 34, .06) 0%, rgba(3, 43, 34, .45) 100%); }
 .badge {

@@ -4,6 +4,7 @@
 
 .screen {
   --booked-mid: calc(50dvh - 88px); /* the clover's centre in the moment */
+  --booked-rise: calc(var(--booked-mid) - 132.5px); /* how far the clover and the ticket go up, together */
   position: fixed;
   inset: 0;
   z-index: 60;
@@ -26,6 +27,7 @@
   min-height: 100dvh;
   margin: 0 auto;
   padding: 146px 16px max(34px, env(safe-area-inset-bottom));
+  overflow-y: clip; /* the ticket waits lower down: it adds nothing to scroll */
 }
 
 /* ── The clover ── */
@@ -38,11 +40,12 @@
   width: 189.2px;
   height: 189.2px;
   pointer-events: none;
-  transform: translateY(calc(var(--booked-mid) - 132.5px));
+  transform: translateY(var(--booked-rise));
+  will-change: transform;
 }
 .lifted .markSpot {
   transform: scale(0.64);
-  transition: transform var(--km-dur-ticket) var(--km-ease-in-out);
+  transition: transform var(--km-dur-ticket) var(--km-ease-drawer);
 }
 .mark {
   position: absolute;
@@ -65,7 +68,7 @@
 .tick { position: absolute; overflow: visible; }
 .tick path {
   stroke-dasharray: 1 2;
-  animation: bookedTick var(--km-dur-booked-tick) var(--km-ease-out) var(--km-dur-booked-land) both;
+  animation: bookedTick var(--km-dur-booked-tick) var(--km-ease-out) calc(var(--km-dur-booked-turn) - var(--km-dur-booked-tick)) both;
 }
 @keyframes bookedTick { from { opacity: 0; stroke-dashoffset: 1; } 1% { opacity: 1; } }
 
@@ -83,6 +86,13 @@
   animation: bookedWord var(--km-dur-enter) var(--km-ease-out) var(--km-dur-booked-land) both;
 }
 @keyframes bookedWord { from { opacity: 0; } }
+/* Goes up with the clover, and is gone before the ticket is under it. */
+.wordSpot { position: absolute; inset: 0; pointer-events: none; }
+.lifted .wordSpot {
+  opacity: 0;
+  transform: translateY(calc(var(--booked-rise) * -1));
+  transition: transform var(--km-dur-ticket) var(--km-ease-drawer), opacity var(--km-dur-fast) linear;
+}
 
 /* ── The ticket ── */
 .close.close {
@@ -99,8 +109,24 @@
   max-width: 100%;
   filter: var(--k-ref-pay-ticket-shadow);
 }
-.ticketIn { animation: ticketIn var(--km-dur-ticket) var(--km-ease-drawer) both; }
-@keyframes ticketIn { from { transform: translateY(100dvh); } }
+/* The ticket is drawn before it is needed, and hangs under the clover: both start on the same
+   frame and go the same way up on the same curve, as one piece. Only this box moves; the
+   ticket inside keeps its shadow in the one picture that is moved. */
+.rise {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  opacity: 0;
+  transform: translateY(var(--booked-rise));
+  will-change: transform, opacity;
+}
+.lifted .rise {
+  opacity: 1;
+  transform: none;
+  transition: transform var(--km-dur-ticket) var(--km-ease-drawer), opacity var(--km-dur-enter) var(--km-ease-out);
+}
+.later { opacity: 0; }
+.lifted .later { opacity: 1; transition: opacity var(--km-dur-enter) var(--km-ease-out) calc(var(--km-dur-ticket) / 2); }
 .head,
 .mid,
 .end { background: var(--k-neutral-0); }
@@ -191,5 +217,6 @@
   .mark { animation-name: bookedWord; }
   .tick path { animation: none; }
   .lifted .markSpot { transition: none; }
-  .ticketIn { animation: bookedWord var(--km-dur-page) var(--km-ease-out) both; }
+  .wordSpot.wordSpot,
+  .rise.rise { transform: none; transition-property: opacity; }
 }

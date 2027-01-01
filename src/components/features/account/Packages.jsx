@@ -38,6 +38,7 @@ import { nameOf } from './shared';
 import { packagesOf, purchasedDay, remainingLine } from './subpageData';
 import shell from './account.module.css';
 import styles from './subpages.module.css';
+import { therapistPhoto } from '@/lib/therapistPhoto';
 
 const PER_PAGE = 5;
 
@@ -50,7 +51,7 @@ function PackageCard({ pkg }) {
     <article className={styles.card} data-package-card="">
       {who || packageName ? (
         <div className={styles.head}>
-          {who ? <Avatar name={name} src={who.cover_image_url ? normalizeImageUrl(who.cover_image_url) : undefined} size={48} decorative /> : null}
+          {who ? <Avatar name={name} src={normalizeImageUrl(therapistPhoto(who)) || undefined} size={48} decorative /> : null}
           <div className={styles.headText}>
             {who ? <p className={styles.name}>{name}</p> : null}
             {packageName ? <p className={styles.sub}><strong>Package:</strong> {packageName}</p> : null}
@@ -82,7 +83,7 @@ function PlanPurchaseCard({ pkg }) {
   return (
     <article className={styles.card} data-package-card="" data-plan-purchase={state}>
       <div className={styles.head}>
-        {who ? <Avatar name={nameOf(who)} src={who.cover_image_url ? normalizeImageUrl(who.cover_image_url) : undefined} size={48} decorative /> : null}
+        {who ? <Avatar name={nameOf(who)} src={normalizeImageUrl(therapistPhoto(who)) || undefined} size={48} decorative /> : null}
         <div className={styles.headText}>
           <p className={styles.name}>{pkg.plan_name || 'Plan'}</p>
           {who ? <p className={styles.sub}>{nameOf(who)}</p> : null}
