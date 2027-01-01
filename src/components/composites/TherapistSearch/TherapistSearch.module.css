@@ -1,131 +1,189 @@
-/* The search overlay (D9.3), Figma 10745:17164 "Search v2 · one field, white",
-   drawn at 402. Colours are tokens (styles/tokens.css); the Figma hex each one
-   stands for is noted where it is not obvious. The frames are phone-only: from
-   tablet width the same column stays centred at 600. */
+/* The search (1 Jan 2027 design, Figma section C 11067:13955), drawn at 402: a white
+   sheet from the top of the screen over the dimmed page. Wider than a phone the sheet is
+   a 600 column in the middle. Colours: tokens (styles/reference-overrides.css). */
 
-.overlay{
-  position:fixed;inset:0;z-index:1000;
-  background:var(--k-neutral-0);color:var(--k-neutral-900);
-  font-family:'Figtree',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
-  -webkit-font-smoothing:antialiased;
-  animation:ts-fade-in var(--km-dur-enter) var(--km-ease-out) both;
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  color: var(--k-ref-filter-ink);
+  font-family: 'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
-.overlay[data-closing]{animation:ts-fade-out var(--km-dur-exit) var(--km-ease-out) both;pointer-events:none;}
-/* Zero weight (:where), so every rule below wins over these. */
-:where(.overlay) :where(*,*::before,*::after){box-sizing:border-box;}
-:where(.overlay) :where(button){font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit;}
-:where(.overlay) :where(a){color:inherit;text-decoration:none;}
-:where(.overlay) :where(h2,p){margin:0;}
-.overlay :is(button,a,input):focus-visible{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;}
-
-.inner{display:flex;flex-direction:column;height:100%;max-width:600px;margin:0 auto;}
-
-/* ── the field (DS "Search field · back arrow inside", Focused): 52 tall, lime-500
-      1.5 border, the 4 px lime ring (#D1F56E at 45%), 18 / 16 inside, 10 apart ── */
-.top{flex:none;padding:calc(8px + env(safe-area-inset-top, 0px)) 16px 0;}
-.field{
-  display:flex;align-items:center;gap:10px;height:52px;padding:0 16px 0 18px;
-  border:1.5px solid var(--k-lime-500);border-radius:9999px;background:var(--k-neutral-0);
-  box-shadow:0 0 0 4px color-mix(in srgb, var(--k-lime-300) 45%, transparent);
-  transform-origin:0 0;
+.overlay[data-closing] { pointer-events: none; }
+.dim { position: absolute; inset: 0; background: var(--k-ref-search-dim); animation: dim-in var(--km-dur-sheet) var(--km-ease-out) both; }
+.sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-width: 600px;
+  max-height: calc(100% - var(--k-kb-inset, 0px) - 24px);
+  margin: 0 auto;
 }
-.back,.clear{position:relative;flex:none;display:flex;align-items:center;justify-content:center;}
-.back{width:20px;height:20px;}
-.clear{width:18px;height:18px;}
-/* 44 px to tap, the icon its drawn size. */
-.back::before,.clear::before{content:'';position:absolute;inset:-12px;}
-.input{
-  flex:1;min-width:0;height:24px;margin:0;padding:0;border:0;outline:none;background:none;appearance:none;
-  font:inherit;font-size:16px;font-weight:400;line-height:24px;color:var(--k-neutral-900);
-  caret-color:var(--k-olive-650);text-overflow:ellipsis;
+/* The white is its own layer: it drops while the field slides up to its place. */
+.paper { position: absolute; inset: 0; border-radius: 0 0 28px 28px; background: var(--k-neutral-0); animation: paper-in var(--km-dur-sheet) var(--km-ease-drawer) both; }
+.body { animation: body-in var(--km-dur-sheet) var(--km-ease-out) both; }
+.overlay[data-closing] .dim { animation: dim-out var(--km-dur-swap) var(--km-ease-out) both; }
+.overlay[data-closing] .paper { animation: paper-out var(--km-dur-swap) var(--km-ease-out) both; }
+.overlay[data-closing] :is(.body, .grip) { animation: dim-out var(--km-dur-exit) var(--km-ease-out) both; }
+
+/* ── the field: 52 tall, its back arrow in a 44 box, the × in a grey round ── */
+.top { position: relative; z-index: 1; flex: none; margin: 0; padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 0; }
+.field,
+.foundField {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 52px;
+  padding: 0 11px 0 4px;
+  border: 1px solid var(--k-ref-filter-edge);
+  border-radius: 26px;
+  background: var(--k-neutral-0);
 }
-.overlay .input:focus-visible{outline:none;}
-.input::placeholder{color:var(--k-neutral-500);opacity:1;}
-.input::-webkit-search-cancel-button,.input::-webkit-search-decoration{appearance:none;}
-
-/* The list scrolls on its own; the page under it never does. Its end stays
-   above the iOS keyboard (lib/useKeyboardInset). */
-.body{
-  flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
-  padding-bottom:calc(32px + var(--k-kb-inset, 0px));
+.field { padding: 0 10.5px 0 3.5px; border: 1.5px solid var(--k-ref-search-edge); }
+.back,
+.clear { position: relative; flex: none; display: flex; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.clear { margin-left: 8px; }
+.clear::before { content: ''; position: absolute; inset: -8px; }
+.inputBox { position: relative; display: flex; flex: 1; min-width: 0; align-items: center; padding-left: 3px; }
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  appearance: none;
+  color: var(--k-ref-filter-ink);
+  caret-color: var(--k-ref-search-caret);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 23px;
 }
+.input[data-cut] { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px); mask-image: linear-gradient(to right, transparent 0, #000 24px); }
+/* The turning hint is drawn over it; the words are there for assistive technology. */
+.input::placeholder { color: transparent; }
+.input::-webkit-search-cancel-button, .input::-webkit-search-decoration { appearance: none; }
+.rolling { position: absolute; inset: 0 0 0 6px; display: flex; align-items: center; overflow: hidden; color: var(--k-ref-filter-chevron); font-size: 16px; font-weight: 400; line-height: 23px; pointer-events: none; }
 
-/* ── 01 / 06: Recent, Common concerns, Browse by expert (24 under the field, 32 apart) ── */
-.idle{display:flex;flex-direction:column;gap:32px;padding:24px 16px 0;}
-.section{display:flex;flex-direction:column;}
-.idle .section{gap:14px;}
-.sectionHead{display:flex;align-items:center;justify-content:space-between;}
-.title{font-size:17px;font-weight:600;line-height:22px;letter-spacing:-.01em;color:var(--k-neutral-900);}
-.clearAll{font-size:14px;font-weight:500;line-height:20px;color:var(--k-neutral-500);text-decoration:underline;text-underline-position:from-font;}
+/* ── the sheet's body scrolls on its own, above the keyboard ── */
+.body { position: relative; flex: 0 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 2px; }
+.grip { position: relative; flex: none; width: 36px; height: 4px; margin: 14px auto 8px; border-radius: 2px; background: var(--k-ref-filter-grip); }
+.srOnly { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.chips{display:flex;flex-wrap:wrap;gap:10px 8px;}
-.chip{
-  display:inline-flex;align-items:center;flex:none;height:40px;padding:0 16px;border-radius:999px;
-  background:var(--k-neutral-50);font-size:14px;font-weight:500;line-height:20px;color:var(--k-neutral-900);white-space:nowrap;
+/* ── C2, C3 ── */
+.idle { display: flex; flex-direction: column; gap: 24px; padding: 24px 0 4px; }
+.title { margin: 0; font-size: 15px; font-weight: 600; line-height: 20px; }
+.ideasTitle { margin-bottom: 12px; }
+.head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.clearAll { position: relative; margin: 0; padding: 0; border: 0; background: none; color: var(--k-ref-filter-link); font: inherit; font-size: 13px; font-weight: 500; line-height: 20px; cursor: pointer; }
+.clearAll::before { content: ''; position: absolute; inset: -12px; }
+.recents,
+.endings { display: flex; gap: 8px; margin: -4px -16px; padding: 4px 16px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.recents::-webkit-scrollbar, .endings::-webkit-scrollbar { display: none; }
+.recent {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  box-sizing: border-box;
+  height: 40px;
+  margin: 0;
+  padding: 0 14px 0 6px;
+  border: 1px solid var(--k-ref-filter-edge);
+  border-radius: 20px;
+  background: var(--k-neutral-0);
+  color: inherit;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
-.chipLead{gap:8px;padding-left:12px;}
+.recentWords { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; }
 
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 12px;}
-.tile{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;}
-.tileBox{display:flex;align-items:center;justify-content:center;width:100%;height:72px;border-radius:20px;background:var(--k-neutral-50);}
-.tileLabel{width:100%;font-size:13px;font-weight:600;line-height:17px;text-align:center;color:var(--k-neutral-900);}
-
-/* The shapes Figma draws as code: the amber pill (32 × 19.2) and the halves (top half of their box). */
-.pill{display:block;border-radius:32px;background:var(--k-amber-400);}
-.half{position:relative;display:block;}
-.half > img{position:absolute;top:0;left:0;}
-
-/* ── 02 / 05 / 07: the suggestions (8 under a 14 gap; headings 16 above, 6 below) ── */
-.results{display:flex;flex-direction:column;padding:22px 16px 0;}
-.head{padding:16px 0 6px;font-size:13px;font-weight:600;line-height:18px;color:var(--k-neutral-500);}
-.headTight{padding-bottom:0;}
-.row{display:flex;align-items:center;gap:14px;width:100%;padding:10px 0;}
-.rowIcon{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:22px;background:var(--k-neutral-50);}
-.rowText{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px;}
-.rowTitle{font-size:15px;font-weight:500;line-height:20px;color:var(--k-neutral-900);}
-.rowTitle b{font-weight:700;}
-.rowSub{font-size:13px;font-weight:400;line-height:18px;color:var(--k-neutral-500);}
-.photo{flex:none;display:block;border-radius:50%;object-fit:cover;object-position:bottom;}
-.initial{flex:none;display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--k-neutral-50);font-size:13px;font-weight:600;}
-
-/* ── 08: no match (32 under an 8 gap) ── */
-.none{padding:40px 16px 0;}
-.none .section{gap:12px;}
-.noneTitle{font-size:20px;font-weight:600;line-height:26px;letter-spacing:-.01em;color:var(--k-neutral-900);}
-.noneText{font-size:15px;font-weight:400;line-height:22px;color:var(--k-neutral-600);}
-.noneChips{display:flex;flex-wrap:wrap;gap:8px;padding-top:4px;}
-.noneGap{display:block;height:16px;}
-.care{display:flex;align-items:center;gap:10px;padding:16px;border-radius:20px;background:var(--k-neutral-50);}
-.careText{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px;}
-.careTitle{font-size:15px;font-weight:600;line-height:20px;color:var(--k-neutral-900);}
-.careSub{font-size:13px;font-weight:400;line-height:18px;color:var(--k-neutral-600);}
-.careLink{flex:none;font-size:14px;font-weight:600;line-height:20px;color:var(--k-olive-650);text-decoration:underline;text-underline-position:from-font;}
-
-/* ── 09: crisis words (16 under an 8 gap; 12 apart) ── */
-.crisis{display:flex;flex-direction:column;gap:12px;padding:24px 16px 0;}
-.crisisCard{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:20px;border-radius:20px;background:var(--k-pink-50);}
-.crisisTitle{font-size:18px;font-weight:600;line-height:24px;letter-spacing:-.01em;color:var(--k-neutral-900);}
-.crisisText{font-size:14px;font-weight:400;line-height:20px;color:var(--k-neutral-600);}
-.call{
-  display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 20px 0 18px;border-radius:999px;
-  background:var(--k-forest);font-size:15px;font-weight:600;line-height:20px;color:var(--k-neutral-0);white-space:nowrap;
+/* ── C5-C13 ── */
+.results { display: flex; flex-direction: column; padding-top: 14px; }
+.help { margin: 6px 0 10px; }
+.endings { margin: 2px -16px 10px; }
+.ending {
+  flex: none;
+  box-sizing: border-box;
+  height: 38px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--k-ref-search-on-edge);
+  border-radius: 20px;
+  background: var(--k-ref-filter-on);
+  color: var(--k-ref-search-chip);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
 }
-.overlay .call{color:var(--k-neutral-0);}
-.crisisList{gap:12px;}
-/* The same card above results that offer a crisis concern, and on the listing. */
-.resultsHelp{padding-bottom:16px;}
-.crisisList .row{padding:10px 0;}
+.ending b { color: var(--k-ref-search-more); font-weight: 600; }
+.showing { margin: 4px 0; color: var(--k-ref-search-line); font-size: 13px; font-weight: 400; line-height: 20px; }
+.showing b { color: var(--k-ref-filter-ink); font-weight: 600; }
+.looking { padding-top: 18px; }
+.lead { margin: 0 0 8px; color: var(--k-ref-search-line); font-size: 13px; font-weight: 400; line-height: 20px; }
+.partsRow { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 6px; }
 
-/* ── motion (Figma's notes; motion tokens): the overlay fades in as the pill grows
-      into the field (WAAPI, TherapistSearch.jsx); the sections fade up 8 px one
-      after another, only as it opens. Leaving is quicker. Reduced motion: none. ── */
-.overlay[data-entering] .section{
-  animation:ts-rise var(--km-dur-enter) var(--km-ease-out) both;
-  animation-delay:calc(var(--i, 0) * var(--km-stagger));
+/* ── C17-C19 ── */
+.state { padding-top: 22px; }
+.stateIcon { display: block; margin-left: -2px; }
+.stateTitle { margin: 12px 0 5px; font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.stateText { margin: 0; color: var(--k-ref-search-line); font-size: 14px; font-weight: 400; line-height: 20px; }
+.offers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.offer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 38px;
+  margin: 0;
+  padding: 0 14px 0 8px;
+  border: 1px solid var(--k-ref-filter-edge);
+  border-radius: 20px;
+  background: var(--k-neutral-0);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
 }
-@keyframes ts-fade-in{from{opacity:0;}}
-@keyframes ts-fade-out{to{opacity:0;}}
-@keyframes ts-rise{from{opacity:0;transform:translateY(8px);}}
-@media (prefers-reduced-motion:reduce){
-  .overlay,.overlay[data-closing],.overlay[data-entering] .section{animation:none;}
+.stateCare { margin-top: 20px; }
+.actions { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 14px; margin-top: 19px; }
+.actions .beside { margin-top: 0; }
+
+/* ── C4: 18 above the keyboard ── */
+.overlay .toast { bottom: calc(var(--k-kb-inset, 0px) + max(18px, env(safe-area-inset-bottom, 0px))); }
+
+/* ── C14-C16: the results' field and heading, in the page ── */
+.found { min-width: 0; }
+.foundText { flex: 1; min-width: 0; align-self: stretch; margin: 0; padding: 0 0 0 3px; border: 0; border-radius: 8px; background: none; color: var(--k-ref-filter-ink); font: inherit; font-size: 16px; font-weight: 500; line-height: 23px; text-align: left; cursor: text; }
+.foundText > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.foundTitle { margin: 14px 0 0; color: var(--k-ref-filter-ink); font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -.01em; overflow-wrap: anywhere; }
+
+.overlay :is(button, a):focus-visible,
+.foundField button:focus-visible { outline: var(--k-stroke-focus) solid var(--color-k-focus-outline); outline-offset: 1px; }
+@media (hover: hover) { :is(.recent, .ending, .offer):hover { border-color: var(--k-ref-filter-pick-edge); } }
+
+@keyframes dim-in { from { opacity: 0; } }
+@keyframes dim-out { to { opacity: 0; } }
+@keyframes paper-in { from { transform: translate3d(0, -100%, 0); } }
+@keyframes paper-out { to { transform: translate3d(0, -100%, 0); } }
+@keyframes body-in { from { opacity: 0; transform: translate3d(0, -16px, 0); } }
+@media (prefers-reduced-motion: reduce) {
+  .dim, .paper, .body,
+  .overlay[data-closing] :is(.dim, .paper, .body, .grip) { animation: none; }
 }

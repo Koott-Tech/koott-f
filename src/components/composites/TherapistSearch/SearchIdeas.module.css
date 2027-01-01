@@ -1,0 +1,47 @@
+/* Three rows of ideas, 8 apart, to the sheet's edges fading at both edges (Figma C2). */
+.ideas { display: flex; flex-direction: column; gap: 8px; margin: 0 -16px; }
+.rail {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  scroll-padding-inline: 28px;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
+}
+.rail::-webkit-scrollbar { display: none; }
+/* Each set is at least the row's width, so half the track is one full turn. Figma: a
+   set every 40 s. */
+.track { display: flex; width: max-content; min-width: 200%; animation: ideas-drift 40s linear infinite; }
+.back { animation-direction: reverse; }
+.ideas[data-stopped] .track { animation: none; }
+.set { display: flex; flex: 1 0 50%; gap: 8px; box-sizing: border-box; padding: 4px 0 4px 16px; margin-block: -4px; }
+.set .idea:last-child { margin-right: -8px; }
+.idea {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  box-sizing: border-box;
+  height: 40px;
+  margin: 0;
+  padding: 0 14px 0 8px;
+  border: 1px solid var(--k-ref-filter-edge);
+  border-radius: 20px;
+  background: var(--k-neutral-0);
+  color: var(--k-ref-filter-ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.idea:focus-visible { outline: var(--k-stroke-focus) solid var(--color-k-focus-outline); outline-offset: 1px; }
+@media (hover: hover) { .idea:hover { border-color: var(--k-ref-filter-pick-edge); } }
+@keyframes ideas-drift { to { transform: translate3d(-50%, 0, 0); } }
+@media (prefers-reduced-motion: reduce) {
+  .track { min-width: 0; animation: none; }
+  .copy { display: none; }
+  .set { padding-right: 16px; }
+  .set .idea:last-child { margin-right: 0; }
+}

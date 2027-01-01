@@ -1,0 +1,176 @@
+/* The search's parts (1 Jan 2027 design, Figma section C 11067:13955), at 402. */
+.photo { flex: none; display: block; border-radius: 50%; object-fit: cover; object-position: bottom; }
+.initial { flex: none; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--k-neutral-50); font-size: 13px; font-weight: 600; }
+
+/* ── a suggestion: 54 tall, 38 icon, two lines, the arrow 8 from the edge ── */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 54px;
+  margin: 0;
+  padding: 7px 9px 9px 0;
+  border: 0;
+  background: none;
+  color: var(--k-ref-filter-ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.rowIcon {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--k-ref-filter-edge);
+  border-radius: 12px;
+  background: var(--k-neutral-0);
+}
+.rowText { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 1px; }
+.rowTitle { font-size: 15px; font-weight: 400; line-height: 20px; overflow-wrap: anywhere; }
+.rowTitle b { font-weight: 600; }
+.rowSub { color: var(--k-ref-search-line); font-size: 12px; font-weight: 400; line-height: 16px; }
+.arrow { flex: none; }
+
+/* ── "Therapists for anxiety": 60 tall, up to three faces 24 apart ── */
+.people {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 60px;
+  margin: 12px 0 0;
+  padding: 11px 18px 11px 11px;
+  border: 1px solid var(--k-ref-filter-edge);
+  border-radius: 20px;
+  background: var(--k-neutral-0);
+  color: var(--k-ref-filter-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.faces { display: flex; flex: none; }
+.faces > * { box-sizing: border-box; border: 2px solid var(--k-neutral-0); background: var(--k-neutral-50); }
+.faces > * + * { margin-left: -12px; }
+.peopleTitle { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; line-height: 20px; }
+
+/* ── one filter of a sentence, with its × ── */
+.part {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  box-sizing: border-box;
+  height: 38px;
+  margin: 0;
+  padding: 0 10px 0 8px;
+  border: 1px solid var(--k-ref-search-on-edge);
+  border-radius: 20px;
+  background: var(--k-ref-filter-on);
+  color: var(--k-ref-search-chip);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* ── the care team ── */
+.care {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  min-height: 68px;
+  padding: 12px 14px 12px 12px;
+  border-radius: 20px;
+  background: var(--k-ref-filter-on);
+  color: var(--k-ref-filter-ink);
+}
+.careText { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
+.careTitle { font-size: 14px; font-weight: 600; line-height: 18px; }
+.careSub { color: var(--k-ref-search-line); font-size: 12px; font-weight: 400; line-height: 16px; }
+.careLink {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 38px;
+  padding: 0 17px;
+  border: 1px solid var(--k-ref-filter-edge);
+  border-radius: 19px;
+  background: var(--k-neutral-0);
+  color: var(--k-ref-filter-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  text-decoration: none;
+}
+
+/* ── the helpline card (unchanged, D9.3) ── */
+.crisisCard { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 20px; border-radius: 20px; background: var(--k-pink-50); }
+.crisisTitle { margin: 0; font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -.01em; color: var(--k-neutral-900); }
+.crisisText { margin: 0; font-size: 14px; font-weight: 400; line-height: 20px; color: var(--k-neutral-600); }
+.crisisCard .call {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 20px 0 18px;
+  border-radius: 999px;
+  background: var(--k-forest);
+  color: var(--k-neutral-0);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* ── C20 ── */
+.now { display: flex; flex-direction: column; padding-top: 26px; }
+.nowTitle { margin: 0; color: var(--k-ref-filter-ink); font-size: 20px; font-weight: 600; line-height: 27px; letter-spacing: -.01em; }
+.nowText { margin: 7px 0 20px; color: var(--k-ref-filter-note); font-size: 15px; font-weight: 400; line-height: 22px; }
+.solid,
+.outline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 16px;
+  border: 1px solid var(--k-ref-filter-ink);
+  border-radius: 24px;
+  background: var(--k-ref-filter-ink);
+  color: var(--k-neutral-0);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.outline { margin-top: 10px; border-color: var(--k-ref-filter-grip); background: var(--k-neutral-0); color: var(--k-ref-filter-ink); }
+.nowCare { margin-top: 20px; }
+/* A laptop cannot call: it shows the number. */
+.wideNumber { display: none; font-weight: 400; }
+@media (min-width: 768px) { .wideNumber { display: inline; } }
+
+.row:focus-visible, .people:focus-visible, .part:focus-visible, .careLink:focus-visible, .solid:focus-visible, .outline:focus-visible {
+  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .people:hover, .part:hover, .careLink:hover { border-color: var(--k-ref-filter-pick-edge); }
+}

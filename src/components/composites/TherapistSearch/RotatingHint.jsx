@@ -21,7 +21,7 @@ export const HINT_LEAD = 'Search for';
 export const HINT_WORDS = ['therapists', 'concerns', 'conditions', 'feelings', 'experts'];
 export const HINT_EVERY_MS = 3200; // a calmer pace to go with the slower turn (user, 19 Dec; was 2500)
 
-export function RotatingHint({ lead = HINT_LEAD, words = HINT_WORDS, className }) {
+export function RotatingHint({ lead = HINT_LEAD, words = HINT_WORDS, every = HINT_EVERY_MS, className }) {
   const [step, setStep] = useState(0);
   const ref = useRef(null);
   const many = words.length > 1;
@@ -38,9 +38,9 @@ export function RotatingHint({ lead = HINT_LEAD, words = HINT_WORDS, className }
     const id = window.setInterval(() => {
       if (document.hidden || !onScreen) return;
       setStep((n) => n + 1);
-    }, HINT_EVERY_MS);
+    }, every);
     return () => { window.clearInterval(id); io?.disconnect(); };
-  }, [many]);
+  }, [many, every]);
 
   const shown = step === 0 ? [0] : [step - 1, step];
   return (

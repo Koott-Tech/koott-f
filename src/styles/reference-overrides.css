@@ -71,6 +71,14 @@
   --k-ref-filter-rose: #D9507F;
   --k-ref-filter-violet: #7A62E0;
   --k-ref-filter-green: #3FA34C;
+  --k-ref-search-edge: #B9DB6E; /* the search field in use (1 Jan 2027 design, section C) */
+  --k-ref-search-caret: #5E9315;
+  --k-ref-search-on-edge: #DCEBBD; /* an ending, a filter of a sentence */
+  --k-ref-search-chip: #4A554F;
+  --k-ref-search-more: #3F6A0E; /* the words an ending adds */
+  --k-ref-search-line: #6B746F; /* the small line under a suggestion */
+  --k-ref-search-dim: #0E171380;
+  --k-ref-search-pill: #F5F6F3;
 
   /* ── Therapist card (composites/TherapistCard, VoiceRing, AvailabilityLine),
         Figma 8043:32090 and the Therapist List Cards prototype ── */
