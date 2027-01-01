@@ -98,10 +98,13 @@ for (const width of [390, 1280]) {
         // The same from the row's menu: one tap applies it.
         await chips.getByRole('button', { name: 'Therapist type: All' }).click();
         await page.getByRole('dialog', { name: 'Therapist type' }).getByRole('button', { name: /^Psychiatrist/ }).click();
-        await expect(page.getByText('No therapists match these filters.')).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'No one fits all of this' })).toBeVisible();
         await expect.poll(() => search(page)).toBe('?type=psychiatrists&expertise=child-teen');
         await scanScreen(page, `Listing · empty @${width}`);
-        await page.getByRole('button', { name: 'Clear all filters' }).click();
+        // Each filter can be taken away (1 Jan 2027 design, C16).
+        await page.getByRole('button', { name: 'Remove Psychiatrist' }).click();
+        await expect.poll(() => search(page)).toBe('?expertise=child-teen');
+        await chips.getByRole('button', { name: 'Clear filters' }).click();
         await expect.poll(() => names(page)).toEqual(ALL);
         await expect.poll(() => search(page)).toBe('');
       });
@@ -119,14 +122,14 @@ for (const width of [390, 1280]) {
         await expect.poll(() => names(page)).toEqual(ALL);
       });
 
-      await test.step('the search overlay (D9.3): a concern writes ?expertise=, typed text and Enter writes ?q=', async () => {
+      await test.step('the search (D9.3, 1 Jan 2027 design): a topic writes its filter, typed text and Enter writes ?q=', async () => {
         const overlay = page.getByRole('dialog', { name: 'Search therapists' });
         const box = overlay.getByRole('searchbox', { name: 'Search for a therapist or a concern' });
         await page.getByRole('button', { name: 'Search for therapists, concerns, conditions, feelings or experts' }).click();
         await expect(overlay).toBeVisible();
         await expect(box).toBeFocused();
-        await expect(box).toHaveAttribute('placeholder', 'Search a concern, expert or name');
-        await expect(overlay.getByRole('heading', { name: 'Common concerns' })).toBeVisible();
+        await expect(box).toHaveAttribute('placeholder', 'Try “anxiety”');
+        await expect(overlay.getByRole('heading', { name: 'Try searching for' })).toBeVisible();
         await box.fill('child');
         await overlay.getByRole('button', { name: /^Child & teen/ }).first().click();
         await expect(overlay).toBeHidden();
@@ -134,10 +137,12 @@ for (const width of [390, 1280]) {
         await expect.poll(() => names(page)).toEqual(['Anjali Thomas']);
         await expect(chips.getByRole('button', { name: 'Expertise: Child & teen' })).toHaveAttribute('data-active', '');
 
-        // "All therapists" clears every filter.
-        await page.getByRole('button', { name: 'Search for therapists, concerns, conditions, feelings or experts' }).click();
+        // The results are headed by what was searched; × clears it and opens an empty search.
+        await expect(page.getByRole('heading', { name: 'Therapists for child & teen' })).toBeVisible();
+        await page.getByRole('button', { name: 'Clear search' }).click();
         await expect(overlay.getByRole('heading', { name: 'Recent' })).toBeVisible();
-        await overlay.getByRole('button', { name: 'All therapists' }).click();
+        await expect(box).toHaveValue('');
+        await page.keyboard.press('Escape');
         await expect(overlay).toBeHidden();
         await expect.poll(() => search(page)).toBe('');
         await expect.poll(() => names(page)).toEqual(ALL);

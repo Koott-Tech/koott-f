@@ -83,9 +83,9 @@ for (const width of [390, 1280]) {
         await expect(chips.getByRole('button', { name: 'Filters', exact: true })).toBeVisible();
       });
 
-      // D9.3: the search pill opens the search overlay; a concern applies the
-      // Expertise filter in place, as the sheet does (the URL stays /).
-      await test.step('the search overlay: typing finds a concern; picking it narrows the cards in place', async () => {
+      // D9.3, 1 Jan 2027 design: the search pill opens the search; its answer is the
+      // listing, and ← there comes back to Home as it was.
+      await test.step('the search: typing finds a topic; picking it opens the listing, and ← comes back', async () => {
         const overlay = page.getByRole('dialog', { name: 'Search therapists' });
         const box = overlay.getByRole('searchbox', { name: 'Search for a therapist or a concern' });
         await page.getByRole('button', { name: 'Search for therapists, concerns, conditions, feelings or experts' }).click();
@@ -93,18 +93,13 @@ for (const width of [390, 1280]) {
         await expect(box).toBeFocused();
         await box.fill('anxiety');
         await scanScreen(page, `Home · search overlay @${width}`, { include: '[data-search-overlay]' });
-        await overlay.getByRole('button', { name: /^Anxiety disorders/ }).first().click();
-        await expect(overlay).toBeHidden();
-        expect(new URL(page.url()).pathname).toBe('/');
-        expect(new URL(page.url()).search).toBe('');
-        await expect(page.locator('[data-therapist-card]')).toHaveCount(2);
-        expect(await CARD_NAMES(page)).toEqual(['Meera Nair', 'Rahul Menon']);
-        await expect(chips.getByRole('button', { name: 'Expertise: Anxiety disorders' })).toHaveAttribute('data-active', '');
-        await chips.getByRole('button', { name: 'Clear filters' }).click();
-        await expect(page.locator('[data-therapist-card]')).toHaveCount(6);
-        await page.getByRole('button', { name: 'Undo' }).click();
-        await expect(page.locator('[data-therapist-card]')).toHaveCount(2);
-        await chips.getByRole('button', { name: 'Clear filters' }).click();
+        await overlay.getByRole('button', { name: /^Anxiety/ }).first().click();
+        await expect(page).toHaveURL((u) => u.pathname === '/book-malayali-psychologists' && /anxiety/.test(u.search));
+        await expect(page.getByRole('heading', { name: 'Therapists for anxiety' })).toBeVisible();
+        await expect.poll(() => CARD_NAMES(page)).toEqual(['Meera Nair', 'Rahul Menon']);
+        await page.waitForTimeout(1000);
+        await page.getByRole('button', { name: 'Back', exact: true }).click();
+        await expect(page).toHaveURL((u) => u.pathname === '/' && u.search === '');
         await expect(page.locator('[data-therapist-card]')).toHaveCount(6);
       });
 
