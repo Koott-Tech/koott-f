@@ -412,7 +412,7 @@ export function usePayment({
   const closeFailed = useCallback(() => { setPayFailed(null); }, []);
 
   return {
-    pay, paying, payErr, payBlocked, payFailed, heldLeft, payStage, retryPayment, closeFailed,
+    pay, paying, payErr, clearPayErr: () => setPayErr(''), payBlocked, payFailed, heldLeft, payStage, retryPayment, closeFailed,
     pkgMode, pkgErr, pkgUnread, readPackageAgain, pkgTotal, pkgSessionNo, pkgLeft: Math.max(pkgLeft - 1, 0), confirming, booked, confirmPackageSession, startPlanMode, leavePlanMode,
     paidDone, setPendingPay,
     // Review's hold ran out: { over, minutes, keeping, keep, dismiss } (sheets/HoldSheet).

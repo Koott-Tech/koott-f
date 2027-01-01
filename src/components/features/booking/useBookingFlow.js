@@ -25,7 +25,7 @@ import { EMPTY_ABOUT, yearFromAge } from '@/components/features/login/AboutYouFo
 import { track, trackPopup } from '@/analytics';
 import { showToast } from '@/components/primitives/Toast';
 import { ms, prefersReducedMotion } from '@/lib/motion';
-import { loadBookingPackages, loadBookingTherapist } from '@/lib/bookingData';
+import { loadBookingPackages, loadBookingTherapist, loadBookingTherapists } from '@/lib/bookingData';
 import { DEFAULT_ZONE_ID, zoneById } from '@/lib/bookingZones';
 import {
   SESSION_LENGTH_LABEL, addDays, dayKey, earliestSlots, fetchSlots, fromYmd,
@@ -39,6 +39,8 @@ import {
   EMPTY_SOMEONE, PSYCHIATRY_KINDS, STEP_EVENT, THERAPY_KINDS, TYPE_LABEL, isPsychiatryKind, itemKindOf, planFitsKind,
   readType, singlePriceFor, usablePhone,
 } from './constants';
+import { isFreeThen, samePlan } from './change/whoIsFree';
+import { bookingSlug } from '@/lib/therapistSlug';
 import { usePayment } from './usePayment';
 import { useBookedMoveOn } from './states/useBookedMoveOn';
 
@@ -75,8 +77,11 @@ const withAccount = (a, user) => {
  * `own`: a client's own therapist, read on the server with their cookie (story 2.4: hidden
  * from the public list, so not looked for there), and `ownPackage`, the ?package= of that page.
  */
-export function useBookingFlow(slug, { own = null, ownPackage = null } = {}) {
+export function useBookingFlow(openedSlug, { own = null, ownPackage = null } = {}) {
   const router = useRouter();
+  /* Whose address the page is at. It starts as the page's own and only changes with
+     changeTherapist, which writes the new one over it: nothing is read again for that. */
+  const [slug, setSlug] = useState(openedSlug);
   const { user, isAuthenticated, isLoading: authLoading, login, logout } = useAuth();
   const signedIn = Boolean(user);
 
@@ -224,7 +229,7 @@ export function useBookingFlow(slug, { own = null, ownPackage = null } = {}) {
       // step they left. What is missing decides: no time → the times, no plan → the plans.
       // A booking kept from before the 31 Dec order (its steps 2 and 3) resumes the same way.
       const draft = loadDraft();
-      if (!draft || draft.slug !== slug) return;
+      if (!draft || draft.slug !== openedSlug) return;
       const draftTz = zoneById(draft.zone).tz;
       const known = Boolean(draft.kind && SESSION_LENGTH_LABEL[draft.kind]);
       if (draft.zone) setZoneId(zoneById(draft.zone).id);
@@ -256,13 +261,13 @@ export function useBookingFlow(slug, { own = null, ownPackage = null } = {}) {
     if (planFromUrl) setPendingPlanId(planFromUrl);
     if (planFromUrl) setGoOn('resumed');
     setStep(planFromUrl || (type && SESSION_LENGTH_LABEL[type]) ? 2 : 0);
-  }, [slug]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [openedSlug]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     let off = false;
     (async () => {
       try {
-        const found = own || await loadBookingTherapist(slug);
+        const found = own || await loadBookingTherapist(openedSlug);
         if (off) return;
         if (!found) { setLoadErr('We could not find that therapist.'); return; }
         setTherapist(found);
@@ -274,7 +279,7 @@ export function useBookingFlow(slug, { own = null, ownPackage = null } = {}) {
       }
     })();
     return () => { off = true; };
-  }, [slug, own]);
+  }, [openedSlug, own]);
 
   // GST (koott-b 3.14): the line Review shows. Off when it cannot be read.
   useEffect(() => {
@@ -293,6 +298,8 @@ export function useBookingFlow(slug, { own = null, ownPackage = null } = {}) {
   const childPlan = /^cs_/.test(plan?.package_type || '') ? plan.package_type : null;
   const { minutes, type } = sessionLength({ package_type: childPlan || kind, session_minutes: plan?.session_minutes });
   const slotKind = kind && type;
+  /* Whose free starts, of what length and by whose clock: an answer for another is never shown. */
+  const readFor = `${therapist?.id}|${slotKind}|${tz}`;
 
   const noTimes = Boolean(closed);
   // Free starts for the visible month, keyed by the zone's day.
@@ -304,8 +311,8 @@ export function useBookingFlow(slug, { own = null, ownPackage = null } = {}) {
     setDaysBusy(true);
     setDaysErr(false);
     fetchSlots(therapist.id, from, to, slotKind, tz)
-      .then((map) => { if (!off) { setOpenDays(map); setDaysKind(`${slotKind}|${tz}`); } })
-      .catch(() => { if (!off) { setOpenDays({}); setDaysKind(`${slotKind}|${tz}`); setDaysErr(true); } })
+      .then((map) => { if (!off) { setOpenDays(map); setDaysKind(readFor); } })
+      .catch(() => { if (!off) { setOpenDays({}); setDaysKind(readFor); setDaysErr(true); } })
       .finally(() => { if (!off) setDaysBusy(false); });
     return () => { off = true; };
   }, [therapist, month, kind, slotKind, tz, noTimes]);
@@ -317,8 +324,8 @@ export function useBookingFlow(slug, { own = null, ownPackage = null } = {}) {
     setSoonBusy(true);
     setSoonErr(false);
     fetchSlots(therapist.id, todayKey, addDays(todayKey, STRIP_DAYS - 1), slotKind, tz)
-      .then((map) => { if (!off) { setSoonMap(map); setSoonKind(`${slotKind}|${tz}`); } })
-      .catch(() => { if (!off) { setSoonMap({}); setSoonKind(`${slotKind}|${tz}`); setSoonErr(true); } })
+      .then((map) => { if (!off) { setSoonMap(map); setSoonKind(readFor); } })
+      .catch(() => { if (!off) { setSoonMap({}); setSoonKind(readFor); setSoonErr(true); } })
       .finally(() => { if (!off) setSoonBusy(false); });
     return () => { off = true; };
   }, [therapist, kind, slotKind, tz, todayKey, soonReload, noTimes]);
@@ -371,8 +378,8 @@ export function useBookingFlow(slug, { own = null, ownPackage = null } = {}) {
 
   // The re-reads run on the tick alone, so an answer asked for before the plan, the zone or
   // the month was changed can still come: it is another list's, and dropped.
-  const daysFor = `${slotKind}|${tz}|${ymd(month)}`;
-  const soonFor = `${slotKind}|${tz}|${todayKey}`;
+  const daysFor = `${readFor}|${ymd(month)}`;
+  const soonFor = `${readFor}|${todayKey}`;
   const wanted = useRef({});
   useEffect(() => { wanted.current = { daysFor, soonFor }; }, [daysFor, soonFor]);
   useEffect(() => {
@@ -381,7 +388,7 @@ export function useBookingFlow(slug, { own = null, ownPackage = null } = {}) {
     const from = ymd(new Date(month.getFullYear(), month.getMonth(), 1));
     const to = ymd(new Date(month.getFullYear(), month.getMonth() + 1, 0));
     fetchSlots(therapist.id, from, to, slotKind, tz)
-      .then((map) => { if (!off && wanted.current.daysFor === daysFor) { setOpenDays(map); setDaysKind(`${slotKind}|${tz}`); setDaysErr(false); setLiveChecked((n) => n + 1); } })
+      .then((map) => { if (!off && wanted.current.daysFor === daysFor) { setOpenDays(map); setDaysKind(readFor); setDaysErr(false); setLiveChecked((n) => n + 1); } })
       .catch(() => { /* keep what is shown; the next tick tries again */ });
     return () => { off = true; };
   }, [liveTick]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -389,7 +396,7 @@ export function useBookingFlow(slug, { own = null, ownPackage = null } = {}) {
     if (!therapist || !kind || noTimes || !liveTick || soonBusy || paying || confirming || booked) return undefined;
     let off = false;
     fetchSlots(therapist.id, todayKey, addDays(todayKey, STRIP_DAYS - 1), slotKind, tz)
-      .then((map) => { if (!off && wanted.current.soonFor === soonFor) { setSoonMap(map); setSoonKind(`${slotKind}|${tz}`); setSoonErr(false); } })
+      .then((map) => { if (!off && wanted.current.soonFor === soonFor) { setSoonMap(map); setSoonKind(readFor); setSoonErr(false); } })
       .catch(() => { /* keep what is shown; the next tick tries again */ });
     return () => { off = true; };
   }, [liveTick]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -412,9 +419,8 @@ export function useBookingFlow(slug, { own = null, ownPackage = null } = {}) {
   const name = therapist
     ? (therapist.name || `${therapist.first_name || ''} ${therapist.last_name || ''}`.trim())
     : '';
-  const fetchedFor = `${slotKind}|${tz}`;
-  const daysStale = daysKind !== fetchedFor;
-  const soonStale = soonKind !== fetchedFor;
+  const daysStale = daysKind !== readFor;
+  const soonStale = soonKind !== readFor;
   const freeOn = (key) => (!soonStale && soonMap[key]) || (!daysStale && openDays[key]) || [];
   const stripBusy = soonBusy || soonStale;
   const stripDays = useMemo(() => Array.from({ length: STRIP_DAYS }, (_, i) => addDays(todayKey, i)), [todayKey]);
@@ -622,6 +628,7 @@ export function useBookingFlow(slug, { own = null, ownPackage = null } = {}) {
     // The Failed state (story 4.3): Back closes it onto Review, choices kept; the
     // step under it never changes while it shows.
     if (payment.payFailed) { payment.closeFailed(); return; }
+    if (changing) { setChangeOpen(false); return; }
     setGoOn(null);
     planKept.current = false;
     if (pkgMode?.chosenOnStep) { payment.leavePlanMode(); return; }
@@ -631,6 +638,70 @@ export function useBookingFlow(slug, { own = null, ownPackage = null } = {}) {
     else if (step === 2) setStep(1);
     else setStep(2);
   };
+
+  /* ── Change therapist, from Review (1 Jan 2027 design; Figma 11001:10342, 10440) ──
+     Nothing is paid yet, so this only moves the choices to another therapist: the same time
+     when they are free then, and their own plan for the same kind and number of sessions, at
+     their price. The bill, the order and the hold all read `therapist` and `plan`, so they
+     move together (useSlotHold asks again for the new pair; koott-b keeps one hold per client
+     and moves it). A kept coupon is checked again for the new price, as with any plan. */
+  const [changeOpen, setChangeOpen] = useState(false);
+  const canChangeTherapist = Boolean(therapist && slot && kind) && !own && !packageParam && !pkgMode && !closed && !slotUnchecked;
+  const changing = changeOpen && step === 4 && Boolean(slot);
+  if (changeOpen && !changing) setChangeOpen(false);
+  /** '' once the booking is with `next`; else what to say on the list, and nothing has changed. */
+  const changeTherapist = async (next) => {
+    if (!canChangeTherapist || paying || payment.payStage) return '';
+    const first = next.first_name || next.name || 'this therapist';
+    let rows;
+    let free;
+    let list;
+    let match;
+    try {
+      [rows, list] = await Promise.all([loadBookingPackages(next.id), loadBookingTherapists()]);
+      match = samePlan(rows, plan);
+      const child = /^cs_/.test(match?.package_type || '') ? match.package_type : null;
+      // Always asked of koott-b now: the list may be minutes old.
+      free = await isFreeThen(next.id, slot, sessionLength({ package_type: child || kind, session_minutes: match?.session_minutes }).type);
+    } catch (_) {
+      return `We could not check ${first}’s times and plans just now. Please try again.`;
+    }
+    if (changeNow.current !== slot) return ''; // gone back, or the time was lost meanwhile
+    const to = bookingSlug(list, next);
+    try {
+      // Over the old address, so that Back leaves booking as before.
+      window.history.replaceState(null, '', `/book/${to}`);
+    } catch (_) { /* the address stays; the booking is still with the new therapist */ }
+    setSlug(to);
+    setTherapist(next);
+    setPackages(rows);
+    setPackagesRead(true);
+    setPlan(match);
+    setVerifyRestoredSlot(false);
+    setLengthChanged(false);
+    setGoOn(null);
+    payment.clearPayErr();
+    setChangeOpen(false);
+    if (match) track('plan_selected', { item_kind: itemKindOf(match) }, { psychologistId: next.id, value: Number(match.price) || 0 });
+    if (!free) {
+      // With someone from Everyone: another time, then on with the plan that matches.
+      planKept.current = Boolean(match);
+      setSlot(null);
+      setStep(1);
+      showToast(`Changed to ${first}. Pick a time`, { icon: 'check' });
+      return '';
+    }
+    if (!match) {
+      setStep(2);
+      showToast(`Changed to ${first}. Choose a plan`, { icon: 'check' });
+      return '';
+    }
+    showToast(`Changed to ${first}. Same time, same plan`, { icon: 'check' });
+    return '';
+  };
+  // The time the open list is about; null once it is closed.
+  const changeNow = useRef(null);
+  useEffect(() => { changeNow.current = changing ? slot : null; }, [changing, slot]);
 
   /* A time picked before another kind is kept when a session of that length starts then too
      (the check above); a plan is priced for its own kind. */
@@ -684,8 +755,11 @@ export function useBookingFlow(slug, { own = null, ownPackage = null } = {}) {
   const openEdit = (what) => setEditing(what);
 
   /* ----------------------------- analytics ------------------------------ */
+  // A booking is started once, also when its therapist is changed on Review.
+  const startedFor = useRef(false);
   useEffect(() => {
-    if (therapist?.id && !closed) track('booking_started', { mode: packageParam ? 'package' : 'new' }, { psychologistId: therapist.id });
+    if (therapist?.id && !closed && !startedFor.current) track('booking_started', { mode: packageParam ? 'package' : 'new' }, { psychologistId: therapist.id });
+    if (therapist?.id) startedFor.current = true;
   }, [therapist?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     // Not a step that is only passed through: the one kind's, or the plans on the way to Review.
@@ -695,7 +769,7 @@ export function useBookingFlow(slug, { own = null, ownPackage = null } = {}) {
     if (!phoneOpen && step === 4 && plan) {
       track('checkout_started', { item_kind: itemKindOf(plan) }, { psychologistId: therapist.id, value: Number(plan.price) || 0 });
     }
-  }, [step, phoneOpen, goOn === 'resumed', therapist?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [step, phoneOpen, goOn === 'resumed', Boolean(therapist?.id)]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The time went: said once in a toast, and struck through in its day (10901:8190).
   useEffect(() => {
@@ -721,6 +795,7 @@ export function useBookingFlow(slug, { own = null, ownPackage = null } = {}) {
     resuming: goOn === 'resumed', needsPhone, phoneOpen, closePhone: () => setPhoneOpen(false), verified, accountPhone, phoneDone,
     authOpen, setAuthOpen, authFor, packageParam,
     leaveAsk, stayHere, leaveTo, back,
+    canChangeTherapist, changing, openChange: () => { if (!paying) setChangeOpen(true); }, closeChange: () => setChangeOpen(false), changeTherapist, slotKind,
     ...payment,
     bookedSettled: bookedMove.settled, bookedLeaving: bookedMove.leaving, bookedTransition: bookedMove.transition,
   };

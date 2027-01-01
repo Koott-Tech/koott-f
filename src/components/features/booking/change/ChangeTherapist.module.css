@@ -1,0 +1,10 @@
+/* Change therapist (1 Jan 2027 design; Figma 11001:10342, at 402). The rows are
+   composites/TherapistPickList. */
+.page { display: flex; flex-direction: column; margin-top: -8px; padding-bottom: 32px; color: var(--k-ref-pay-ink); }
+.title { margin: 0; padding: 0 4px; font-size: 24px; line-height: 29px; font-weight: 600; letter-spacing: -0.015em; }
+.title:focus { outline: none; } /* focus comes from code */
+.text { margin: 4px 0 0; padding: 0 4px; color: var(--k-ref-pay-terms); font-size: 15px; line-height: 21px; }
+.problem { margin: 12px 0 0; padding: 0 4px; color: var(--color-k-text-error); font-size: 14px; line-height: 20px; }
+.page .list { margin-top: 16px; }
+.note { margin: 12px 0 0; padding: 0 4px; color: var(--k-ref-pay-ink-2); font-size: 14px; line-height: 20px; }
+.page > button { margin-top: 16px; }

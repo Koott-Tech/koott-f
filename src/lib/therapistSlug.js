@@ -16,6 +16,12 @@ export function findForBooking(list, slug) {
     || list.find((t) => t?.slug && String(t.slug).toLowerCase() === want) || null;
 }
 
+/** The /book/<slug> that opens this one of `list`: the name's slug, or the stored one where two share a name. */
+export function bookingSlug(list, t) {
+  const byName = therapistSlug(t);
+  return findForBooking(list, byName)?.id === t.id || !t.slug ? byName : String(t.slug).toLowerCase();
+}
+
 /** "Swathi  TO" and "swathi to" → "swathito": the same name, any case or spacing. */
 const keyOf = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 

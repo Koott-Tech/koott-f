@@ -8,6 +8,7 @@ import { planLeft, planSessionsLine, planTotal } from '@/lib/planPurchases';
 import { sessionLength } from '@/lib/sessionLengths';
 import { dateLabel, timeLabel } from '@/lib/sessionSlots';
 import { TYPE_TITLE, isPsychiatryKind, readType } from '../constants';
+import { dayText } from '../sessionWords';
 import look from '../look/Look.module.css';
 import s from './FirstSteps.module.css';
 
@@ -15,7 +16,7 @@ const minutesOf = (p) => sessionLength({ package_type: /^cs_/.test(p.package_typ
 
 /** What is chosen so far, above the plans: when (a way back to the times), where, and "Couple" for two (Figma 10901:8641). */
 export function PlanChips({ slot, tz, place, kind, onTime }) {
-  const when = slot ? `${dateLabel(slot.startsAt, tz, { weekday: 'short', day: 'numeric', month: 'short' })}, ${timeLabel(slot.startsAt, tz)}` : '';
+  const when = slot ? `${dayText(slot.startsAt, tz)}, ${timeLabel(slot.startsAt, tz)}` : '';
   const whenChip = <><Icon name="calendar" size={16} tone="current" />{when}</>;
   return (
     <ul className={s.chips} aria-label="Chosen so far">

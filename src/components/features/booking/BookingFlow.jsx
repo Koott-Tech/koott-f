@@ -42,6 +42,7 @@ import { BookingSummary } from './BookingSummary';
 import { TypeStep } from './steps/TypeStep';
 import { PlanChips, PlanStep, eachText } from './steps/PlanStep';
 import { ModeStep } from './steps/ModeStep';
+import { ChangeTherapist } from './change/ChangeTherapist';
 import { ReviewStep } from './steps/ReviewStep';
 import { ReviewHeader } from './steps/ReviewHeader';
 import { PayBar } from './steps/PayBar';
@@ -61,7 +62,7 @@ import { MeetOnSheet } from './sheets/MeetOnSheet';
 import { ZoneSheet } from './sheets/ZoneSheet';
 import { LeaveDialog } from './sheets/LeaveDialog';
 import { bookedSessionPath } from './states/useBookedMoveOn';
-import { clinicName, planText, whenText } from './sessionWords';
+import { clinicName, dayText, planText, whenText } from './sessionWords';
 import { Sky } from './look/Sky';
 import look from './look/Look.module.css';
 import b from './Booking.module.css';
@@ -69,7 +70,6 @@ import s from './steps/FirstSteps.module.css';
 
 const shortWhen = (instant, tz) => `${dateLabel(instant, tz, { weekday: 'short', day: 'numeric', month: 'short' })} · ${timeLabel(instant, tz)}`;
 
-const shortWhenPlain = (instant, tz) => `${dateLabel(instant, tz, { weekday: 'short', day: 'numeric', month: 'short' })}, ${timeLabel(instant, tz)}`;
 const RING = { 0: 1, 1: 2, 2: 3 };
 
 /** `ownTherapist`, `ownPackage`: a client's own, hidden therapist (story 2.4, app/own-therapist). */
@@ -123,7 +123,8 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
   const sessions = pkgMode ? 1 : planSessions;
   const bill = bookingBill({ price: plan?.price, unit: f.unit, sessions, coupon: f.coupon, tax: f.tax, package: Boolean(pkgMode) });
   const clinicAddress = therapist.office_address || '';
-  const review = !f.closed && !f.payFailed && step === 4 && !f.paidDone && !f.booked && !f.authLoading;
+  const onReview = !f.closed && !f.payFailed && step === 4 && !f.paidDone && !f.booked && !f.authLoading;
+  const review = onReview && !f.changing;
   /* The booked session's ticket (states/Ticket), for a paid booking and one from a package. */
   const openBooked = (id) => f.router.replace(bookedSessionPath(id));
   const closeBooked = () => f.router.replace('/');
@@ -234,7 +235,7 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
       bar = (
         <div className={b.barRow}>
           <span className={b.barWhen}>
-            <strong>{shortWhenPlain(slot.startsAt, tz)}</strong>
+            <strong>{`${dayText(slot.startsAt, tz)}, ${timeLabel(slot.startsAt, tz)}`}</strong>
             <span>{f.minutes} min, {f.sessionPlace === 'in_person' ? 'in person' : 'online'}</span>
           </span>
           <Button size="lg" kind="book" className={`${b.barButton} ${look.main}`} isDisabled={f.slotUnchecked} onPress={f.continueWithSlot}>Continue</Button>
@@ -259,6 +260,15 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
         <PromiseCards className={b.promises} />
       </div>
     );
+  } else if (onReview && f.changing) {
+    body = (
+      <div key="change" className={swap}>
+        <ChangeTherapist
+          therapist={therapist} slot={slot} slotKind={f.slotKind} kind={kind} tz={tz} place={f.sessionPlace}
+          onPick={f.changeTherapist} onBack={f.closeChange}
+        />
+      </div>
+    );
   } else if (review) {
     const payReady = slot && !f.slotUnchecked && plan && kind && f.sessionPlace && (f.sessionPlace === 'in_person' || f.sessionMode) && contactValid(f.about) && !f.nonClientSignedIn;
     body = (
@@ -270,7 +280,7 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
           sessionPlace={f.sessionPlace} sessionMode={f.sessionMode} clinicAddress={clinicAddress}
           bill={bill} coupon={f.heldCoupon} couponNote={f.couponNote}
           onCoupon={() => { f.setCouponNote(''); f.setCouponOpen(true); }} onRemoveCoupon={f.removeCoupon}
-          onEdit={f.openEdit}
+          onEdit={f.openEdit} onChangeTherapist={f.canChangeTherapist ? f.openChange : undefined}
         />
         {f.payErr && <p className={b.error}>{f.payErr}</p>}
         {f.slotUnchecked && f.daysErr && (
@@ -326,7 +336,7 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
           {showHeader && (
             review
               ? <ReviewHeader onBack={f.back} title={pkgMode ? 'Review and book' : 'Review and pay'} headingRef={reviewHeading} heldLeft={f.heldLeft} />
-              : <StepHeader onBack={f.back} name={f.payFailed ? '' : name} photo={photo} step={ring} steps={ring ? 3 : undefined} />
+              : <StepHeader onBack={f.back} name={f.payFailed || f.changing ? '' : name} photo={photo} step={ring} steps={ring ? 3 : undefined} />
           )}
           {body}
           {bar && (

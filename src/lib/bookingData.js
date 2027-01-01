@@ -33,6 +33,9 @@ function therapistList() {
   return listEntry.promise;
 }
 
+/** Every therapist of the public list, from the same kept answer (Review's "Change therapist"). */
+export const loadBookingTherapists = () => therapistList();
+
 /** The therapist for this slug, or null when no one has it. */
 export function loadBookingTherapist(slug) {
   return therapistList().then((list) => findForBooking(list, slug));

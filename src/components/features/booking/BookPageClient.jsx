@@ -7,10 +7,12 @@
  * for the fixed site header from 768 is Booking.module.css's `.page` padding.
  */
 
-import { useParams } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import BookingFlow from './BookingFlow';
 
 export default function BookPageClient() {
-  const { slug } = useParams();
+  // The address, not the route's params: changing the therapist on Review writes the new
+  // one over it (history.replaceState), and a later Back to this page has the old params.
+  const slug = decodeURIComponent(usePathname().split('/')[2] || '');
   return <BookingFlow slug={slug} />;
 }
