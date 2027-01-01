@@ -51,7 +51,7 @@ export function showToast(text, { icon = 'check-circle', timeout = TOAST_TIMEOUT
 export function ToastBody({ text, icon = 'check-circle', className, children }) {
   return (
     <div className={clsx(styles.toast, className)}>
-      <Icon name={icon} size={20} tone="on-brand" />
+      <Icon name={icon} size={20} tone="current" />
       <span className={styles.text}>{text}</span>
       {children}
     </div>
@@ -68,12 +68,12 @@ export function ToastRegion({ queue = toastQueue, className }) {
     <AriaToastRegion queue={queue} aria-label="Notifications" className={clsx(styles.region, className)}>
       {({ toast }) => (
         <AriaToast toast={toast} className={clsx(styles.toast, styles.live)} data-k-toast={toast.key}>
-          <Icon name={toast.content.icon || 'check-circle'} size={20} tone="on-brand" />
+          <Icon name={toast.content.icon || 'check-circle'} size={20} tone="current" />
           <AriaToastContent className={styles.text}>
             <Text slot="title">{toast.content.text}</Text>
           </AriaToastContent>
           <AriaButton slot="close" aria-label="Dismiss" className={styles.close}>
-            <Icon name="x-close" size={16} tone="on-brand" />
+            <Icon name="x-close" size={16} tone="current" />
           </AriaButton>
         </AriaToast>
       )}

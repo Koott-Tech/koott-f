@@ -66,6 +66,7 @@
   border: 0;
   border-radius: var(--radius-k-full);
   background: transparent;
+  color: inherit;
   cursor: pointer;
   outline: none;
 }
