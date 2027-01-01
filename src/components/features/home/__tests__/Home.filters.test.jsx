@@ -12,7 +12,8 @@ import Home from '@/components/features/home/Home';
 // and readHomeFilters() answers what is applied (for View all therapists, 4.1).
 
 jest.mock('../../../../analytics', () => ({ track: jest.fn(), identifyUser: jest.fn(), resetUser: jest.fn(), identifyVisitor: jest.fn() }));
-jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn(), prefetch: jest.fn() }) }));
+const mockPush = jest.fn();
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: (...a) => mockPush(...a), replace: jest.fn(), prefetch: jest.fn() }) }));
 jest.mock('../../../../contexts/AuthContext', () => ({
   useAuth: () => ({ user: null, isAuthenticated: () => false, isLoading: false, login: jest.fn(), logout: jest.fn() }),
   useOptionalAuth: () => null,
@@ -140,7 +141,7 @@ test('no curated reviews: the row still shows the written ones (D11.6)', () => {
   expect(screen.getByText('Why people trust Koott')).toBeInTheDocument();
 });
 
-test('D9.3: the search pill opens the overlay; a concern narrows the cards, Esc closes it', async () => {
+test('D9.3: the search pill opens the overlay; a suggestion opens the listing, Esc closes it', async () => {
   render(<Home initial={INITIAL} />);
   const pill = screen.getByRole('button', { name: 'Search for therapists, concerns, conditions, feelings or experts' });
   await userEvent.click(pill);
@@ -155,20 +156,19 @@ test('D9.3: the search pill opens the overlay; a concern narrows the cards, Esc 
   expect(pill).toHaveFocus();
   expect(document.body.style.overflow).toBe('');
 
-  // Typing finds the concern; picking it is the Concerns filter.
+  // A suggestion opens the listing with its filter; Home stays as it was for Back.
   await userEvent.click(pill);
   overlay = screen.getByRole('dialog', { name: 'Search therapists' });
   await userEvent.type(within(overlay).getByRole('searchbox'), 'anx');
-  await userEvent.click(within(overlay).getByRole('button', { name: /Anx\s?iety disorders/ }));
+  await userEvent.click(await within(overlay).findByRole('button', { name: /^Anx\s?iety ?Worry/ }));
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Search therapists' })).toBeNull());
-  expect(names()).toEqual(['Meera Nair']);
-  expect(readHomeFilters()).toEqual({ expertise: ['anxiety-disorders'] });
+  expect(mockPush).toHaveBeenLastCalledWith('/book-malayali-psychologists?expertise=anxiety-disorders');
+  expect(names()).toHaveLength(3);
+  expect(readHomeFilters()).toEqual({});
 
-  // Typed text with Enter is the search, the filters kept.
+  // Typed text with Enter is the search.
   await userEvent.click(pill);
   overlay = screen.getByRole('dialog', { name: 'Search therapists' });
-  await userEvent.type(within(overlay).getByRole('searchbox'), 'zzz{Enter}');
-  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Search therapists' })).toBeNull());
-  expect(screen.getByRole('button', { name: 'Search: zzz' })).toBeInTheDocument();
-  expect(names()).toEqual([]);
+  await userEvent.type(within(overlay).getByRole('searchbox'), 'meera{Enter}');
+  expect(mockPush).toHaveBeenLastCalledWith('/book-malayali-psychologists?q=meera');
 });

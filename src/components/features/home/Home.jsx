@@ -87,6 +87,7 @@ import { CrisisHelp, RotatingHint, TherapistSearch, appliesCrisis } from '@/comp
 import { browseExperts, concernsOf, expertsOf } from '@/components/composites/TherapistSearch/searchSuggest';
 import { matchesFilters, withConditions } from '@/lib/filters/therapistFilters';
 import { readHomeFilters, setHomeFilters } from '@/lib/filters/homeFilters';
+import { rememberSearch } from '@/lib/filters/searchedFor';
 import { settleSelection } from '@/lib/filters/selection';
 import { listingHref } from '@/lib/filters/listingUrl';
 import { labelsOf, matchesSearch } from '@/lib/filters/searchMatch';
@@ -355,13 +356,19 @@ export default function Home({ initial = null, sections = null }) {
     setApplied(next);
     setHomeFilters(next);
   };
-  /* A pick in the search overlay (D9.3): a concern or an expert is the filter,
+  /* A quick pick in the hero: a concern or an expert is the filter,
      typed text the search (`applied` left out: the filters stay). The list then
      opens in its booking view, as "Consult a therapist" does. */
   const searchPicked = ({ applied: next, query: q = '' }) => {
     if (next) applyFilters(settleSelection(next));
     setQuery(q);
     requestAnimationFrame(() => scrollToBookingView());
+  };
+  /* The search's answer is the listing (1 Jan 2027 design, C14); Back, and its ←, come back here. */
+  const openResults = ({ applied: next, query: q = '', found }) => {
+    const selection = next ? settleSelection(next) : applied;
+    rememberSearch(selection, q, { ...found, home: true });
+    router.push(listingHref(selection, q));
   };
   const clearAll = () => {
     setQuery('');
@@ -498,10 +505,12 @@ export default function Home({ initial = null, sections = null }) {
               <TherapistSearch
                 cards={cards}
                 panes={panes}
-                vocab={vocab || { expertise: legacyExpertise }}
+                order={order}
+                status={status}
+                onRetry={listRead.mutate}
                 query={query}
                 hint={<RotatingHint />}
-                onSubmit={searchPicked}
+                onSubmit={openResults}
                 getPortalContainer={() => skinRef.current}
                 triggerClassName={s.search}
                 textClassName={s.searchText}
