@@ -8,7 +8,9 @@ globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {
 globalThis.CSS ??= { escape: (s) => String(s) };
 const mockUser = { role: 'client', email: 'client@example.test', profile: { first_name: 'Test', last_name: 'Client', phone_number: '+919999999999' } };
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
-jest.mock('next/navigation', () => ({ useRouter: () => mockRouter }));
+// As Next's router: a history.replaceState is seen by usePathname.
+const mockPath = { now: '' };
+jest.mock('next/navigation', () => ({ useRouter: () => mockRouter, usePathname: () => mockPath.now }));
 jest.mock('../../../../contexts/AuthContext', () => ({ useAuth: () => ({ isLoading: false, login: jest.fn(), logout: jest.fn(), user: mockUser, isAuthenticated: () => true }) }));
 jest.mock('../../../../analytics', () => ({ analyticsContext: () => ({}), track: jest.fn(), trackPopup: jest.fn(), reportPayment: jest.fn() }));
 jest.mock('../../login/AuthModal', () => function AuthModal() { return null; });
@@ -33,7 +35,11 @@ jest.mock('../../../../lib/bookingData', () => ({
 
 const { checkoutApi, paymentApi, slotsApi } = require('../../../../lib/api/client');
 const { track } = require('../../../../analytics');
-const BookingFlow = require('../BookingFlow').default;
+const BookPageClient = require('../BookPageClient').default;
+
+let view;
+const openPage = () => { mockPath.now = window.location.pathname; view = render(<BookPageClient />); };
+const followAddress = async () => { mockPath.now = window.location.pathname; view.rerender(<BookPageClient />); await settle(); };
 
 const DAY = '2026-12-10';
 const at = (time) => new Date(`${DAY}T${time}+05:30`).toISOString();
@@ -74,7 +80,7 @@ const bill = () => screen.getByRole('region', { name: 'The bill' }).textContent;
 /** To Review with Leela at 7:00 PM and the plan `planName`, then the pencil by the name. */
 const openList = async (planName = /^3 sessions/) => {
   window.history.replaceState(null, '', '/book/leela-menon?type=individual&step=date');
-  render(<BookingFlow slug="leela-menon" />);
+  openPage();
   await press('7:00 PM');
   await press(planName);
   await heading('Review and pay');
@@ -92,6 +98,7 @@ test('someone free then: the same time, her own plan and price; the bill, the ho
   expect(slotsApi.answer).not.toHaveBeenCalled(); // the one order read settled both
   expect(screen.queryByText('Held', { exact: false })).toBeNull();
   await press(/^Asha Nair/);
+  await followAddress();
   expect(await heading('Review and pay')).toBeInTheDocument();
   expect(screen.getByText('Asha Nair')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /^When: Thu, 10 Dec, 7:00 PM/ })).toBeInTheDocument();
@@ -112,7 +119,7 @@ test('someone free then: the same time, her own plan and price; the bill, the ho
 test('a kept coupon is checked again for her price before anything can be paid', async () => {
   checkoutApi.checkCoupon.mockImplementation(async ({ code, amount }) => ({ ok: true, json: async () => ({ success: true, data: { code, originalAmount: amount, discountAmount: amount / 10, finalAmount: amount * 0.9 } }) }));
   window.history.replaceState(null, '', '/book/leela-menon?type=individual&step=date');
-  render(<BookingFlow slug="leela-menon" />);
+  openPage();
   await press('7:00 PM');
   await press(/^1 session/);
   await heading('Review and pay');
@@ -122,6 +129,7 @@ test('a kept coupon is checked again for her price before anything can be paid',
   await waitFor(() => expect(bill()).toContain('To pay₹1,169'));
   await press('Change therapist');
   await press(/^Asha Nair/);
+  await followAddress();
   await waitFor(() => expect(bill()).toContain('To pay₹1,350'));
   expect(checkoutApi.checkCoupon.mock.calls.map(([b]) => b.amount)).toEqual([1299, 1500]);
   await press('Agree & pay ₹1,350');
@@ -134,6 +142,7 @@ test('from Everyone, not free then: another time is asked for, and the plan that
   await settle();
   expect(names()).toEqual(['t-1', 't-2', 't-3']);
   await press(/^Ravi Varma/);
+  await followAddress();
   expect(await heading('Pick a time')).toBeInTheDocument();
   expect(screen.queryByText(/just booked/)).toBeNull(); // nobody took it
   // Ravi's times, never Leela's.
@@ -150,6 +159,7 @@ test('no such plan with the new therapist: the plans, with the time kept and not
   starts['t-3'] = ['19:00:00'];
   await openList();
   await press(/^Ravi Varma/);
+  await followAddress();
   expect(await heading('Choose a plan')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /^Thu, 10 Dec, 7:00 PM/ })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /^3 sessions/ })).toBeNull();
@@ -162,6 +172,7 @@ test('the list is minutes old and she was booked meanwhile: asked again on the t
   await openList();
   starts['t-2'] = ['18:00:00'];
   await press(/^Asha Nair/);
+  await followAddress();
   expect(await heading('Pick a time')).toBeInTheDocument();
 });
 
@@ -169,6 +180,7 @@ test('her times cannot be read: said on the list, and nothing has changed', asyn
   await openList();
   down = 't-2';
   await press(/^Asha Nair/);
+  await followAddress();
   expect(screen.getByText('We could not check Asha’s times and plans just now. Please try again.')).toBeInTheDocument();
   await press('Back');
   expect(await heading('Review and pay')).toBeInTheDocument();
