@@ -6,8 +6,8 @@
  *   concerns    the Concerns pane's options (koott-b /tags `expertise`, + Child & teen),
  *               each with its /tags row's `conditions` words ("anxiety", "stress-burnout")
  *               as the everyday words that also find it (frame 07)
- *   experts     the eight role pages (data/experts EXPERT_ROLES), each with its
- *               listing link ({ qualification } or { q }) and lib/experts' matching rule
+ *   experts     the eight role pages (data/experts EXPERT_ROLES), each the therapist type
+ *               filter ({ type }, lib/filters/therapistTypes), with lib/experts' matching rule
  *   therapists  the cards (lib/therapistCards toListCard): name and role
  *
  * Small typos still match (frame 08's note: "anxeity"): one edit, a swap of two
@@ -16,7 +16,6 @@
  * Plain functions, unit-tested in __tests__/searchSuggest.test.js.
  */
 
-import { matchesFilters } from '@/lib/filters/therapistFilters';
 import { expertMatches } from '@/lib/experts';
 import { EXPERT_ROLES } from '@/data/experts';
 
@@ -96,11 +95,6 @@ export function highlight(name, query) {
 
 /* ── concerns ──────────────────────────────────────────────────────────── */
 
-/** Figma's "Common concerns" (frame 01), in its order; each shows only if it finds a concern we list. */
-export const COMMON_CONCERNS = ['Anxiety', 'Stress', 'Depression', 'Loneliness', 'Relationships', 'Sleep', 'Trauma', 'Addictions'];
-/** The three the no-match state offers (frame 08). */
-export const NO_MATCH_CONCERNS = ['Anxiety', 'Stress', 'Sleep'];
-
 /**
  * The concerns to search: the Concerns pane's options, each with its everyday
  * words (its /tags row's `conditions`). → [{ value, label, words: string[] }]
@@ -137,31 +131,7 @@ export function concernForWord(word, concerns) {
   return matchConcerns(word, concerns)[0] || null;
 }
 
-/** Figma's chip words that find a concern: [{ word, concern }]. */
-export function chipConcerns(list, concerns) {
-  return (list || []).map((word) => ({ word, concern: concernForWord(word, concerns) })).filter((c) => c.concern);
-}
-
 /* ── experts ───────────────────────────────────────────────────────────── */
-
-/** Figma's tile shape per role page (frame 01's "Browse by expert"). */
-export const EXPERT_SHAPES = {
-  'consultant-psychologist': 'ring-lime',
-  'clinical-psychologist': 'half-blue',
-  'couple-therapist': 'circle-pink',
-  psychiatrists: 'star-purple',
-  'sex-and-intimacy-specialist': 'pill-amber',
-  'child-psychologists': 'circle-amber',
-  'parenting-specialists': 'ring-blue',
-  'geriatric-specialist': 'half-purple',
-};
-
-/** Figma's line under an expert (frames 02, 09). Only these three are drawn; the others show none. */
-export const EXPERT_LINES = {
-  'consultant-psychologist': 'Stress, anxiety and relationships',
-  'clinical-psychologist': 'Assessment, diagnosis and treatment',
-  psychiatrists: 'When medication may help',
-};
 
 /** A card as the role pages' rule reads a therapist row (lib/experts expertMatches). */
 const rowOf = (card) => ({
@@ -171,18 +141,14 @@ const rowOf = (card) => ({
   expertise: card?.expertise,
 });
 
-/** The role pages as search entries: [{ slug, label, shape, line, pick }]. */
+/** The role pages as search entries: [{ slug, label, names, role, pick }]. */
 export function expertsOf() {
   return EXPERT_ROLES.map((r) => ({
     slug: r.slug,
     label: r.singular,
     names: [r.singular, r.plural, r.label],
-    shape: EXPERT_SHAPES[r.slug] || 'circle-pink',
-    line: EXPERT_LINES[r.slug] || '',
     role: r,
-    pick: r.listing?.qualification
-      ? { applied: { qualification: [r.listing.qualification] }, query: '' }
-      : { applied: {}, query: r.listing?.q || '' },
+    pick: { applied: { type: [r.slug] }, query: '' },
   }));
 }
 
@@ -193,17 +159,6 @@ const hasCards = (expert, cards) => (cards || []).some((c) => expertMatches(rowO
 export function browseExperts(experts, cards) {
   if (!cards?.length) return experts;
   return experts.filter((e) => hasCards(e, cards));
-}
-
-/** The experts whose name a query finds (with at least one therapist once the cards are in). */
-export function matchExperts(query, experts, cards) {
-  return browseExperts(experts, cards).filter((e) => e.names.some((n) => textHit(query, n)));
-}
-
-/** The experts with therapists who help with a concern ("Experts for anxiety", frame 02), at most `max`. */
-export function expertsForConcern(concernValue, experts, cards, max = 3) {
-  const helping = (cards || []).filter((c) => matchesFilters(c, { expertise: [concernValue] }));
-  return experts.filter((e) => helping.some((c) => expertMatches(rowOf(c), e.role))).slice(0, max);
 }
 
 /* ── therapists ────────────────────────────────────────────────────────── */
@@ -247,46 +202,10 @@ export function appliesCrisis(applied) {
   return (Array.isArray(applied?.expertise) ? applied.expertise : []).some(isCrisisConcern);
 }
 
-/* ── one answer for the overlay ────────────────────────────────────────── */
-
-/**
- * What the overlay shows for a query:
- *   { mode: 'idle' }                          nothing typed (frames 01, 06)
- *   { mode: 'crisis', experts }               frame 09: help first, then two experts
- *   { mode: 'results', concerns, concernFor, expertsFor, experts, therapists, crisis }   frames 02, 05, 07;
- *                                             crisis: a found concern is a crisis concern, so the
- *                                             helpline shows above the results
- *   { mode: 'none' }                          frame 08
- */
-export function suggest(query, { concerns = [], experts = [], cards = [] } = {}) {
-  const q = norm(query);
-  if (!q) return { mode: 'idle' };
-  if (isCrisis(query)) {
-    const two = ['consultant-psychologist', 'psychiatrists'].map((s) => experts.find((e) => e.slug === s)).filter(Boolean);
-    return { mode: 'crisis', experts: two };
-  }
-  const foundConcerns = matchConcerns(query, concerns).slice(0, 3);
-  const top = foundConcerns[0] || null;
-  const expertsFor = top ? expertsForConcern(top.value, experts, cards) : [];
-  const shown = new Set(expertsFor.map((e) => e.slug));
-  const foundExperts = matchExperts(query, experts, cards).filter((e) => !shown.has(e.slug));
-  const therapists = matchTherapists(query, cards);
-  if (!foundConcerns.length && !foundExperts.length && !therapists.length) return { mode: 'none' };
-  return {
-    mode: 'results',
-    concerns: foundConcerns,
-    concernFor: top && foundConcerns.length === 1 ? top : null,
-    expertsFor: foundConcerns.length === 1 ? expertsFor : [],
-    experts: foundExperts,
-    therapists,
-    crisis: foundConcerns.some((c) => isCrisisConcern(c.value)),
-  };
-}
-
-/* ── recent searches (frame 06), this browser only ────────────────────── */
+/* ── recent searches (Figma C3), this browser only ────────────────────── */
 
 export const RECENT_KEY = 'koott.search.recent';
-export const RECENT_MAX = 6;
+export const RECENT_MAX = 5;
 
 const keyOf = (r) => `${r.kind}:${r.id}`;
 

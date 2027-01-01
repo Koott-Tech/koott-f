@@ -1,6 +1,6 @@
 import {
-  COMMON_CONCERNS, RECENT_MAX, appliesCrisis, chipConcerns, isCrisisConcern, concernsOf, expertsForConcern, expertsOf, highlight, isCrisis,
-  matchConcerns, matchTherapists, readRecent, suggest, textHit, withRecent, withinOneEdit, writeRecent,
+  RECENT_MAX, appliesCrisis, isCrisisConcern, concernsOf, expertsOf, highlight, isCrisis, matchConcerns,
+  matchTherapists, readRecent, textHit, withRecent, withinOneEdit, writeRecent,
 } from '../searchSuggest';
 
 const vocab = {
@@ -57,27 +57,13 @@ test('concerns are found by name first, then by an everyday word from /tags', ()
   expect(matchConcerns('depression', concerns).map((c) => c.value)).toEqual(['depressive-disorders']);
 });
 
-test("Figma's common concerns that find a concern we list, in Figma's order", () => {
-  expect(chipConcerns(COMMON_CONCERNS, concerns).map((c) => [c.word, c.concern.value])).toEqual([
-    ['Anxiety', 'anxiety-disorders'], ['Stress', 'stress-management'], ['Depression', 'depressive-disorders'],
-    ['Loneliness', 'loneliness'], ['Relationships', 'relationship-skills'], ['Sleep', 'sleep-disorders'],
-    ['Trauma', 'trauma'], ['Addictions', 'addiction'],
-  ]);
-});
-
-test("the eight role pages, Figma's shapes, and each one's listing pick", () => {
+test("the eight role pages, and each one's pick: the therapist type", () => {
   expect(experts.map((e) => e.label)).toEqual([
     'Consultant Psychologist', 'Clinical Psychologist', 'Couple Therapist', 'Psychiatrist',
     'Sex & Intimacy Specialist', 'Child Psychologist', 'Parenting Specialist', 'Geriatric Specialist',
   ]);
-  expect(experts[0].pick).toEqual({ applied: { qualification: ['role-consultant-psychologist'] }, query: '' });
-  expect(experts[4].pick).toEqual({ applied: {}, query: 'sexual' });
-  expect(experts[4].shape).toBe('pill-amber');
-});
-
-test('experts for a concern are the roles of the therapists who help with it', () => {
-  expect(expertsForConcern('anxiety-disorders', experts, cards).map((e) => e.slug))
-    .toEqual(['consultant-psychologist', 'psychiatrists']);
+  expect(experts[0].pick).toEqual({ applied: { type: ['consultant-psychologist'] }, query: '' });
+  expect(experts[4].pick).toEqual({ applied: { type: ['sex-and-intimacy-specialist'] }, query: '' });
 });
 
 test('therapists by name, a leading "Dr." not needed', () => {
@@ -86,31 +72,13 @@ test('therapists by name, a leading "Dr." not needed', () => {
   expect(matchTherapists('', cards)).toEqual([]);
 });
 
-test('crisis words come first, with two experts below', () => {
+test('crisis words', () => {
   expect(isCrisis('self harm')).toBe(true);
   expect(isCrisis('I want to die')).toBe(true);
   expect(isCrisis('anxiety')).toBe(false);
-  expect(suggest('suicidal thoughts', { concerns, experts, cards })).toEqual({
-    mode: 'crisis', experts: [experts[0], experts[3]],
-  });
 });
 
-test('Suicide & self-harm prevention keeps the helpline: crisis words still answer crisis, and results that offer it say so', () => {
-  const withCrisis = concernsOf(
-    [{ id: 'expertise', label: 'Concerns', options: [...panes[0].options, { value: 'suicide-self-harm', label: 'Suicide & self-harm prevention' }] }],
-    { expertise: [...vocab.expertise, { value: 'suicide-self-harm', label: 'Suicide & self-harm prevention', conditions: ['suicide-self-harm', 'crisis'] }] },
-  );
-  // Typed crisis words: the helpline first, as before (the concern never replaces it).
-  expect(suggest('suicide', { concerns: withCrisis, experts, cards }).mode).toBe('crisis');
-  expect(suggest('self-harm', { concerns: withCrisis, experts, cards }).mode).toBe('crisis');
-  // Words that find the concern without being crisis words: results, with the helpline on top.
-  const prevention = suggest('prevention', { concerns: withCrisis, experts, cards });
-  expect(prevention.mode).toBe('results');
-  expect(prevention.concerns.map((c) => c.value)).toEqual(['suicide-self-harm']);
-  expect(prevention.crisis).toBe(true);
-  expect(suggest('crisis', { concerns: withCrisis, experts, cards }).crisis).toBe(true);
-  expect(suggest('anx', { concerns: withCrisis, experts, cards }).crisis).toBe(false);
-  // Applied as a filter (the listing): the helpline shows.
+test('a concern that must keep the helpline on screen', () => {
   expect(isCrisisConcern('suicide-self-harm')).toBe(true);
   expect(isCrisisConcern('anxiety-disorders')).toBe(false);
   expect(appliesCrisis({ expertise: ['anxiety-disorders', 'suicide-self-harm'] })).toBe(true);
@@ -118,19 +86,7 @@ test('Suicide & self-harm prevention keeps the helpline: crisis words still answ
   expect(appliesCrisis(null)).toBe(false);
 });
 
-test('one answer per query: idle, results, no match', () => {
-  expect(suggest('  ', { concerns, experts, cards })).toEqual({ mode: 'idle' });
-  const anx = suggest('anx', { concerns, experts, cards });
-  expect(anx.mode).toBe('results');
-  expect(anx.concernFor.value).toBe('anxiety-disorders');
-  expect(anx.expertsFor.map((e) => e.slug)).toEqual(['consultant-psychologist', 'psychiatrists']);
-  const psych = suggest('psychiatrist', { concerns, experts, cards });
-  expect(psych.experts.map((e) => e.slug)).toEqual(['psychiatrists']);
-  expect(psych.therapists).toEqual([]);
-  expect(suggest('astrology', { concerns, experts, cards })).toEqual({ mode: 'none' });
-});
-
-test('recent picks: newest first, no repeats, at most six, kept in this browser', () => {
+test('recent picks: newest first, no repeats, at most five, kept in this browser', () => {
   let list = [];
   for (let i = 0; i < 8; i += 1) list = withRecent(list, { kind: 'query', id: `q${i}`, label: `q${i}` });
   expect(list).toHaveLength(RECENT_MAX);
