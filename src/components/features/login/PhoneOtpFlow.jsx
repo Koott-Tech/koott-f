@@ -28,7 +28,7 @@
  * (`onBack`), the koott logo over the phone step, the OTP icon over the code step,
  * the buttons straight after the content. The page puts the dec12 scope on its root.
  *
- * look="booking" (the 31 Dec design, Figma 10902:7410 to 8273; the sheet variant only):
+ * look="booking" (the 1 Jan 2027 design, Figma 10902:7410 to 11029:10421; the sheet variant only):
  * the same calls, drawn by PhoneBookingSteps. The last digit submits (no button); a wrong
  * code shakes once and clears; too many tries is its own step ("locked"); a new person
  * gives a name and an email. The login keeps the look above.
@@ -51,7 +51,7 @@ import { useKeyboardInset } from '@/lib/useKeyboardInset';
 import { useFormErrors } from '@/components/primitives/Field';
 import AboutYouForm, { EMPTY_ABOUT, aboutFieldErrors, aboutProblem, aboutValid, contactProblem } from './AboutYouForm';
 import { DIAL_COUNTRIES } from './dialCountries';
-import { PhoneBookingSteps, SHAKE_MS } from './PhoneBookingSteps';
+import { PhoneBookingSteps, SHAKE_MS, WELCOME_MS } from './PhoneBookingSteps';
 import { lockedFor, parseTypedNumber } from './phoneNumber';
 import { useWebOtp } from './useWebOtp';
 import styles from './PhoneOtpFlow.module.css';
@@ -112,7 +112,6 @@ export default function PhoneOtpFlow({
   variant = 'sheet',     // 'sheet' | 'page'
   onBack,                // the page's round Back
   look = 'login',        // 'login' | 'booking'
-  firstName = '',        // booking: whose session it is ("What should Irene call you?")
 }) {
   const booking = look === 'booking';
   const isPage = variant === 'page';
@@ -132,6 +131,7 @@ export default function PhoneOtpFlow({
   const [verified, setVerified] = useState(null); // the /verify answer for a new number
   const [about, setAbout] = useState(EMPTY_ABOUT);
   const [shaking, setShaking] = useState(false); // booking: the wrong code's one shake
+  const [welcomed, setWelcomed] = useState(null); // booking: the right code's answer, while "You're in" stays
   const [locked, setLocked] = useState(null); // booking: too many tries, { minutes }
   // D4.1 (B1): the sheet's foot rides above the iOS keyboard while the sheet is open.
   useKeyboardInset({ enabled: live && !isPage });
@@ -157,13 +157,28 @@ export default function PhoneOtpFlow({
     return () => clearTimeout(t);
   }, [shaking]);
 
+  /* "You're in" stays for its 700 ms, then: in with a known number, or the name for a new one. */
+  const goOnFrom = useRef(null);
+  useEffect(() => {
+    goOnFrom.current = (d) => {
+      if ((d.found && d.auth?.user) || d.attached) { onDone?.(d); return; }
+      setVerified(d);
+      setStep('about');
+    };
+  });
+  useEffect(() => {
+    if (!welcomed) return undefined;
+    const t = setTimeout(() => { setWelcomed(null); goOnFrom.current(welcomed); }, WELCOME_MS);
+    return () => clearTimeout(t);
+  }, [welcomed]);
+
   /* each opening starts on the phone step, WhatsApp first */
   useEffect(() => {
     if (!live) return;
     setStep('phone'); setChannel('whatsapp'); setLen(CODE_LEN); setCode('');
     setErr(''); setWrong(false); setChoosing(false); setNote(''); setBusy(false);
     setVerified(null); setAbout(EMPTY_ABOUT); sent.current = false;
-    setShaking(false); setLocked(null);
+    setShaking(false); setWelcomed(null); setLocked(null);
     resetAboutErrors();
   }, [live, resetAboutErrors]);
 
@@ -224,6 +239,7 @@ export default function PhoneOtpFlow({
     try {
       const d = await post('verify', { phone: e164, code: value, ...(verifyExtras || {}) });
       onCodeVerified?.(d);
+      if (booking) { setWelcomed(d); return; }
       if (d.found && d.auth?.user) { onDone?.({ ...d, auth: d.auth }); return; }
       if (d.attached) { onDone?.(d); return; }
       setVerified(d);
@@ -238,7 +254,7 @@ export default function PhoneOtpFlow({
         // A code that does not match is said in the design's words; anything else (an
         // expired code, no connection) in the server's.
         const mismatch = /^That code does not match/i.test(e.message || '');
-        setErr(mismatch ? 'That code doesn’t match. Try again' : e.message);
+        setErr(mismatch ? 'Not quite. Have another look' : e.message);
         setShaking(true);
         return;
       }
@@ -277,7 +293,7 @@ export default function PhoneOtpFlow({
 
   // A code texted to this phone fills itself in where the browser can read it (WebOTP).
   useWebOtp({
-    enabled: booking && live && step === 'code' && channel === 'sms' && !busy,
+    enabled: booking && live && step === 'code' && channel === 'sms' && !busy && !welcomed,
     length: len,
     onCode: (c) => { setCode(c); verify(c); },
   });
@@ -298,7 +314,7 @@ export default function PhoneOtpFlow({
     return (
       <Dec12Scope active={live}>
         <PhoneBookingSteps
-          open={live} onClose={onClose} step={step} title={title} notice={notice} firstName={firstName}
+          open={live} onClose={onClose} step={step} title={title} notice={notice}
           country={country} dial={dial} flag={flag} phone={spaced(phone, country)} phoneOk={phoneOk} full={full}
           onCountry={(iso) => { setErr(''); setCountry(iso); setPhone((p) => p.slice(0, iso === 'IN' ? 10 : 14)); }}
           onPhone={(text) => {
@@ -306,9 +322,9 @@ export default function PhoneOtpFlow({
             setErr(''); setCountry(typed.country); setPhone(typed.phone);
           }}
           onSend={send} busy={busy} err={err} note={note}
-          channel={channel} code={code} length={len} left={left} choosing={choosing} shaking={shaking} firstBox={firstBox}
-          onCode={(c) => { if (!busy && !shaking) { setErr(''); setCode(c); } }}
-          onCodeFull={(c) => { if (!busy && !shaking) verify(c); }}
+          channel={channel} code={code} length={len} left={left} choosing={choosing} shaking={shaking} welcomed={Boolean(welcomed)} firstBox={firstBox}
+          onCode={(c) => { if (!busy && !shaking && !welcomed) { setErr(''); setCode(c); } }}
+          onCodeFull={(c) => { if (!busy && !shaking && !welcomed) verify(c); }}
           onEditNumber={() => {
             setStep('phone'); setErr(''); setNote(''); setCode(''); setChoosing(false); setLocked(null); setShaking(false);
           }}

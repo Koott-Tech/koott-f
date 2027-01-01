@@ -1,13 +1,13 @@
 /** @jest-environment jsdom */
 /**
- * The phone check with look="booking" (31 Dec design, Figma 10902:7410 to 8273): the same
+ * The phone check with look="booking" (1 Jan 2027 design, Figma 10902:7410 to 8273): the same
  * three calls; the last digit submits, a wrong code shakes once and clears, too many tries is
  * its own step, and a new person gives a name and an email only.
  */
 import '@testing-library/jest-dom';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import PhoneOtpFlow from '../PhoneOtpFlow';
-import { SHAKE_MS } from '../PhoneBookingSteps';
+import { SHAKE_MS, WELCOME_MS } from '../PhoneBookingSteps';
 import { DIAL_COUNTRIES } from '../dialCountries';
 import { lockedFor, parseTypedNumber } from '../phoneNumber';
 
@@ -37,7 +37,7 @@ afterEach(() => { jest.useRealTimers(); delete window.OTPCredential; });
 const onDone = jest.fn();
 async function toCode() {
   onDone.mockReset();
-  render(<PhoneOtpFlow open look="booking" firstName="Irene" onClose={() => {}} onDone={onDone} createExtras={{ psychologistId: 't-1' }} />);
+  render(<PhoneOtpFlow open look="booking" onClose={() => {}} onDone={onDone} createExtras={{ psychologistId: 't-1' }} />);
   await pass(0);
   answers.push(ok({ resendAfter: 30 }));
   fireEvent.change(number(), { target: { value: '9876543210' } });
@@ -48,7 +48,7 @@ async function toCode() {
 test('the number: the phone\'s autofill, and "Send code" only for a whole number', async () => {
   render(<PhoneOtpFlow open look="booking" onClose={() => {}} onDone={() => {}} />);
   await pass(0);
-  expect(screen.getByRole('dialog', { name: 'Where should we send your link?' })).toBeInTheDocument();
+  expect(screen.getByRole('dialog', { name: 'Let’s save your spot' })).toBeInTheDocument();
   expect(number()).toHaveAttribute('autocomplete', 'tel');
   expect(number()).toHaveAttribute('inputmode', 'tel');
   expect(screen.getByRole('button', { name: 'Send code' })).toBeDisabled();
@@ -64,6 +64,11 @@ test('the last digit submits: there is no button for it', async () => {
   answers.push(ok({ found: true, auth: { user: { id: 'u' } } }));
   await typeCode('123456');
   expect(calls[1]).toEqual({ path: 'verify', body: { phone: '+919876543210', code: '123456' } });
+  // "You're in" stays for 700 ms, then the flow goes on by itself.
+  expect(screen.getByText('You’re in. Welcome to Koott')).toBeInTheDocument();
+  await pass(WELCOME_MS - 50);
+  expect(onDone).not.toHaveBeenCalled();
+  await pass(50);
   expect(onDone).toHaveBeenCalledTimes(1);
 });
 
@@ -71,7 +76,7 @@ test('a wrong code: said once, one shake, then empty boxes to type in again', as
   await toCode();
   answers.push(bad(400, { message: 'That code does not match.' }));
   await typeCode('111111');
-  expect(screen.getByRole('alert')).toHaveTextContent('That code doesn’t match. Try again');
+  expect(screen.getByRole('alert')).toHaveTextContent('Not quite. Have another look');
   expect(box()).toHaveValue('1');
   await pass(SHAKE_MS);
   await pass(1);
@@ -79,28 +84,29 @@ test('a wrong code: said once, one shake, then empty boxes to type in again', as
   expect(box()).toHaveFocus();
   answers.push(ok({ found: true, auth: { user: { id: 'u' } } }));
   await typeCode('123456');
+  await pass(WELCOME_MS);
   expect(onDone).toHaveBeenCalledTimes(1);
 });
 
 test('30 seconds, then WhatsApp or SMS sends it again', async () => {
   await toCode();
   await pass(1000);
-  expect(screen.getByText('Send again in 0:29')).toBeInTheDocument();
+  expect(screen.getByText('New code in 0:29')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'SMS' })).toBeNull();
   await seconds(30);
   expect(screen.getByRole('button', { name: 'WhatsApp' })).toBeInTheDocument();
   answers.push(ok({ resendAfter: 30 }));
   await press('SMS');
   expect(calls[1]).toEqual({ path: 'send', body: { phone: '+919876543210', channel: 'sms' } });
-  expect(screen.getByText(/Sent by SMS to/)).toBeInTheDocument();
+  expect(screen.getByRole('dialog', { name: 'Check your messages' })).toHaveTextContent('We sent a code to +91 98765 43210');
 });
 
 test('too many tries: the team, or another number', async () => {
   await toCode();
   answers.push(bad(429, { message: 'Too many wrong attempts. Please request a new code.' }));
   await typeCode('111111');
-  expect(screen.getByRole('dialog', { name: 'Too many tries' })).toHaveTextContent('Ask for a new code in 10 minutes. Your plan and time are saved.');
-  expect(screen.getByRole('link', { name: /Chat with our care team/ })).toBeInTheDocument();
+  expect(screen.getByRole('dialog', { name: 'Let’s pause for a bit' })).toHaveTextContent('You can get a new code in 10 minutes. We’ve saved your plan and time.');
+  expect(screen.getByRole('link', { name: /^Chat with us/ })).toBeInTheDocument();
   await press('Use another number');
   expect(number()).toHaveValue('98765 43210');
 });
@@ -115,17 +121,18 @@ test('a new person: name and email, and no age, year or gender in what is sent',
   await toCode();
   answers.push(ok({ found: false, token: 'tok' }));
   await typeCode('123456');
-  expect(screen.getByRole('dialog', { name: 'What should Irene call you?' })).toBeInTheDocument();
+  await pass(WELCOME_MS);
+  expect(screen.getByRole('dialog', { name: 'What should we call you?' })).toBeInTheDocument();
   expect(screen.getAllByRole('textbox')).toHaveLength(2);
   const name = screen.getByLabelText('Name');
-  const email = screen.getByLabelText('Email id');
+  const email = screen.getByLabelText('Email');
   expect([name, email].map((el) => el.getAttribute('autocomplete'))).toEqual(['name', 'email']);
-  await press('Continue to review');
+  await press('Continue');
   expect(calls).toHaveLength(2); // nothing filled in: the fields say so
   fireEvent.change(name, { target: { value: ' Ravi Menon ' } });
   fireEvent.change(email, { target: { value: 'ravi@example.com' } });
   answers.push(ok({ created: true, auth: { user: { id: 'u' } } }));
-  await press('Continue to review');
+  await press('Continue');
   expect(calls[2]).toEqual({ path: 'create-account', body: { phoneToken: 'tok', name: 'Ravi Menon', email: 'ravi@example.com', psychologistId: 't-1' } });
   expect(onDone).toHaveBeenCalledTimes(1);
 });

@@ -60,7 +60,6 @@ import { FirstThreeSheet } from './sheets/FirstThreeSheet';
 import { MeetOnSheet } from './sheets/MeetOnSheet';
 import { ZoneSheet } from './sheets/ZoneSheet';
 import { LeaveDialog } from './sheets/LeaveDialog';
-import { WelcomeDialog } from './sheets/WelcomeDialog';
 import { bookedSessionPath } from './states/useBookedMoveOn';
 import { clinicName, planText, whenText } from './sessionWords';
 import { Sky } from './look/Sky';
@@ -379,7 +378,7 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
       />
       <MeetOnSheet open={f.editing === 'mode'} onClose={() => f.setEditing(null)} mode={f.sessionMode} onPick={f.chooseCallMode} />
       <ContactSheet
-        open={review && !pkgMode && !f.nonClientSignedIn && !f.phoneOpen && !f.welcome && !contactValid(f.about)} firstName={firstName}
+        open={review && !pkgMode && !f.nonClientSignedIn && !f.phoneOpen && !contactValid(f.about)}
         about={f.about} onClose={f.back} onDone={(v) => f.setAbout((a) => ({ ...a, ...v }))}
       />
       <HoldSheet
@@ -391,7 +390,6 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
         open={Boolean(f.leaveAsk)} onStay={f.stayHere} review={step === 4} name={name}
         slotText={slot ? shortWhen(slot.startsAt, tz) : ''} onLeave={f.leaveTo} onPay={f.pay}
       />
-      <WelcomeDialog welcome={f.welcome} onClose={() => f.setWelcome(null)} />
 
       <EditSheet open={Boolean(f.editing) && f.editing !== 'mode'} title={editTitle} onClose={() => f.setEditing(null)}>
         {f.editShown === 'type' && typeStep}
@@ -410,7 +408,6 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
       <PhoneOtpFlow
         open={f.phoneOpen && !f.closed && !f.paidDone && !f.booked && !f.packageParam}
         look="booking"
-        firstName={firstName}
         onClose={f.closePhone}
         verifyExtras={{ psychologistId: therapist?.id, analytics: analyticsContext() }}
         createExtras={{ psychologistId: therapist?.id }}

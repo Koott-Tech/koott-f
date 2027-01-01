@@ -1,4 +1,4 @@
-/* Booking's phone check (31 Dec design; Figma 10902:7410 to 10902:8273, at 402). The
+/* Booking's phone check (1 Jan 2027 design; Figma 10902:7410 to 10902:8273, at 402). The
    sheet, the buttons and the small print are booking/look; these are the fields and
    the lines. Colours: --k-ref-pay-*. */
 
@@ -42,7 +42,7 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 7px;
   min-width: 98px;
   padding: 0 12px;
   font-size: 16px;
@@ -62,7 +62,7 @@
   cursor: pointer;
   font-size: 16px;
 }
-.country:focus-within { border: 1.5px solid var(--k-ref-pay-ink); }
+.country:focus-within { border: 1.6px solid var(--k-neutral-400); }
 .number {
   flex: 1;
   width: 100%;
@@ -76,7 +76,7 @@
   appearance: none;
 }
 .number::placeholder { color: var(--k-ref-pay-ink-off); font-weight: 400; }
-.number:focus { padding: 0 15.5px; border: 1.5px solid var(--k-ref-pay-ink); }
+.number:focus { padding: 0 15.4px; border: 1.6px solid var(--k-neutral-400); }
 
 /* ── The code: six boxes 55×58, radius 18, 20/25 digits ── */
 .sentTo { display: inline-flex; align-items: center; gap: 6px; }
@@ -106,13 +106,20 @@
   outline: none;
   box-shadow: none;
 }
-.boxes.boxes.boxes input:focus { border: 1.5px solid var(--k-ref-pay-ink); }
+.boxes.boxes.boxes input:focus { border: 1.6px solid var(--k-neutral-400); box-shadow: var(--k-ref-picked-glow); }
 
 /* A wrong code: one small shake with the boxes tinted as drawn, then they empty. */
 .boxes.boxes.boxes.shake input {
-  border: 1.5px solid var(--k-lime-300);
-  background: var(--k-ref-pay-code);
-  color: var(--k-lime-600);
+  border: 1.5px solid var(--k-ref-pay-wrong-line);
+  background: var(--k-ref-pay-wrong);
+  color: var(--k-ref-pay-wrong-ink);
+}
+/* The right code: the boxes turn green while "You're in" stays. */
+.boxes.boxes.boxes.welcomed input {
+  border: 1px solid var(--k-ref-pay-right-line);
+  background: var(--k-ref-pay-right);
+  color: var(--k-ref-pay-right-ink);
+  box-shadow: none;
 }
 .shake { animation: codeShake var(--km-dur-shake) var(--km-ease-in-out); }
 @keyframes codeShake {
@@ -139,6 +146,7 @@
   font-weight: 500;
 }
 .checking svg { width: 18px; height: 18px; }
+.youreIn { display: flex; align-items: center; justify-content: center; gap: 7px; color: var(--k-ref-pay-right-ink); font-weight: 500; }
 .again { display: flex; flex-direction: column; gap: 12px; }
 .againLabel { color: var(--k-ref-pay-ink-2); }
 .channels { display: flex; gap: 10px; }
@@ -150,9 +158,10 @@
   color: var(--k-ref-pay-ink);
   font-size: 15px;
   line-height: 21px;
+  font-weight: 600;
 }
 
-/* ── Too many tries ── */
+/* ── A pause after many tries ── */
 .locked { gap: 20px; }
 .lockedWords { display: flex; flex-direction: column; gap: 4px; }
 .lockedTitle {
@@ -187,4 +196,4 @@
   box-shadow: none;
 }
 .fields .input.input::placeholder { color: var(--k-ref-pay-ink-off); }
-.fields .input.input[data-focused] { padding: 0 15.5px; border: 1.5px solid var(--k-ref-pay-ink); }
+.fields .input.input[data-focused] { padding: 0 15.4px; border: 1.6px solid var(--k-neutral-400); }

@@ -297,7 +297,7 @@ describe('change date & time', () => {
     await open(base, 'reschedule');
     await press('More dates');
     await press('Next month');
-    await press('Wednesday 6 January, a few left');
+    await press('Wednesday 6 January, 1 left');
     expect(within(dialog()).queryByText('January 2027')).toBeNull();
     await press('More dates');
     await press('Previous month');

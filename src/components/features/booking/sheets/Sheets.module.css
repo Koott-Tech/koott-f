@@ -1,5 +1,5 @@
 /* Booking's sheets and dialogs (story 3.3): edit, time
-   zone, leave and welcome. They portal into the page's 12 Dec scope. Tokens only. */
+   zone and leave. They portal into the page's 12 Dec scope. Tokens only. */
 
 .body { display: flex; flex-direction: column; gap: var(--spacing-k-16); }
 .p { margin: 0; color: var(--color-k-text-secondary); font-size: var(--text-k-body); line-height: var(--text-k-body--line-height); }

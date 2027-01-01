@@ -21,7 +21,6 @@ jest.mock('../sheets/EditSheet', () => ({ EditSheet: () => null }));
 jest.mock('../sheets/CouponSheet', () => ({ CouponSheet: () => null }));
 jest.mock('../sheets/ZoneSheet', () => ({ ZoneSheet: () => null }));
 jest.mock('../sheets/LeaveDialog', () => ({ LeaveDialog: () => null }));
-jest.mock('../sheets/WelcomeDialog', () => ({ WelcomeDialog: () => null }));
 jest.mock('../../../composites/StepHeader', () => ({ StepHeader: () => null }));
 
 const base = {

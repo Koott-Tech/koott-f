@@ -13,7 +13,7 @@ import { BookingSheet } from './BookingSheet';
  * one of them: the order can't be made without. `onDone({ name, email })` keeps both for this
  * booking; closing it goes back to the plans.
  */
-export function ContactSheet({ open, onClose, firstName, about, onDone }) {
+export function ContactSheet({ open, onClose, about, onDone }) {
   const [typed, setTyped] = useState(null); // null: nothing typed yet, the account's own
   const form = useFormErrors();
   const value = typed || about;
@@ -22,10 +22,10 @@ export function ContactSheet({ open, onClose, firstName, about, onDone }) {
     if (form.check(contactFieldErrors(value))) onDone({ name: value.name.trim(), email: value.email.trim() });
   };
   return (
-    <BookingSheet isOpen={open} onClose={onClose} title={firstName ? `What should ${firstName} call you?` : 'What should we call you?'}>
+    <BookingSheet isOpen={open} onClose={onClose} title="What should we call you?">
       <form noValidate onSubmit={send} className={look.contact}>
         <ContactForm value={value} onChange={setTyped} form={form} />
-        <Button type="submit" kind="book" size="lg" fullWidth className={look.main} softDisabled={!contactValid(value)}>Continue to review</Button>
+        <Button type="submit" kind="book" size="lg" fullWidth className={look.main} softDisabled={!contactValid(value)}>Continue</Button>
       </form>
     </BookingSheet>
   );

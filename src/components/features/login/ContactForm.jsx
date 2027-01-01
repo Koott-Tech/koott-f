@@ -34,9 +34,9 @@ export function ContactForm({ value, onChange, form, showEmail = true }) {
   });
   return (
     <div className={s.fields} data-contact-form="">
-      <Input label="Name" name="name" autoComplete="name" autoCapitalize="words" enterKeyHint={showEmail ? 'next' : 'go'} placeholder="Your name" {...bind('name')} />
+      <Input label="Name" name="name" autoComplete="name" autoCapitalize="words" enterKeyHint={showEmail ? 'next' : 'go'} placeholder="First name is fine" {...bind('name')} />
       {showEmail ? (
-        <Input label="Email id" name="email" type="email" inputMode="email" autoComplete="email" enterKeyHint="go" placeholder="you@email.com" {...bind('email')} />
+        <Input label="Email" name="email" type="email" inputMode="email" autoComplete="email" enterKeyHint="go" placeholder="you@email.com" {...bind('email')} />
       ) : null}
     </div>
   );

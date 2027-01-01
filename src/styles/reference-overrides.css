@@ -148,7 +148,12 @@
   --k-ref-pay-grip: var(--k-neutral-300); /* the sheets' grip */
   --k-ref-pay-green: #467A12; /* what is saved */
   --k-ref-pay-band: #EAF5D4; /* the "You're saving" band */
-  --k-ref-pay-code: #F7FFEE; /* the code's boxes as they shake */
+  --k-ref-pay-wrong: #FFF7EE; /* a wrong code: the boxes, their line and digits */
+  --k-ref-pay-wrong-line: #F3C08E;
+  --k-ref-pay-wrong-ink: #B4560C;
+  --k-ref-pay-right: #F6FDE6; /* the right code */
+  --k-ref-pay-right-line: #BFE07A;
+  --k-ref-pay-right-ink: #4A7612;
   --k-ref-pay-blue: #35506BF2; /* the held time's last minute */
   --k-ref-pay-page: #FCFDFE; /* Review's page under the sky */
   --k-ref-pay-veil: #14120E6B; /* behind the sheets */

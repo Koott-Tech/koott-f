@@ -7,6 +7,7 @@ import '@testing-library/jest-dom';
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
 globalThis.CSS ??= { escape: (s) => String(s) };
 const CLIENT = { role: 'client', email: 'client@example.test', profile: { first_name: 'Test', last_name: 'Client', phone_number: '+919999999999' } };
+const mockClient = CLIENT;
 let mockUser;
 const mockAuth = { isLoading: false, login: jest.fn(), logout: jest.fn() };
 const mockRouter = { push: jest.fn(), back: jest.fn() };
@@ -22,7 +23,7 @@ jest.mock('../../login/PhoneOtpFlow', () => function PhoneOtpFlow({ open, onClos
     <div role="dialog" aria-label="number">
       <button type="button" onClick={onClose}>close number</button>
       <button type="button" onClick={() => onDone({ phone: '+919999999999', token: 't', created: true, about: { name: 'New Person', email: 'new@example.test' }, auth: { user: { role: 'client' } } })}>code is right</button>
-      <button type="button" onClick={() => onDone({ phone: '+919999999999', token: 't', found: true, name: 'Test Client', auth: { user: { role: 'client' } } })}>number is known</button>
+      <button type="button" onClick={() => onDone({ phone: '+919999999999', token: 't', found: true, name: 'Test Client', auth: { user: mockClient } })}>number is known</button>
     </div>
   ) : null;
 });
@@ -174,7 +175,7 @@ test('a therapist who meets in person: the switch, the place, and no call mode i
   expect(paymentApi.createPaymentOrder).toHaveBeenCalledWith(expect.objectContaining({ sessionPlace: 'in_person', sessionMode: null }));
 });
 
-test('a number that has an account: the welcome, then Review, with no name asked for in between', async () => {
+test('a number that has an account: Review, with no name asked for in between', async () => {
   mockAuth.login.mockImplementationOnce(() => { mockUser = CLIENT; });
   await open();
   await press(/^Individual/);
@@ -182,10 +183,8 @@ test('a number that has an account: the welcome, then Review, with no name asked
   await press(/^1 session/);
   fireEvent.click(await screen.findByText('number is known'));
   await act(async () => {});
-  expect(await screen.findByRole('dialog', { name: 'We found your account' })).toBeInTheDocument();
-  await press('Continue booking');
-  // The name sheet, open for one frame, was closed by the welcome, which took her back to the plans.
   expect(await heading('Review and pay')).toBeInTheDocument();
+  expect(screen.queryByRole('dialog')).toBeNull();
 });
 
 test('the clinic is called the same on the time step and on Review', async () => {
@@ -247,9 +246,9 @@ test('signed in with no email on the account: it is asked over Review, and Pay f
   await open('type=individual&step=date');
   await press('10:00 AM');
   await press(/^3 sessions/);
-  const sheet = await screen.findByRole('dialog', { name: 'What should Leela call you?' });
-  fireEvent.change(within(sheet).getByLabelText('Email id'), { target: { value: 'asha@example.com' } });
-  fireEvent.click(within(sheet).getByRole('button', { name: 'Continue to review' }));
+  const sheet = await screen.findByRole('dialog', { name: 'What should we call you?' });
+  fireEvent.change(within(sheet).getByLabelText('Email'), { target: { value: 'asha@example.com' } });
+  fireEvent.click(within(sheet).getByRole('button', { name: 'Continue' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(screen.getByRole('button', { name: /^Pay/ })).toBeEnabled();
 });

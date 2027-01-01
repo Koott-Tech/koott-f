@@ -57,6 +57,20 @@ const without = (map, lostAt) => Object.fromEntries(
   Object.entries(map).map(([k, list]) => [k, list.filter((s) => new Date(s.startsAt).getTime() !== lostAt)]),
 );
 
+/** The order's details, with what is still empty filled from the account. */
+const withAccount = (a, user) => {
+  const p = user.profile || {};
+  const fullName = [p.first_name, p.last_name].filter((s) => s && s !== 'Pending').join(' ').trim() || user.name || '';
+  return {
+    ...a,
+    name: a.name || fullName,
+    email: a.email || user.email || '',
+    year: a.year || (p.year_of_birth ? String(p.year_of_birth) : yearFromAge(p.age)),
+    gender: a.gender || p.gender || '',
+    emergency: a.emergency || p.emergency_contact || '',
+  };
+};
+
 /**
  * `own`: a client's own therapist, read on the server with their cookie (story 2.4: hidden
  * from the public list, so not looked for there), and `ownPackage`, the ?package= of that page.
@@ -137,7 +151,6 @@ export function useBookingFlow(slug, { own = null, ownPackage = null } = {}) {
   // A time that came with ?package= (Home's Quick rebook): straight to Review with it.
   const linkedSlot = useRef(false);
   const [verified, setVerified] = useState(null);
-  const [welcome, setWelcome] = useState(null);
   const [authFor, setAuthFor] = useState('pay');
   // Online by video, unless it is changed (31 Dec design).
   const [chosenPlace, setSessionPlace] = useState('online');
@@ -166,7 +179,7 @@ export function useBookingFlow(slug, { own = null, ownPackage = null } = {}) {
   /* The number checked out (and a new person's name and email are saved): Review. */
   const phoneDone = (r) => {
     if (r.auth?.user) login(r.auth.user, { remember: true, method: 'phone' });
-    if (r.found && r.auth?.user) setWelcome({ name: r.name, phone: r.phone });
+    if (r.auth?.user?.role === 'client') setAbout((a) => withAccount(a, r.auth.user));
     if (r.about) setAbout((a) => ({ ...a, ...r.about }));
     const v = { phone: r.phone, token: r.token };
     setVerified(v);
@@ -182,16 +195,7 @@ export function useBookingFlow(slug, { own = null, ownPackage = null } = {}) {
   // Signed in: the order's details are filled from the account.
   useEffect(() => {
     if (!user || user.role !== 'client') return;
-    const p = user.profile || {};
-    const fullName = [p.first_name, p.last_name].filter((s) => s && s !== 'Pending').join(' ').trim() || user.name || '';
-    setAbout((a) => ({
-      ...a,
-      name: a.name || fullName,
-      email: a.email || user.email || '',
-      year: a.year || (p.year_of_birth ? String(p.year_of_birth) : yearFromAge(p.age)),
-      gender: a.gender || p.gender || '',
-      emergency: a.emergency || p.emergency_contact || '',
-    }));
+    setAbout((a) => withAccount(a, user));
   }, [user]);
 
   // Deep links (?package=, ?type=&date=&time=&plan=, ?type=&step=date) and the saved draft.
@@ -715,7 +719,6 @@ export function useBookingFlow(slug, { own = null, ownPackage = null } = {}) {
     about, setAbout, nonClientSignedIn, aboutReady,
     editing, setEditing, editShown, openEdit, couponOpen, setCouponOpen,
     resuming: goOn === 'resumed', needsPhone, phoneOpen, closePhone: () => setPhoneOpen(false), verified, accountPhone, phoneDone,
-    welcome, setWelcome,
     authOpen, setAuthOpen, authFor, packageParam,
     leaveAsk, stayHere, leaveTo, back,
     ...payment,
