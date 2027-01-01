@@ -457,7 +457,7 @@ for (const width of [390, 1280]) {
         await expect(page.getByRole('menuitem')).toHaveCount(0);
       });
 
-      await test.step('SiteMenu: full screen from the left, Tab inside, Esc returns focus; WhatsApp hidden while open', async () => {
+      await test.step('SiteMenu: a panel from the left, Tab inside, Esc returns focus; WhatsApp hidden while open', async () => {
         const opener = page.getByTestId('open-site-menu');
         const whatsapp = page.getByRole('button', { name: 'Contact options' });
         // The page's own frame (/kit wears PageShell, story 2.1), the WhatsApp demo and the PageShell demo.
@@ -469,7 +469,7 @@ for (const width of [390, 1280]) {
         await expect(whatsapp).toHaveCount(0);
         const box = await page.locator('[data-k-sheet][data-variant="menu"]').boundingBox();
         expect(Math.round(box.x)).toBe(0);
-        expect(Math.round(box.width)).toBe(width < 600 ? width : 400);
+        expect(Math.round(box.width)).toBe(width < 600 ? 336 : 400); // the page shows beside it (31 Dec 2026 design)
         expect(Math.round(box.height)).toBe(page.viewportSize().height);
         await expect(menu.getByRole('navigation', { name: 'Menu' }).locator(':scope > ul > li > :first-child')).toHaveText([
           'Find a therapist', 'Therapy types', 'How it works', 'Pricing', 'Blog', 'About Koott', // D1.2: Blog and About Koott are groups
@@ -705,7 +705,7 @@ for (const width of [390, 1280]) {
         await page.keyboard.press('Escape');
         await expect(menu).toBeHidden();
         await expect(demo.getByTestId('filter-applied')).toHaveText('{}');
-        await row.getByRole('button', { name: 'Filters' }).click();
+        await row.getByRole('button', { name: /^Filters/ }).click();
         const sheet = page.getByRole('dialog', { name: 'Filters' });
         await expect(sheet).toBeVisible();
         // Portalled into the scope, so it takes the 12 Dec look.
@@ -722,7 +722,7 @@ for (const width of [390, 1280]) {
         await expect(demo.getByTestId('filter-applied')).toHaveText('{"price":["under-1000"]}');
         await expect(row.getByRole('button', { name: 'Price: Under ₹1,000' })).toHaveAttribute('data-active', '');
         // Filters opens on the applied pane; Esc throws a new tick away.
-        await row.getByRole('button', { name: 'Filters' }).click();
+        await row.getByRole('button', { name: /^Filters/ }).click();
         await expect(sheet.getByRole('tab', { name: 'Price, 1 chosen' })).toHaveAttribute('aria-selected', 'true');
         await sheet.locator('label', { hasText: '₹2,000 and above' }).click();
         await page.keyboard.press('Escape');

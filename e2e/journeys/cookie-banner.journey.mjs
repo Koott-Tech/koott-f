@@ -34,10 +34,11 @@ const measure = (page) => page.evaluate(() => {
   const isHeld = (e) => { const { position } = getComputedStyle(e); return position === 'fixed' || (position === 'sticky' && e.getBoundingClientRect().bottom >= innerHeight - 64); };
   const held = (el) => { for (let e = el; e; e = e.parentElement) if (isHeld(e)) return e; return null; };
   const bars = [...document.querySelectorAll('[data-k-kb-bar]')].filter((el) => seen(el) && held(el) === el);
-  // The bar's button takes a tap at its middle.
+  // The bar's button takes a tap at its middle (a link over two lines: the middle of its first line).
   const buttons = bars.flatMap((bar) => [...bar.querySelectorAll('button, a[href]')]).filter(seen).map((el) => {
     const r = el.getBoundingClientRect();
-    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    const line = el.getClientRects()[0];
+    const hit = document.elementFromPoint(line.left + line.width / 2, line.top + line.height / 2);
     return { name: el.textContent.trim(), inside: r.top >= 0 && r.bottom <= innerHeight, taps: el.contains(hit) };
   });
   // Text and controls that belong to the page (not held at the window) under the banner.
