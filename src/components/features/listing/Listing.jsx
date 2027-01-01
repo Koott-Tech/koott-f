@@ -10,17 +10,16 @@
  * visually hidden), the search, the FilterChipRow (sticky under the bar),
  * "Resume your booking" when this browser has a draft, the TherapistGrid, then
  * "Load more" or the end-of-list line. The chips and the sheet are the one
- * therapist filter, TherapistFilters (D2.6, the same on Home): F3's chips
- * (Filters · Concerns · Expertise · Language · Availability) and one staged
- * FilterSheet with seven panes (Concerns, Expertise (Role and Degree, D5.1),
- * Approaches, Languages, Availability, Price, Mode).
+ * therapist filter, TherapistFilters (D2.6, the same on Home; 31 Dec design): Filters,
+ * the therapist type, Expertise, Language, Availability and Price, each with its own
+ * small menu, and one FilterSheet with them all.
  *
  * D11.5: the search and the chips stick together under the bar, on solid
  * white; the pill's hint turns (RotatingHint); going on down the list the band
  * folds (lib/useFinderFold: the chips fold away, the search makes room for a
  * round FilterButton that opens the same sheet) and opens again going back up.
  * The cards keep the API's order (pinned first) and their marquee reads the
- * Concerns labels of each therapist's concerns (withConcernTags).
+ * Expertise labels of each therapist's concerns (withConcernTags).
  *
  * Sticky (D2.6): globals.css makes <body> a scroll container (overflow-x:
  * hidden), where nothing can stick; data-k-sticky-page lets styles/sticky-page.css
@@ -48,7 +47,9 @@ import { useHydrated } from '@/lib/useHydrated';
 import { therapistSlug } from '@/lib/therapistSlug';
 import { bookHref, profileHref, toListCard, withConcernTags } from '@/lib/therapistCards';
 import { LISTING_PATH, listingHref, parseListingSearch } from '@/lib/filters/listingUrl';
-import { matchesFilters } from '@/lib/filters/therapistFilters';
+import { matchesFilters, withConditions } from '@/lib/filters/therapistFilters';
+import { setHomeFilters } from '@/lib/filters/homeFilters';
+import { settleSelection } from '@/lib/filters/selection';
 import { labelsOf, matchesSearch } from '@/lib/filters/searchMatch';
 import { CrisisHelp, RotatingHint, TherapistSearch, appliesCrisis } from '@/components/composites/TherapistSearch';
 import { FilterButton, TherapistFilters } from '@/components/composites/TherapistFilters';
@@ -124,7 +125,7 @@ export default function Listing({ initial = null }) {
   if (!list) status = listRead.error ? 'error' : 'loading';
   else if (waitingForOrder) status = 'loading';
   const rows = useMemo(() => (list ? applyTherapistOrder(list, order) : []), [list, order]);
-  const cards = useMemo(() => rows.map(toListCard), [rows]);
+  const cards = useMemo(() => withConditions(rows.map(toListCard), initial?.vocab), [rows, initial?.vocab]);
   const retry = useCallback(() => { listRead.mutate(); }, [listRead]);
 
   /* ── filters: the URL's until the visitor changes them ── */
@@ -145,10 +146,13 @@ export default function Listing({ initial = null }) {
   }, [router]);
 
   const expertiseLabel = useMemo(() => labelsOf(panes.find((p) => p.id === 'expertise')?.options), [panes]);
-  const visible = useMemo(() => cards.filter((c) => {
+  /* Who a selection finds, with the search; the filters ask it too ("Show N therapists"). */
+  const find = useCallback((selection) => cards.filter((c) => {
     const availability = order?.availability?.get(String(c.id)) || null;
-    return matchesFilters({ ...c, availability }, applied) && matchesSearch(c, query, expertiseLabel);
-  }), [cards, order, applied, query, expertiseLabel]);
+    return matchesFilters({ ...c, availability }, selection) && matchesSearch(c, query, expertiseLabel);
+  }), [cards, order, query, expertiseLabel]);
+  const visible = useMemo(() => find(applied), [find, applied]);
+  const countOf = useCallback((selection) => find(selection).length, [find]);
 
   /* ── the first batch, then "Load more" (Q7: 12 a time) ── */
   const filterKey = listingHref(applied, query);
@@ -179,14 +183,16 @@ export default function Listing({ initial = null }) {
   }, [status, rows.length]);
 
   // TherapistFilters sends filter_applied and brings an active chip into view (D2.6).
-  const applyFilters = (next) => {
-    setOwn({ applied: next, query });
-    writeUrl(next, query);
+  // What is chosen here is there on Home too: the filters stay for the visit.
+  const keep = (nextApplied, nextQuery) => {
+    setOwn({ applied: nextApplied, query: nextQuery });
+    setHomeFilters(nextApplied);
+    writeUrl(nextApplied, nextQuery);
   };
+  const applyFilters = (next) => keep(next, query);
   const clearAll = () => {
     const changed = Object.keys(applied);
-    setOwn({ applied: {}, query: '' });
-    writeUrl({}, '');
+    keep({}, '');
     changed.forEach((id) => track('filter_applied', { filter: id, value: 'Any' }));
   };
 
@@ -194,9 +200,7 @@ export default function Listing({ initial = null }) {
      the filter, typed text the search (`applied` left out: the filters stay);
      the URL follows at once, as it did once typing paused. */
   const searchPicked = ({ applied: next, query: q = '' }) => {
-    const nextApplied = next || applied;
-    setOwn({ applied: nextApplied, query: q });
-    writeUrl(nextApplied, q);
+    keep(next ? settleSelection(next) : applied, q);
   };
 
   /* ── the bar's menu and login (the page draws its own bar: PageShell header="none") ── */
@@ -283,6 +287,7 @@ export default function Listing({ initial = null }) {
             panes={panes}
             applied={applied}
             onApply={applyFilters}
+            count={countOf}
             getPortalContainer={() => skinRef.current}
             className={s.chipRow}
             ref={filtersRef}

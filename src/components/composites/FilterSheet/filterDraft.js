@@ -38,7 +38,7 @@ export function changedPanes(a, b) {
 /** True when the two selections tick the same values. */
 export const sameSelection = (a, b) => changedPanes(a, b).length === 0;
 
-/** The selection with one value ticked or unticked in one pane. */
+/** The selection with one value ticked or unticked under one key. */
 export function toggleValue(sel, paneId, value, on) {
   const cur = new Set(normaliseSelection(sel)[paneId] || []);
   if (on) cur.add(String(value));
@@ -47,13 +47,12 @@ export function toggleValue(sel, paneId, value, on) {
 }
 
 /**
- * The pane the sheet opens on: the chip's own pane when a chip was tapped
- * (`want`), else ("Filters") the first pane with an applied value, else the
- * first pane.
+ * The tab the sheet opens on: the one asked for (`want`), else the first with an
+ * applied value, else the first. `tabs`: { id, keys }[] (filterConfig tabsOf).
  */
-export function openingPane(panes, applied, want = null) {
-  const ids = (panes || []).map((p) => p.id);
-  if (want && ids.includes(want)) return want;
+export function openingTab(tabs, applied, want = null) {
+  const list = tabs || [];
+  if (want && list.some((t) => t.id === want)) return want;
   const sel = normaliseSelection(applied);
-  return ids.find((id) => sel[id]?.length) || ids[0] || null;
+  return (list.find((t) => t.keys.some((k) => sel[k]?.length)) || list[0])?.id || null;
 }

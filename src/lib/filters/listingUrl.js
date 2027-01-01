@@ -4,13 +4,12 @@
  * Every applied filter lives in the listing's query string: one multi-value
  * parameter per pane, in the panes' order, each value repeated
  * (`?expertise=anxiety-disorders&expertise=ocd`), then `q` for the search.
- * D5.1 (F1, F2): `expertise` is the pane now called Concerns (the key is kept,
- * so every old `?expertise=` link reads as before); `qualification` is the new
- * Expertise pane (Role and Degree, lib/filters/qualifications). The Conditions
- * pane is gone: an old `?condition=` value, and `concern` (sent by /lp and a
- * profile's "Can help you with" chips), are read into `conditions`, which the
- * listing turns into the matching concern where one exists (listingState
- * urlSelection), else ignores. Neither is written back.
+ * 31 Dec design: `type` is the therapist type (lib/filters/therapistTypes) and
+ * `condition` the Conditions tab. `qualification` (Role and Degree) has no tab any
+ * more; its links still read. A `?condition=` value, and `concern` (sent by /lp and
+ * a profile's "Can help you with" chips), are read into `conditions`: the listing
+ * applies each as the condition it names, else as the matching expertise
+ * (listingState urlSelection), else ignores it. `concern` is never written back.
  *
  * Reading is forgiving (EX-11): an unknown parameter (the old `?tab=` and
  * `?preset=` included) or an unknown value is ignored, never an error. With no
@@ -21,11 +20,11 @@ import { normaliseSelection } from '@/components/composites/FilterSheet/filterDr
 
 export const LISTING_PATH = '/book-malayali-psychologists';
 
-/** The panes, in the order their parameters are written (the sheet's rail order). */
-export const LISTING_PARAMS = ['expertise', 'qualification', 'approach', 'language', 'availability', 'price', 'mode'];
+/** The Conditions tab's parameter; read into `conditions` (see the top). */
+export const CONDITION_PARAM = 'condition';
 
-/** The old Conditions pane's parameter (before D5.1): still read, never written. */
-export const LEGACY_CONDITION_PARAM = 'condition';
+/** The parameters, in the order they are written (the sheet's rail order). */
+export const LISTING_PARAMS = ['type', 'qualification', CONDITION_PARAM, 'expertise', 'approach', 'language', 'availability', 'price', 'mode'];
 
 /** The search parameter, and the condition a landing or a profile chip sends. */
 export const SEARCH_PARAM = 'q';
@@ -67,13 +66,14 @@ export function listingSearch(selection, query = '') {
  * `known` (optional) is { [paneId]: Set|string[] } of the values each pane
  * offers; a value outside it is dropped. Without `known`, every non-empty
  * value is kept (the listing checks them once its options are built).
- * `conditions` holds the old `?condition=` values, then `concern`, for the
- * listing to map onto Concerns (D5.1).
+ * `conditions` holds the `?condition=` values, then `concern`, for the listing to
+ * settle (listingState urlSelection).
  */
 export function parseListingSearch(search, known = null) {
   const params = toParams(search);
   const selection = {};
   for (const key of LISTING_PARAMS) {
+    if (key === CONDITION_PARAM) continue;
     const allowed = known && known[key] ? new Set([...known[key]].map(String)) : null;
     const values = params.getAll(key)
       .map((v) => String(v).trim())
@@ -82,7 +82,7 @@ export function parseListingSearch(search, known = null) {
     if (values.length) selection[key] = values;
   }
   const concern = String(params.get(CONCERN_PARAM) || '').trim().slice(0, MAX_QUERY);
-  const legacy = params.getAll(LEGACY_CONDITION_PARAM).map((v) => String(v).trim()).filter(Boolean);
+  const legacy = params.getAll(CONDITION_PARAM).map((v) => String(v).trim()).filter(Boolean);
   if (concern) legacy.push(concern);
   const conditions = [...new Set(legacy)].slice(0, MAX_VALUES);
   const query = String(params.get(SEARCH_PARAM) || '').trim().slice(0, MAX_QUERY);
@@ -114,7 +114,8 @@ export function concernOfSlug(slug) {
 /**
  * The listing with a condition page's concern (/lp/<slug>'s Book links, story
  * 4.1 requirement 10): /book-malayali-psychologists?concern=anxiety. The
- * listing applies it as the concern it names (D5.1), else ignores it.
+ * listing applies it as the concern it names (urlSelection), else
+ * ignores it.
  */
 export function concernHref(slug) {
   const concern = concernOfSlug(slug);

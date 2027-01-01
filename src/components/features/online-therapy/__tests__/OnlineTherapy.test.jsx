@@ -23,8 +23,8 @@ jest.mock('../../../composites/TherapistCard', () => ({
 }));
 // The sheet itself is FilterSheet's own (its tests); here only what Apply does.
 jest.mock('../../../composites/FilterSheet', () => ({
-  FilterSheet: ({ isOpen, openOn, onApply }) => (isOpen ? (
-    <div role="dialog" aria-label="Filters" data-open-on={openOn || ''}>
+  FilterSheet: ({ isOpen, onApply }) => (isOpen ? (
+    <div role="dialog" aria-label="Filters">
       <button type="button" onClick={() => onApply({ expertise: ['anxiety'], price: ['under-1000'] }, ['expertise', 'price'])}>Apply Filter</button>
     </div>
   ) : null),
@@ -75,14 +75,12 @@ test('the sections, in the Figma order', () => {
   ]);
 });
 
-test('the shared filter (D2.6, D8): Concerns · Expertise · Language · Availability; a chip opens its pane; Apply opens the listing with the choice in the URL (Q4)', async () => {
+test('the shared filter (D2.6, D8): Filters, the therapist type, Expertise · Language · Availability · Price; Filters opens the sheet; Apply opens the listing with the choice in the URL (Q4)', async () => {
   const user = userEvent.setup();
   render(<OnlineTherapy initial={initial} />);
   const row = within(screen.getByRole('group', { name: 'Filters' }));
-  for (const name of ['Concerns', 'Expertise', 'Language', 'Availability']) expect(row.getByRole('button', { name })).toBeInTheDocument();
-  expect(row.queryByRole('button', { name: 'Price' })).toBeNull();
-  await user.click(row.getByRole('button', { name: 'Concerns' }));
-  expect(screen.getByRole('dialog', { name: 'Filters' })).toHaveAttribute('data-open-on', 'expertise');
+  for (const name of ['Therapist type: All', 'Expertise', 'Language', 'Availability', 'Price']) expect(row.getByRole('button', { name })).toBeInTheDocument();
+  await user.click(row.getByRole('button', { name: 'Filters' }));
   await user.click(screen.getByRole('button', { name: 'Apply Filter' }));
   expect(push).toHaveBeenCalledWith('/book-malayali-psychologists?expertise=anxiety&price=under-1000');
 });

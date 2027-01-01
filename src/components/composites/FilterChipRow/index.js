@@ -1,1 +1,1 @@
-export { FilterChipRow, chipText, default } from './FilterChipRow';
+export { FilterChipRow, scrollPillIntoRow, default } from './FilterChipRow';

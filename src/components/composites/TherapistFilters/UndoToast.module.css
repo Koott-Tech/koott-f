@@ -1,0 +1,38 @@
+/* UndoToast (Figma D18 in 11077:16415): a dark pill, 42 tall, 32 from the foot. */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(32px, calc(env(safe-area-inset-bottom) + 16px));
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  height: 42px;
+  padding: 0 4px 0 16px;
+  border-radius: 21px;
+  background: var(--k-ref-filter-ink);
+  box-shadow: var(--k-ref-filter-menu-shadow);
+  color: var(--k-neutral-0);
+  font-family: var(--font-k-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: toastIn var(--km-dur-toast) var(--km-ease-out);
+}
+.undo {
+  height: 42px;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 21px;
+  background: none;
+  color: var(--k-lime-300);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.undo:focus-visible { outline: 2px solid var(--k-lime-300); outline-offset: -4px; }
+@keyframes toastIn { from { opacity: 0; transform: translate(-50%, 12px); } }
+@media (prefers-reduced-motion: reduce) { .toast { animation-name: toastFade; } }
+@keyframes toastFade { from { opacity: 0; } }

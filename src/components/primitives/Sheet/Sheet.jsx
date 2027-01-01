@@ -179,7 +179,7 @@ export function SheetSurface({
  * (menu: what sits left of the close button) and `hideTitle` (the title still
  * names the dialog but is not drawn); `headEnd` (an action at the right of the
  * title row, e.g. FilterSheet's "Clear All") and `footer` (a row under the
- * scrolling body that stays put, e.g. FilterSheet's "Apply Filter"); story
+ * scrolling body that stays put, e.g. FilterSheet's "Show therapists"); story
  * 3.15. Without them the sheet draws exactly as before. `footerClassName`
  * styles that row; `fillOverKeyboard` (D4.1) lets the phone sheet fill what is
  * visible while the keyboard is up, for steps with fields ("A little about you").

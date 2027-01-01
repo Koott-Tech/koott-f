@@ -1,0 +1,152 @@
+/* FilterParts (composites; Figma section D 11077:16415): what the filter menus and
+   the sheet share. Colours are named in styles/reference-overrides.css. */
+
+.icon { display: block; flex: none; }
+
+.letter {
+  display: block;
+  color: var(--k-ref-filter-ink);
+  font-size: 18.6px;
+  font-weight: 600;
+  line-height: 30px;
+  text-align: center;
+}
+.letter:lang(ml) { font-family: var(--font-k-malayalam); }
+.teal { color: var(--k-ref-filter-teal); }
+.blue { color: var(--k-ref-filter-blue); }
+.amber { color: var(--k-ref-filter-amber); }
+.rose { color: var(--k-ref-filter-rose); }
+.violet { color: var(--k-ref-filter-violet); }
+.green { color: var(--k-ref-filter-green); }
+
+.mark { display: block; flex: none; }
+.mark rect { fill: var(--k-ref-filter-tick); }
+.mark path { fill: none; stroke: var(--k-neutral-0); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.block { display: flex; flex-direction: column; }
+.heading {
+  margin: 0;
+  color: var(--k-ref-filter-ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+/* ── one-choice pills (D5, D6, D13) ── */
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.heading + .pills { margin: 8px 0 0 -4px; }
+.pill {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--k-ref-filter-edge);
+  border-radius: 20px;
+  background: var(--k-neutral-0);
+  color: var(--k-ref-filter-ink);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background var(--km-dur-hover) var(--km-ease-hover),
+    border-color var(--km-dur-hover) var(--km-ease-hover),
+    transform var(--km-dur-press) var(--km-ease-out);
+}
+.pill[data-pressed] { transform: scale(0.97); }
+.pill[data-selected] { border-color: var(--k-ref-filter-pick-edge); background: var(--k-ref-filter-on); font-weight: 600; }
+.pill[data-focus-visible] { outline: var(--k-stroke-focus) solid var(--color-k-focus-outline); outline-offset: 2px; }
+
+/* ── the price slider (D6, D14) ── */
+.slider {
+  --knob: 26px;
+  position: relative;
+  height: 38px;
+  margin-top: 9px;
+}
+.track {
+  position: absolute;
+  top: 17px;
+  /* The knobs' centres run from edge to edge of the track. */
+  left: calc(var(--knob) / 2);
+  right: calc(var(--knob) / 2);
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    var(--k-neutral-200) var(--low),
+    var(--k-ref-filter-range) var(--low),
+    var(--k-ref-filter-range) var(--high),
+    var(--k-neutral-200) var(--high)
+  );
+}
+.slider input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 38px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  appearance: none;
+  -webkit-appearance: none;
+  pointer-events: none; /* only the knobs take a finger, so both stay reachable */
+}
+.slider input::-webkit-slider-runnable-track { height: 38px; background: none; }
+.slider input::-moz-range-track { height: 38px; background: none; }
+.slider input::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: var(--knob);
+  height: var(--knob);
+  margin-top: 6px;
+  border: 1px solid var(--k-ref-filter-grip);
+  border-radius: 50%;
+  background: var(--k-neutral-0);
+  box-shadow: var(--k-ref-filter-knob-shadow);
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: pan-y;
+}
+.slider input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--knob);
+  height: var(--knob);
+  border: 1px solid var(--k-ref-filter-grip);
+  border-radius: 50%;
+  background: var(--k-neutral-0);
+  box-shadow: var(--k-ref-filter-knob-shadow);
+  cursor: grab;
+  pointer-events: auto;
+}
+.slider input:focus-visible::-webkit-slider-thumb { outline: var(--k-stroke-focus) solid var(--color-k-focus-outline); outline-offset: 2px; }
+.slider input:focus-visible::-moz-range-thumb { outline: var(--k-stroke-focus) solid var(--color-k-focus-outline); outline-offset: 2px; }
+
+.ends { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 11px; }
+.ends p {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: 56px;
+  margin: 0;
+  padding: 9px 13px;
+  border: 1px solid var(--k-ref-filter-edge);
+  border-radius: 14px;
+  color: var(--k-ref-filter-ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.ends span { color: var(--k-neutral-500); font-size: 11.5px; font-weight: 400; line-height: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pill { transition: none; }
+  .pill[data-pressed] { transform: none; }
+}

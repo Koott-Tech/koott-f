@@ -1,74 +1,54 @@
 /** @jest-environment jsdom */
 import '@testing-library/jest-dom';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { FilterChipRow, chipText } from '..';
+import { ALL_TYPES, TYPE_LOOK } from '@/lib/filters/filterLook';
+import { FilterChipRow } from '..';
 
-// Story 3.15: the shared chip row. Chips come as props; a chip with a count is
-// active and says it; "Filters" is active when any chip is.
+// 31 Dec design (Figma 11071:15669): Filters with its count and Clear, the therapist
+// type, then a pill per filter that shows its choice.
+
+beforeAll(() => { globalThis.CSS ||= { escape: (v) => v }; });
 
 const CHIPS = [
-  { id: 'expertise', label: 'Expertise' },
-  { id: 'language', label: 'Language' },
-  { id: 'availability', label: 'Availability' },
-  { id: 'price', label: 'Price' },
+  { id: 'expertise', label: 'Expertise', text: 'Expertise', on: false },
+  { id: 'language', label: 'Language', text: 'Tamil', on: true },
 ];
+const type = { id: 'type', option: ALL_TYPES, on: false };
 
-describe('FilterChipRow', () => {
-  test('draws Filters, then one chip per prop, in order', () => {
-    render(<FilterChipRow chips={CHIPS} onOpen={() => {}} />);
-    const names = screen.getAllByRole('button').map((b) => b.textContent);
-    expect(names).toEqual(['Filters', 'Expertise', 'Language', 'Availability', 'Price']);
-    expect(screen.getByRole('group', { name: 'Filters' })).toBeInTheDocument();
-    screen.getAllByRole('button').forEach((b) => expect(b).toHaveAttribute('aria-haspopup', 'dialog'));
-  });
-
-  test('a chip with applied values is active and shows its count; Filters turns active', () => {
-    render(<FilterChipRow chips={CHIPS.map((c) => (c.id === 'expertise' ? { ...c, count: 2 } : c))} onOpen={() => {}} />);
-    const chip = screen.getByRole('button', { name: 'Expertise · 2' });
-    expect(chip).toHaveAttribute('data-active');
-    expect(screen.getByRole('button', { name: 'Filters' })).toHaveAttribute('data-active');
-    expect(screen.getByRole('button', { name: 'Language' })).not.toHaveAttribute('data-active');
-  });
-
-  test('nothing applied: no chip is active', () => {
-    render(<FilterChipRow chips={CHIPS} onOpen={() => {}} />);
-    expect(screen.getByRole('button', { name: 'Filters' })).not.toHaveAttribute('data-active');
-  });
-
-  test('onOpen gets the chip id, or null for Filters', async () => {
-    const onOpen = jest.fn();
-    render(<FilterChipRow chips={CHIPS} onOpen={onOpen} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Price' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Filters' }));
-    expect(onOpen.mock.calls).toEqual([['price'], [null]]);
-  });
-
-  test('chipText', () => {
-    expect(chipText('Expertise', 0)).toBe('Expertise');
-    expect(chipText('Expertise', undefined)).toBe('Expertise');
-    expect(chipText('Language', 3)).toBe('Language · 3');
-  });
-
-  // Story 4.1: an active chip off-screen is brought into view on Apply (`reveal`).
-  test('reveal scrolls the row sideways to the chip, once per object; none by default', () => {
-    const { container, rerender } = render(<FilterChipRow chips={CHIPS} onOpen={() => {}} />);
-    const row = container.querySelector('[data-filter-chip-row] > div');
-    row.scrollTo = jest.fn();
-    Object.defineProperty(row, 'clientWidth', { value: 200, configurable: true });
-    row.getBoundingClientRect = () => ({ left: 0, width: 200 });
-    const price = container.querySelector('[data-chip="price"]');
-    price.getBoundingClientRect = () => ({ left: 400, width: 80 });
-    rerender(<FilterChipRow chips={CHIPS} onOpen={() => {}} />);
-    expect(row.scrollTo).not.toHaveBeenCalled();
-    rerender(<FilterChipRow chips={CHIPS} onOpen={() => {}} reveal={{ id: 'price' }} />);
-    expect(row.scrollTo).toHaveBeenCalledWith({ left: 296 });
-  });
-
-  test('filtersActive turns Filters green with no chip active (a pane with no chip of its own)', () => {
-    render(<FilterChipRow chips={CHIPS} onOpen={() => {}} filtersActive />);
-    expect(screen.getByRole('button', { name: 'Filters' })).toHaveAttribute('data-active');
-    expect(screen.getByRole('button', { name: 'Expertise' })).not.toHaveAttribute('data-active');
-  });
+test('nothing on: Filters, All and the names, in order; no Clear', async () => {
+  const onFilters = jest.fn();
+  const onOpen = jest.fn();
+  render(<FilterChipRow type={type} chips={[CHIPS[0]]} onFilters={onFilters} onOpen={onOpen} />);
+  const row = screen.getByRole('group', { name: 'Filters' });
+  expect(within(row).getAllByRole('button').map((b) => b.textContent)).toEqual(['Filters', 'All', 'Expertise']);
+  await userEvent.click(screen.getByRole('button', { name: 'Filters' }));
+  expect(onFilters).toHaveBeenCalledTimes(1);
+  const pill = screen.getByRole('button', { name: 'Expertise' });
+  await userEvent.click(pill);
+  expect(onOpen).toHaveBeenCalledWith('expertise', pill);
 });
 
+test('filters on: the count, Clear beside it (focus stays in the pill), each choice in place of its name', async () => {
+  const onClear = jest.fn();
+  render(<FilterChipRow type={{ id: 'type', option: TYPE_LOOK[0], on: true }} chips={CHIPS} count={2} openId="language" onClear={onClear} />);
+  expect(screen.getByRole('button', { name: 'Therapist type: Consultant Psychologist' })).toHaveAttribute('data-active');
+  const language = screen.getByRole('button', { name: 'Language: Tamil' });
+  expect(language).toHaveTextContent(/^Tamil$/);
+  expect(language).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByRole('button', { name: 'Expertise' })).toHaveAttribute('aria-expanded', 'false');
+  await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+  expect(onClear).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('button', { name: 'Filters (2)' })).toHaveFocus();
+});
+
+test('reveal scrolls a pill out of view into the row, sideways', () => {
+  const { container, rerender } = render(<FilterChipRow type={type} chips={CHIPS} />);
+  const scroller = container.querySelector('[data-filter-chip-row] > div');
+  scroller.scrollTo = jest.fn();
+  Object.defineProperty(scroller, 'clientWidth', { value: 300 });
+  scroller.getBoundingClientRect = () => ({ left: 0, width: 300 });
+  container.querySelector('[data-chip="language"]').getBoundingClientRect = () => ({ left: 320, width: 80 });
+  rerender(<FilterChipRow type={type} chips={CHIPS} reveal={{ id: 'language' }} />);
+  expect(scroller.scrollTo).toHaveBeenCalledWith({ left: 116 });
+});

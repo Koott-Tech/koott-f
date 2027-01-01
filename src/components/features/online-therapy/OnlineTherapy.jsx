@@ -13,8 +13,8 @@
  *                 therapist", three ticks, the round sofa-call illustration
  *   trust         Home's cream panel: points, two numbers, curated reviews (3.13)
  *   therapists    "Therapists who get it", the one therapist filter Home and the
- *                 listing draw (composites/TherapistFilters, D2.6, D8: Filters ·
- *                 Concerns · Expertise · Language · Availability; Q4: a choice
+ *                 listing draw (composites/TherapistFilters, D2.6, D8: the
+ *                 listing's own row and sheet; Q4: a choice
  *                 opens the listing with it in the URL), three TherapistCards from
  *                 the list Home reads, "See all therapists"
  *   topics        "Therapy can help with": chips over a scroll-snap row of cards,
@@ -44,6 +44,8 @@ import { TherapistCard } from '@/components/composites/TherapistCard';
 import { TherapistFilters, buildFilterPanes } from '@/components/composites/TherapistFilters';
 import { applyTherapistOrder, orderFromList } from '@/lib/therapistOrder';
 import { bookHref, profileHref, toListCard } from '@/lib/therapistCards';
+import { withConditions } from '@/lib/filters/therapistFilters';
+import { countMatches } from '@/lib/filters/selection';
 import { useHydrated } from '@/lib/useHydrated';
 import { relativeDate } from '@/lib/relativeDate';
 import { nextIstDays } from '@/lib/nextAvailable';
@@ -161,9 +163,7 @@ export default function OnlineTherapy({ initial = null }) {
   // The next four days in IST, after hydration only (the visitor's clock, not the server's).
   const days = useMemo(() => (hydrated ? nextIstDays(4) : null), [hydrated]);
 
-  /* The filter's panes, Home's and the listing's own (D2.6, D8): Concerns from
-     koott-b's Expertise vocabulary (+ Child & teen), Expertise from the listed
-     therapists' roles and degrees, and the rest. Applying opens the listing with
+  /* The filter's panes, Home's and the listing's own (D2.6, D8). Applying opens the listing with
      the choice in its URL (Q4); nothing is applied on this page. TherapistFilters
      sends filter_applied. */
   const vocab = initial?.vocab || null;
@@ -173,6 +173,9 @@ export default function OnlineTherapy({ initial = null }) {
     [all, vocab, legacyExpertise],
   );
   const applyFilters = (next) => router.push(listingHref(next));
+  const countOf = (selection) => countMatches(withConditions(all, vocab || { expertise: legacyExpertise }), selection, {
+    availabilityOf: (c) => order?.availability?.get(String(c.id)) || null,
+  });
 
   const topicRow = useRef(null);
   const storyRow = useRef(null);
@@ -304,6 +307,7 @@ export default function OnlineTherapy({ initial = null }) {
               panes={panes}
               applied={EMPTY}
               onApply={applyFilters}
+              count={countOf}
               getPortalContainer={() => skinRef.current}
               className={s.chipRow}
             />

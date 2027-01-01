@@ -1,0 +1,126 @@
+/* FilterMenu (composites/TherapistFilters; Figma D1 to D6 in 11077:16415): a white card
+   370 wide (the phone's width less 16 each side), radius 24, 16 under its pill; tiles 8
+   apart in threes. Colours are named in styles/reference-overrides.css. */
+
+.popover {
+  box-sizing: border-box;
+  width: min(370px, calc(100vw - 32px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 24px;
+  background: var(--k-neutral-0);
+  box-shadow: var(--k-ref-filter-menu-shadow);
+  color: var(--k-ref-filter-ink);
+  font-family: var(--font-k-sans);
+  transform-origin: top center;
+  outline: none;
+}
+.popover[data-placement='top'] { transform-origin: bottom center; }
+.popover[data-entering] { animation: menuIn var(--km-dur-popover) var(--km-ease-out); }
+.popover[data-exiting] { animation: menuOut var(--km-dur-exit) var(--km-ease-out) forwards; }
+@keyframes menuIn { from { opacity: 0; transform: scale(0.97) translateY(-4px); } }
+@keyframes menuOut { to { opacity: 0; } }
+
+.card { box-sizing: border-box; padding: 12px; outline: none; }
+
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tile {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  height: 96px;
+  margin: 0;
+  padding: 11px 2px 0;
+  border: 1px solid var(--k-ref-filter-edge);
+  border-radius: 16px;
+  background: var(--k-neutral-0);
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background var(--km-dur-hover) var(--km-ease-hover),
+    border-color var(--km-dur-hover) var(--km-ease-hover),
+    transform var(--km-dur-press) var(--km-ease-out);
+}
+.tile.tall { height: 104px; }
+.tile:active,
+.tile[data-pressed] { transform: scale(0.98); }
+.tile[data-selected] { border-color: var(--k-ref-filter-pick-edge); background: var(--k-ref-filter-on); }
+.tile[data-focus-visible],
+.tile:focus-visible {
+  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
+  outline-offset: 1px;
+}
+.glyph { display: grid; place-items: center; flex: none; height: 38px; }
+.glyph [lang] { font-size: 23px; line-height: 36px; }
+.name { max-width: 100%; margin-top: 11px; font-size: 12.5px; font-weight: 500; line-height: 16px; }
+.tall .name { font-size: 13px; }
+button.tile .name, .tile[data-selected] .name { font-weight: 600; }
+/* A language with no second line sits in the middle of the two (D4, English). */
+.tall .name:nth-last-child(2) { margin-top: 18px; }
+.sub { color: var(--k-neutral-500); font-size: 11px; line-height: 15px; }
+.tick { position: absolute; top: 6px; right: 6px; opacity: 0; }
+.tile[data-selected] .tick { opacity: 1; }
+
+.inset { padding: 6px 8px 0; }
+.quick { margin: 20px 0 0 -4px; }
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding-left: 8px;
+}
+.say { margin: 0; color: var(--k-neutral-500); font-size: 13px; line-height: 20px; }
+.link {
+  margin: 0;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--k-ref-filter-link);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  cursor: pointer;
+  outline: none;
+}
+.done {
+  flex: none;
+  width: 92px;
+  height: 38px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 19px;
+  background: var(--k-ref-filter-ink);
+  color: var(--k-neutral-0);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  cursor: pointer;
+  outline: none;
+  transition: transform var(--km-dur-press) var(--km-ease-out);
+}
+.done[data-pressed] { transform: scale(0.97); }
+.done[data-focus-visible],
+.link[data-focus-visible] {
+  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popover[data-entering] { animation-name: menuFade; }
+  .tile, .done { transition: none; }
+  .tile:active, .tile[data-pressed], .done[data-pressed] { transform: none; }
+}
+@keyframes menuFade { from { opacity: 0; } }

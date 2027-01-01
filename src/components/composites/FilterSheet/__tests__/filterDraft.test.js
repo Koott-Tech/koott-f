@@ -1,8 +1,8 @@
-import { changedPanes, countIn, isEmptySelection, normaliseSelection, openingPane, sameSelection, toggleValue } from '../filterDraft';
+import { changedPanes, countIn, isEmptySelection, normaliseSelection, openingTab, sameSelection, toggleValue } from '../filterDraft';
 
 // Story 3.15 (F3): the staged draft's rules.
 
-const PANES = [{ id: 'expertise' }, { id: 'language' }, { id: 'availability' }, { id: 'price' }];
+const PANES = [{ id: 'expertise', keys: ['expertise'] }, { id: 'language', keys: ['language'] }, { id: 'availability', keys: ['availability', 'mode'] }, { id: 'price', keys: ['price'] }];
 
 describe('filterDraft', () => {
   test('normaliseSelection drops empty panes and repeats', () => {
@@ -33,11 +33,12 @@ describe('filterDraft', () => {
     expect(toggleValue(one, 'a', 'x', false)).toEqual({});
   });
 
-  test('openingPane: the chip asked for, else the first applied pane, else the first', () => {
-    expect(openingPane(PANES, {}, 'price')).toBe('price');
-    expect(openingPane(PANES, { language: ['Hindi'], price: ['under-1000'] }, null)).toBe('language');
-    expect(openingPane(PANES, {}, null)).toBe('expertise');
-    expect(openingPane(PANES, {}, 'nope')).toBe('expertise');
-    expect(openingPane([], {}, null)).toBe(null);
+  test('openingTab: the chip asked for, else the first applied pane, else the first', () => {
+    expect(openingTab(PANES, {}, 'price')).toBe('price');
+    expect(openingTab(PANES, { language: ['Hindi'], price: ['under-1000'] }, null)).toBe('language');
+    expect(openingTab(PANES, { mode: ['online'] }, null)).toBe('availability');
+    expect(openingTab(PANES, {}, null)).toBe('expertise');
+    expect(openingTab(PANES, {}, 'nope')).toBe('expertise');
+    expect(openingTab([], {}, null)).toBe(null);
   });
 });

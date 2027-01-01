@@ -1,25 +1,22 @@
-/* FilterChipRow (composites, story 3.15). Figma chip row 10213:7186, drawn at
-   402: padding 12/16 on white (D11.5: solid, Figma 13173, no longer a
-   white-to-clear wash), chips 8 apart; a chip is at
-   least 32 tall and 54 wide, padding 8/12, Figtree Medium 13/16, a 1px
-   border-default edge, a white fill and the chip shadow; pills (radius 59),
-   "Filters" squared (radius 8). Active: the brand border and the soft lime
-   fill (F4). Tokens only. */
+/* FilterChipRow (composites; Figma "Filter row" 11071:15669, 31 Dec): pills 40 tall,
+   8 apart, 12 above and below and 16 in, on white; Figtree Medium 14.5/21. Colours are
+   named in styles/reference-overrides.css. */
 
 .row {
   box-sizing: border-box;
-  padding: var(--spacing-k-12) 0;
+  padding: 12px 0;
   background: var(--k-neutral-0);
+  color: var(--k-ref-filter-ink);
   font-family: var(--font-k-sans);
 }
 
 .scroll {
   display: flex;
   align-items: center;
-  gap: var(--spacing-k-8);
-  /* The chips' shadows reach 14px down: room for them inside the scroller. */
-  margin: -4px 0 -16px;
-  padding: 4px var(--spacing-k-16) 16px;
+  gap: 8px;
+  /* Room for a pill's focus ring inside the scroller. */
+  margin: -4px 0;
+  padding: 4px 16px;
   overflow-x: auto;
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -27,65 +24,102 @@
 }
 .scroll::-webkit-scrollbar { display: none; }
 
-.chip {
+.chip,
+.filters {
   box-sizing: border-box;
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-k-8);
-  min-width: 54px;
-  min-height: 32px;
+  height: 40px;
   margin: 0;
-  padding: var(--spacing-k-8) var(--spacing-k-12);
-  border: var(--k-stroke-default) solid var(--color-k-border-default);
-  border-radius: 59px;
+  border: 1px solid var(--k-ref-filter-edge);
+  border-radius: 9999px;
   background: var(--k-neutral-0);
-  box-shadow: var(--shadow-k-chip);
-  color: var(--color-k-text-primary);
+  color: inherit;
   font: inherit;
-  font-size: 13px;
+  font-size: 14.5px;
   font-weight: 500;
-  line-height: 16px;
+  line-height: 21px;
   white-space: nowrap;
-  cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
     border-color var(--km-dur-hover) var(--km-ease-hover),
     background var(--km-dur-hover) var(--km-ease-hover),
-    color var(--km-dur-hover) var(--km-ease-hover),
     transform var(--km-dur-press) var(--km-ease-out);
 }
+.chip {
+  gap: 5px;
+  padding: 0 12px 0 15px;
+  cursor: pointer;
+}
 .chip:active { transform: scale(0.97); }
-.chip:focus-visible {
+.isOn { border-color: var(--k-ref-filter-on-edge); background: var(--k-ref-filter-on); }
+/* Open: a 1.6 edge drawn over the 1px one, so the pill keeps its size. */
+.chip[aria-expanded='true'] { border-color: var(--k-neutral-400); box-shadow: inset 0 0 0 .6px var(--k-neutral-400); }
+
+.chip:focus-visible,
+.filtersOpen:focus-visible,
+.clear:focus-visible {
   outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 
-.filters { gap: var(--spacing-k-8); border-radius: var(--radius-k-8); }
-
-.icon,
-.chevron {
-  flex: none;
-  width: 12px;
-  height: 12px;
+/* ── Filters (1) | Clear ── */
+.filtersOpen,
+.clear {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
-
-.isActive {
-  border-color: var(--color-k-border-brand);
-  background: linear-gradient(180deg, var(--k-neutral-0) 0%, var(--color-k-surface-lime-soft) 100%);
+.filtersOpen { gap: 7px; padding: 0 14px; }
+.isOn .filtersOpen { gap: 8px; padding-right: 8px; }
+.clear {
+  position: relative;
+  padding: 0 14px 0 9px;
+  color: var(--k-ref-filter-link);
+  font-weight: 600;
 }
-/* "Filters" turns green when anything is applied (F4). */
-.filters.isActive { color: var(--color-k-text-brand); }
-
-.divider {
-  flex: none;
-  display: block;
+.clear::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  left: 0;
   width: 1px;
-  height: 24px;
-  background: var(--color-k-border-default);
+  height: 18px;
+  background: linear-gradient(180deg, transparent, var(--k-ref-filter-pill-split) 50%, transparent);
 }
+
+.sliders,
+.chevron { flex: none; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sliders { stroke: currentColor; }
+.chevron { stroke: var(--k-ref-filter-chevron); transition: transform var(--km-dur-popover) var(--km-ease-out); }
+[aria-expanded='true'] > .chevron { transform: rotate(180deg); }
+
+/* ── the therapist type pill ── */
+.type { gap: 7px; padding-left: 6px; }
+.face {
+  box-sizing: border-box;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--k-ref-filter-line);
+  border-radius: 50%;
+  background: var(--k-neutral-0);
+}
+.words { display: flex; flex-direction: column; text-align: left; }
+.words b { font-size: 13px; font-weight: 600; line-height: 16px; }
+.words small { color: var(--k-neutral-500); font-size: 10.5px; font-weight: 400; line-height: 12px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .chip { transition: none; }
+  .chip, .filters, .chevron { transition: none; }
   .chip:active { transform: none; }
 }

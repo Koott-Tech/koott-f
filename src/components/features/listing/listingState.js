@@ -5,7 +5,8 @@
  * Plain functions, unit-tested in __tests__/listingState.test.js.
  */
 
-import { LISTING_PARAMS, LEGACY_CONDITION_PARAM, SEARCH_PARAM, CONCERN_PARAM } from '@/lib/filters/listingUrl';
+import { LISTING_PARAMS, SEARCH_PARAM, CONCERN_PARAM } from '@/lib/filters/listingUrl';
+import { settleSelection } from '@/lib/filters/selection';
 
 /* The panes, the chips, the pane builder and the analytics label are the one
    therapist filter's (D2.6), shared with Home: composites/TherapistFilters. */
@@ -34,20 +35,20 @@ export function knownSelection(selection, panes) {
       byKey.set(key(o.value), String(o.value));
       if (!byKey.has(key(o.label))) byKey.set(key(o.label), String(o.value));
     }
-    const picked = [...new Set(wanted.map((v) => byKey.get(key(v))).filter(Boolean))];
+    // A pane may also take values it does not list (a price range from the slider).
+    const picked = [...new Set(wanted.map((v) => byKey.get(key(v)) || (pane.accepts?.(v) ? String(v) : null)).filter(Boolean))];
     if (picked.length) out[pane.id] = picked;
   }
   return out;
 }
 
 /**
- * Old Conditions values (an old `?condition=` link, or a condition page's
- * `?concern=`) as Concerns values (D5.1, F1): each one becomes every concern
- * whose /tags row lists it under `conditions` (koott-b 0048: "anxiety" →
- * "Anxiety disorders"), or the concern it names itself ("ocd", "Addiction").
- * One that matches no concern is dropped (Any).
+ * Conditions a link names (`?condition=`, a condition page's `?concern=`) as Expertise
+ * values: each one becomes every expertise whose /tags row lists it under `conditions`
+ * (koott-b 0048: "stress" → "Stress management"), or the expertise it names itself.
+ * One that matches none is dropped (Any).
  */
-export function concernsForConditions(conditions, panes, vocab = {}) {
+export function expertiseForConditions(conditions, panes, vocab = {}) {
   const rows = Array.isArray(vocab?.expertise) ? vocab.expertise : [];
   const out = [];
   for (const c of conditions || []) {
@@ -62,19 +63,24 @@ export function concernsForConditions(conditions, panes, vocab = {}) {
 }
 
 /**
- * The URL's selection kept to the panes (EX-11), with the old Conditions
- * values (`conditions`: `?condition=` and `?concern=`, lib/filters/listingUrl)
- * added under Concerns where they name one (concernsForConditions).
+ * The URL's selection kept to the panes (EX-11). Each of its `conditions` is the
+ * condition it names when the Conditions tab has it, else the matching expertise.
+ * An older role link becomes the therapist type (lib/filters/selection settleSelection).
  */
 export function urlSelection({ selection = {}, conditions = [] } = {}, panes, vocab = {}) {
   const kept = knownSelection(selection, panes);
-  const concerns = concernsForConditions(conditions, panes, vocab);
-  if (!concerns.length) return kept;
-  return { ...kept, expertise: [...new Set([...(kept.expertise || []), ...concerns])] };
+  const own = knownSelection({ condition: conditions }, panes).condition || [];
+  const others = conditions.filter((c) => !knownSelection({ condition: [c] }, panes).condition);
+  const expertise = expertiseForConditions(others, panes, vocab);
+  // Several at once find anyone with any of them, so they stay under one filter.
+  if (expertise.length) {
+    return settleSelection({ ...kept, expertise: [...(kept.expertise || []), ...expertiseForConditions(conditions, panes, vocab)] });
+  }
+  return settleSelection({ ...kept, condition: [...(kept.condition || []), ...own] });
 }
 
-/** Every parameter the listing reads, the old `condition` included. */
-const READ_PARAMS = [...LISTING_PARAMS, LEGACY_CONDITION_PARAM, SEARCH_PARAM, CONCERN_PARAM];
+/** Every parameter the listing reads. */
+const READ_PARAMS = [...LISTING_PARAMS, SEARCH_PARAM, CONCERN_PARAM];
 
 /** True when a query string carries anything the listing filters on (so the first paint waits for it). */
 export function hasListingFilters(search) {

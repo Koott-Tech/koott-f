@@ -1,8 +1,8 @@
 // The therapist listing (story 4.1, requirement 15), at 390 and 1280 on the
 // production build with the mock backend: the bare URL shows every fixture
-// therapist; a chip opens the sheet on its pane; ticking then closing changes
-// nothing; Apply filters the list, writes the URL, counts the chip and turns
-// "Filters" green; Clear All then Apply empties the URL; a reload keeps the
+// therapist; a pill opens its menu; ticking then closing changes nothing; Done
+// filters the list, writes the URL, shows the choice in the pill and counts it in
+// "Filters"; Clear in the row, or Clear all then Show, empties the URL; a reload keeps the
 // filters; nobody matching shows the empty state; Home's applied filters ride
 // "View all therapists"; /lp's Book link applies its concern; the old child
 // list is one 308 to "Child & teen"; the search pill opens the search overlay
@@ -42,69 +42,78 @@ for (const width of [390, 1280]) {
         await expect(page.getByRole('heading', { level: 1, name: 'Find your malayali psychologist' })).toHaveCount(1);
         await expect(page.getByText('That’s everyone for now')).toBeVisible();
         await expect(page.getByRole('button', { name: 'Load more' })).toHaveCount(0);
-        await expect(chips.getByRole('button', { name: 'Filters' })).not.toHaveAttribute('data-active', '');
+        await expect(chips.getByRole('button', { name: 'Filters', exact: true })).toBeVisible();
         // D9.3: the search is a pill (a button) that opens the search overlay.
         await expect(page.getByRole('button', { name: 'Search for therapists, concerns, conditions, feelings or experts' })).toHaveText('Search for therapists');
         await scanScreen(page, `Listing @${width}`);
       });
 
-      await test.step('a chip opens the sheet on its pane; ticking then closing changes nothing', async () => {
-        await chips.getByRole('button', { name: 'Concerns' }).click();
+      const menu = page.getByRole('dialog', { name: 'Expertise' });
+      await test.step('a pill opens its menu; See all opens the sheet there with the same ticks; closing changes nothing', async () => {
+        await chips.getByRole('button', { name: 'Expertise' }).click();
+        await expect(menu).toBeVisible();
+        await menu.locator('label', { hasText: 'Child & teen' }).click();
+        await scanScreen(page, `Listing · expertise menu @${width}`, { include: '[role="dialog"]' });
+        await menu.getByRole('button', { name: 'See all' }).click();
         await expect(sheet).toBeVisible();
-        await expect(sheet.getByRole('tab')).toHaveText(['Concerns', 'Expertise', 'Approaches', 'Languages', 'Availability', 'Price', 'Mode']);
-        await expect(sheet.getByRole('tab', { name: 'Concerns' })).toHaveAttribute('aria-selected', 'true');
-        await sheet.locator('label', { hasText: 'Child & teen' }).click();
+        await expect(sheet.getByRole('tab')).toHaveText(['Therapist type', 'Conditions', 'Expertise1', 'Approaches', 'Languages', 'Availability', 'Price']);
+        await expect(sheet.getByRole('tab', { name: 'Expertise, 1 chosen' })).toHaveAttribute('aria-selected', 'true');
         await page.keyboard.press('Escape');
         await expect(sheet).toBeHidden();
         expect(await names(page)).toEqual(ALL);
         expect(search(page)).toBe('');
       });
 
-      await test.step('Apply filters the list, writes the URL, counts the chip, greens "Filters"', async () => {
-        await chips.getByRole('button', { name: 'Concerns' }).click();
-        await expect(sheet.getByRole('searchbox')).toHaveAttribute('placeholder', 'Search'); // D11.8
+      await test.step('Show filters the list, writes the URL, shows the choice in the pill and the count in "Filters"', async () => {
+        await chips.getByRole('button', { name: 'Filters' }).click();
+        await sheet.getByRole('tab', { name: 'Expertise' }).click();
+        await expect(sheet.getByRole('searchbox')).toHaveAttribute('placeholder', 'Search expertise');
         await sheet.locator('label', { hasText: 'Child & teen' }).click();
         await scanScreen(page, `Listing · filter sheet @${width}`, { include: '[role="dialog"]' });
-        await sheet.getByRole('button', { name: 'Apply Filter' }).click();
+        await sheet.getByRole('button', { name: 'Show 1 therapist' }).click();
         await expect(sheet).toBeHidden();
         await expect.poll(() => names(page)).toEqual(['Anjali Thomas']);
         await expect.poll(() => search(page)).toBe('?expertise=child-teen');
-        await expect(chips.getByRole('button', { name: 'Concerns · 1' })).toHaveAttribute('data-active', '');
-        await expect(chips.getByRole('button', { name: 'Filters' })).toHaveAttribute('data-active', '');
+        await expect(chips.getByRole('button', { name: 'Expertise: Child & teen' })).toHaveAttribute('data-active', '');
+        await expect(chips.getByRole('button', { name: 'Filters (1)' })).toBeVisible();
       });
 
       await test.step('a reload keeps the filters', async () => {
         await page.reload();
         await expect.poll(() => names(page)).toEqual(['Anjali Thomas']);
-        await expect(chips.getByRole('button', { name: 'Concerns · 1' })).toBeVisible();
+        await expect(chips.getByRole('button', { name: 'Expertise: Child & teen' })).toBeVisible();
       });
 
       await test.step('nobody matches: the empty state; its button clears every filter', async () => {
         await chips.getByRole('button', { name: 'Filters' }).click();
-        // "Filters" opens on the first pane with something applied.
-        await expect(sheet.getByRole('tab', { name: 'Concerns' })).toHaveAttribute('aria-selected', 'true');
-        // D5.1: Expertise (Role / Degree) ANDs with Concerns.
-        await sheet.getByRole('tab', { name: 'Expertise' }).click();
-        await expect(sheet.getByRole('group', { name: 'Role' })).toBeVisible();
-        await expect(sheet.getByRole('group', { name: 'Degree' })).toBeVisible();
-        await sheet.locator('label', { hasText: /^Psychiatrist$/ }).click();
-        await sheet.getByRole('button', { name: 'Apply Filter' }).click();
+        // "Filters" opens on the first tab with something applied.
+        await expect(sheet.getByRole('tab', { name: 'Expertise, 1 chosen' })).toHaveAttribute('aria-selected', 'true');
+        // The sheet names the filter to drop (D17) and its button is off.
+        await sheet.getByRole('tab', { name: 'Therapist type' }).click();
+        await sheet.locator('label', { hasText: 'Psychiatrist' }).click();
+        await expect(sheet.getByText('No one fits all of this yet')).toBeVisible();
+        await expect(sheet.getByRole('button', { name: 'Show therapists' })).toBeDisabled();
+        await page.keyboard.press('Escape');
+        await expect(sheet).toBeHidden();
+        // The same from the row's menu: one tap applies it.
+        await chips.getByRole('button', { name: 'Therapist type: All' }).click();
+        await page.getByRole('dialog', { name: 'Therapist type' }).getByRole('button', { name: /^Psychiatrist/ }).click();
         await expect(page.getByText('No therapists match these filters.')).toBeVisible();
-        await expect.poll(() => search(page)).toBe('?expertise=child-teen&qualification=role-psychiatrist');
+        await expect.poll(() => search(page)).toBe('?type=psychiatrists&expertise=child-teen');
         await scanScreen(page, `Listing · empty @${width}`);
         await page.getByRole('button', { name: 'Clear all filters' }).click();
         await expect.poll(() => names(page)).toEqual(ALL);
         await expect.poll(() => search(page)).toBe('');
       });
 
-      await test.step('Clear All then Apply empties the URL', async () => {
-        await chips.getByRole('button', { name: 'Concerns' }).click();
-        await sheet.locator('label', { hasText: 'Child & teen' }).click();
-        await sheet.getByRole('button', { name: 'Apply Filter' }).click();
+      await test.step('Clear all then Show empties the URL', async () => {
+        await chips.getByRole('button', { name: 'Expertise' }).click();
+        await menu.locator('label', { hasText: 'Child & teen' }).click();
+        await menu.getByRole('button', { name: 'Done' }).click();
         await expect.poll(() => search(page)).toBe('?expertise=child-teen');
         await chips.getByRole('button', { name: 'Filters' }).click();
-        await sheet.getByRole('button', { name: 'Clear All' }).click();
-        await sheet.getByRole('button', { name: 'Apply Filter' }).click();
+        await sheet.getByRole('button', { name: 'Clear all' }).click();
+        await sheet.getByRole('button', { name: `Show ${ALL.length} therapists` }).click();
         await expect(sheet).toBeHidden();
         await expect.poll(() => search(page)).toBe('');
         await expect.poll(() => names(page)).toEqual(ALL);
@@ -123,7 +132,7 @@ for (const width of [390, 1280]) {
         await expect(overlay).toBeHidden();
         await expect.poll(() => search(page)).toBe('?expertise=child-teen');
         await expect.poll(() => names(page)).toEqual(['Anjali Thomas']);
-        await expect(chips.getByRole('button', { name: 'Concerns · 1' })).toHaveAttribute('data-active', '');
+        await expect(chips.getByRole('button', { name: 'Expertise: Child & teen' })).toHaveAttribute('data-active', '');
 
         // "All therapists" clears every filter.
         await page.getByRole('button', { name: 'Search for therapists, concerns, conditions, feelings or experts' }).click();
@@ -155,7 +164,7 @@ for (const width of [390, 1280]) {
       await test.step('unknown parameters and values are ignored (Any)', async () => {
         await page.goto(`${LISTING}?tab=psychiatrists&preset=english&language=Klingon`);
         await expect.poll(() => names(page)).toEqual(ALL);
-        await expect(chips.getByRole('button', { name: 'Filters' })).not.toHaveAttribute('data-active', '');
+        await expect(chips.getByRole('button', { name: 'Filters', exact: true })).toBeVisible();
       });
 
       expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
@@ -171,17 +180,17 @@ for (const width of [390, 1280]) {
         await expect(page.locator('[data-therapist-card]')).toHaveCount(6);
         const homeChips = page.getByRole('group', { name: 'Filters' }).first();
         await homeChips.getByRole('button', { name: 'Availability' }).click();
-        const sheet = page.getByRole('dialog', { name: 'Filters' });
-        await sheet.locator('label', { hasText: /^Today$/ }).click();
-        await sheet.getByRole('button', { name: 'Apply Filter' }).click();
-        await expect(sheet).toBeHidden();
+        const menu = page.getByRole('dialog', { name: 'Availability' });
+        await menu.locator('label', { hasText: /^Today$/ }).click();
+        await menu.getByRole('button', { name: 'Done' }).click();
+        await expect(menu).toBeHidden();
         const onHome = await page.locator('[data-therapist-card]').evaluateAll(
           (cards) => cards.map((c) => c.querySelector('[class*="name"]')?.textContent?.trim()),
         );
         await page.getByRole('link', { name: 'View all therapists' }).click();
         await expect(page).toHaveURL(/\/book-malayali-psychologists\?availability=today$/);
         await expect.poll(() => names(page)).toEqual(onHome);
-        await expect(chips.getByRole('button', { name: 'Availability · 1' })).toBeVisible();
+        await expect(chips.getByRole('button', { name: 'Availability: Today' })).toBeVisible();
       });
 
       await test.step('/lp/anxiety-treatment: its Book links apply the concern', async () => {
@@ -190,7 +199,7 @@ for (const width of [390, 1280]) {
         await expect(link).toBeAttached();
         await page.goto(`${LISTING}?concern=anxiety`);
         await expect.poll(() => names(page)).toEqual(['Meera Nair', 'Rahul Menon']);
-        await expect(chips.getByRole('button', { name: 'Filters' })).toHaveAttribute('data-active', '');
+        await expect(chips.getByRole('button', { name: 'Filters (1)' })).toBeVisible();
       });
 
       await test.step('the old child list and its aliases: one 308 each to "Child & teen"', async () => {

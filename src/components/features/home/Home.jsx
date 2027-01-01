@@ -20,8 +20,9 @@
  *   badges        TrustBadges: Expert Clinicians, 1M+, 46k+ between laurels
  *                 (10699:14615; homeContent HOME_STATS 'badges')
  *   therapists    the list section (D2.3): its h2, the search and the chips
- *                 (TherapistFilters, the listing's own: Filters / Concerns /
- *                 Expertise / Language / Availability), a card per therapist, soonest free time first;
+ *                 (TherapistFilters, the listing's own: Filters, the therapist
+ *                 type, Expertise, Language, Availability, Price), a card per therapist,
+ *                 soonest free time first;
  *                 View all therapists. "Consult a therapist" scrolls here; once
  *                 the search reaches the bar, the bar tucks away and the search
  *                 and chips pin at the top (bookingView), a full-screen, ready
@@ -85,8 +86,9 @@ import { isEmptySelection } from '@/components/composites/FilterSheet';
 import { FilterButton, TherapistFilters, buildFilterPanes } from '@/components/composites/TherapistFilters';
 import { CrisisHelp, RotatingHint, TherapistSearch, appliesCrisis } from '@/components/composites/TherapistSearch';
 import { browseExperts, concernsOf, expertsOf } from '@/components/composites/TherapistSearch/searchSuggest';
-import { matchesFilters } from '@/lib/filters/therapistFilters';
-import { setHomeFilters } from '@/lib/filters/homeFilters';
+import { matchesFilters, withConditions } from '@/lib/filters/therapistFilters';
+import { readHomeFilters, setHomeFilters } from '@/lib/filters/homeFilters';
+import { settleSelection } from '@/lib/filters/selection';
 import { listingHref } from '@/lib/filters/listingUrl';
 import { labelsOf, matchesSearch } from '@/lib/filters/searchMatch';
 import { bookHref, profileHref, toListCard, withConcernTags } from '@/lib/therapistCards';
@@ -140,7 +142,8 @@ export default function Home({ initial = null, sections = null }) {
   const orderRead = useRef(null);
   const status = loadStatus === 'loading' && listRead.error ? 'error' : loadStatus;
   const [query, setQuery] = useState('');
-  const [applied, setApplied] = useState({});
+  // The filters stay for the visit (31 Dec design): coming back to Home finds them as they were.
+  const [applied, setApplied] = useState(readHomeFilters);
   const [menuOpen, setMenuOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const skinRef = useRef(null);
@@ -309,15 +312,16 @@ export default function Home({ initial = null, sections = null }) {
     listH2Ref.current?.focus({ preventScroll: true });
   }, []);
 
-  const cards = useMemo(() => rows.map(toListCard), [rows]);
-
-  /* The filter's panes, the listing's own (D2.6, composites/TherapistFilters):
-     Concerns from koott-b's Expertise vocabulary (+ Child & teen), Expertise from
-     the listed therapists' roles and degrees, Approaches, the languages some
-     listed therapist speaks, Availability, the price bands and Mode. An older
-     server copy without `vocab` still has its Expertise vocabulary. */
+  /* The filter's panes, the listing's own (D2.6, composites/TherapistFilters): the
+     therapist types, Conditions and Expertise from koott-b's vocabularies, and what the
+     listed therapists offer. An older server copy without `vocab` still has its
+     Expertise vocabulary. */
   const vocab = initial?.vocab || null;
   const legacyExpertise = initial?.expertise || null;
+  const cards = useMemo(
+    () => withConditions(rows.map(toListCard), vocab || { expertise: legacyExpertise }),
+    [rows, vocab, legacyExpertise],
+  );
   const panes = useMemo(
     () => buildFilterPanes(cards, vocab || { expertise: legacyExpertise }),
     [cards, vocab, legacyExpertise],
@@ -329,13 +333,16 @@ export default function Home({ initial = null, sections = null }) {
   );
   const expertiseLabel = useMemo(() => labelsOf(panes.find((p) => p.id === 'expertise').options), [panes]);
 
-  const visible = useMemo(() => cards.filter((c) => {
+  /* Who a selection finds: the filters and the search together. Search covers the name,
+     the role, what they help with ("anxiety", "sleep"…) and their Expertise
+     (lib/filters/searchMatch, shared with the listing). The filters ask it too, for
+     "Show N therapists". */
+  const find = useCallback((selection) => cards.filter((c) => {
     const avail = order?.availability?.get(String(c.id)) || null;
-    if (!matchesFilters({ ...c, availability: avail }, applied)) return false;
-    // Search covers the name, the role, what they help with ("anxiety", "sleep"…) and
-    // their Expertise (lib/filters/searchMatch, shared with the listing).
-    return matchesSearch(c, query, expertiseLabel);
-  }), [cards, applied, query, order, expertiseLabel]);
+    return matchesFilters({ ...c, availability: avail }, selection) && matchesSearch(c, query, expertiseLabel);
+  }), [cards, query, order, expertiseLabel]);
+  const visible = useMemo(() => find(applied), [find, applied]);
+  const countOf = useCallback((selection) => find(selection).length, [find]);
 
   const promiseAt = status === 'ready' ? promiseIndex(visible.length) : -1;
 
@@ -354,7 +361,7 @@ export default function Home({ initial = null, sections = null }) {
      typed text the search (`applied` left out: the filters stay). The list then
      opens in its booking view, as "Consult a therapist" does. */
   const searchPicked = ({ applied: next, query: q = '' }) => {
-    if (next) applyFilters(next);
+    if (next) applyFilters(settleSelection(next));
     setQuery(q);
     requestAnimationFrame(() => scrollToBookingView());
   };
@@ -517,6 +524,7 @@ export default function Home({ initial = null, sections = null }) {
               panes={panes}
               applied={applied}
               onApply={applyFilters}
+              count={countOf}
               getPortalContainer={() => skinRef.current}
               className={s.chipRow}
               ref={filtersRef}

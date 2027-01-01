@@ -25,6 +25,35 @@
   --k-ref-cta-dark: #063327; /* the closing call to action's backdrop */
   --k-ref-trust-foot: #F5F3E7; /* the Trust panel's gradient foot (Figma 10183:9418; the ad page's Trust too) */
 
+  /* ── Filters (composites/FilterChipRow, FilterParts, FilterSheet, TherapistFilters),
+        Figma section D 11077:16415 (31 Dec) ── */
+  --k-ref-filter-ink: #14201B;
+  --k-ref-filter-edge: #E8EBE7; /* pills, tiles, the search box */
+  --k-ref-filter-line: #EDF0EE; /* the sheet's rules, the type pill's icon ring */
+  --k-ref-filter-chevron: #8A918D;
+  --k-ref-filter-grip: #DDE2DF; /* the grip, the slider's knobs, the quiet pill */
+  --k-ref-filter-on: #F7FCEA; /* a chosen row, tile or pill; the note cards */
+  --k-ref-filter-on-edge: #C9E58C; /* an applied pill */
+  --k-ref-filter-pick-edge: #9CCB45; /* a chosen tile, the search box in use */
+  --k-ref-filter-pill-split: #A9CF62; /* the rule between Filters (1) and Clear */
+  --k-ref-filter-link: #4B7A12; /* Clear, Clear all, See all, the letters found */
+  --k-ref-filter-tick: #6FAE1E;
+  --k-ref-filter-count: #8CC221; /* the rail's bar, counts and dots */
+  --k-ref-filter-range: #A6D24E;
+  --k-ref-filter-hint: #7C8781; /* the search box's hint */
+  --k-ref-filter-note: #3E4943; /* the packs note */
+  --k-ref-filter-show: linear-gradient(180deg, #E0F8A8 0%, #CDF26B 100%); /* Show therapists */
+  --k-ref-filter-warn: #FFF6E9; /* no one fits: the card */
+  --k-ref-filter-warn-edge: #F2DDB4;
+  --k-ref-filter-menu-shadow: 0 12px 32px #14201B29;
+  --k-ref-filter-knob-shadow: 0 2px 6px #14201B29;
+  --k-ref-filter-teal: #1F9E88; /* a language's letter, one colour each */
+  --k-ref-filter-blue: #4C7FE0;
+  --k-ref-filter-amber: #E0872A;
+  --k-ref-filter-rose: #D9507F;
+  --k-ref-filter-violet: #7A62E0;
+  --k-ref-filter-green: #3FA34C;
+
   /* ── Therapist card (composites/TherapistCard, VoiceRing, AvailabilityLine),
         Figma 8043:32090 and the Therapist List Cards prototype ── */
   --k-ref-white-smoke: #F5F5F5; /* the portrait's circle, the card's top rule */

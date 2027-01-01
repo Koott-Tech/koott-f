@@ -48,7 +48,7 @@ const listOf = (v) => (Array.isArray(v) ? v : typeof v === 'string' ? v.split(',
 
 /**
  * The Concerns values a condition page's slug stands for (D6.3), as the
- * listing reads its `?concern=` (listingState concernsForConditions, D5.1):
+ * listing reads its `?concern=` (listingState urlSelection):
  * every /tags expertise row that lists the concern under `conditions`, and
  * the concern itself. Keys are lower-cased with spaces, so "Anxiety_disorders"
  * and "anxiety disorders" are one. Empty for a slug that names no concern.

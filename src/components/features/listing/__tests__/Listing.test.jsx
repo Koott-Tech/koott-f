@@ -4,6 +4,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { track } from '../../../../analytics';
 import { sheetManager } from '@/components/primitives/Sheet';
+import { readHomeFilters, setHomeFilters } from '@/lib/filters/homeFilters';
 import { useApi } from '../../../../lib/api/useApi';
 import Listing, { EMPTY_TEXT, END_TEXT, LISTING_H1 } from '../Listing';
 
@@ -49,6 +50,7 @@ beforeAll(() => {
 });
 afterEach(() => {
   sheetManager.closeAll();
+  setHomeFilters({}); // the filters stay for the visit
   track.mockClear();
   replace.mockClear();
   window.history.replaceState(null, '', '/');
@@ -68,11 +70,11 @@ test('the URL\'s filters apply; unknown ones are ignored', async () => {
   window.history.replaceState(null, '', '/book-malayali-psychologists?language=hindi&tab=all&preset=x');
   render(<Listing initial={initial(THREE)} />);
   await waitFor(() => expect(names()).toEqual(['P02 Nair']));
-  expect(within(chips()).getByRole('button', { name: 'Language · 1' })).toHaveAttribute('data-active');
+  expect(within(chips()).getByRole('button', { name: 'Language: Hindi' })).toHaveAttribute('data-active');
 });
 
-test('D5.1: an old ?condition= link and a condition page\'s ?concern= open as the matching concern', async () => {
-  const list = [person(1, { expertise: ['anxiety-disorders'] }), person(2, { expertise: ['addiction'] }), person(3)];
+test('a ?condition= link and a condition page\'s ?concern= open on that condition, or its expertise', async () => {
+  const list = [person(1, { expertise: ['anxiety-disorders'], area_of_expertise: [] }), person(2, { expertise: ['addiction'], area_of_expertise: [] }), person(3, { area_of_expertise: [] })];
   const withVocab = {
     ...initial(list),
     vocab: {
@@ -87,7 +89,7 @@ test('D5.1: an old ?condition= link and a condition page\'s ?concern= open as th
   window.history.replaceState(null, '', '/book-malayali-psychologists?condition=anxiety&condition=no-such-thing');
   const view = render(<Listing initial={withVocab} />);
   await waitFor(() => expect(names()).toEqual(['P01 Nair']));
-  expect(within(chips()).getByRole('button', { name: 'Concerns · 1' })).toHaveAttribute('data-active');
+  expect(within(chips()).getByRole('button', { name: 'Filters (1)' })).toBeInTheDocument();
   view.unmount();
   window.history.replaceState(null, '', '/book-malayali-psychologists?concern=panic-attacks');
   render(<Listing initial={withVocab} />);
@@ -138,15 +140,27 @@ test('Apply writes the URL (replace, no scroll) and one filter_applied per chang
   window.history.replaceState(null, '', '/book-malayali-psychologists');
   render(<Listing initial={initial(THREE)} />);
   await userEvent.click(within(chips()).getByRole('button', { name: 'Language' }));
-  const sheet = await screen.findByRole('dialog', { name: 'Filters' });
-  expect(within(sheet).getByRole('tab', { name: 'Languages' })).toHaveAttribute('aria-selected', 'true');
-  expect(within(sheet).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Concerns', 'Expertise', 'Approaches', 'Languages', 'Availability', 'Price', 'Mode']);
-  await userEvent.click(within(sheet).getByRole('checkbox', { name: 'Hindi' }));
-  await userEvent.click(within(sheet).getByRole('button', { name: 'Apply Filter' }));
-  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Filters' })).toBeNull());
+  const menu = await screen.findByRole('dialog', { name: 'Language' });
+  await userEvent.click(within(menu).getByRole('checkbox', { name: 'Hindi' }));
+  await userEvent.click(within(menu).getByRole('button', { name: 'Done' }));
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Language' })).toBeNull());
   expect(names()).toEqual(['P02 Nair']);
   expect(replace).toHaveBeenLastCalledWith('/book-malayali-psychologists?language=Hindi', { scroll: false });
   expect(track.mock.calls.filter(([n]) => n === 'filter_applied')).toEqual([['filter_applied', { filter: 'language', value: 'Hindi' }]]);
+});
+
+test('the sheet counts who it will show, and the filters stay for the visit', async () => {
+  window.history.replaceState(null, '', '/book-malayali-psychologists');
+  const view = render(<Listing initial={initial(THREE)} />);
+  await userEvent.click(within(chips()).getByRole('button', { name: 'Filters' }));
+  const sheet = await screen.findByRole('dialog', { name: 'Filters' });
+  expect(within(sheet).getByRole('button', { name: 'Show 3 therapists' })).toBeInTheDocument();
+  await userEvent.click(within(sheet).getByRole('tab', { name: 'Languages' }));
+  await userEvent.click(within(sheet).getByRole('checkbox', { name: 'Hindi' }));
+  await userEvent.click(within(sheet).getByRole('button', { name: 'Show 1 therapist' }));
+  await waitFor(() => expect(names()).toEqual(['P02 Nair']));
+  expect(readHomeFilters()).toEqual({ language: ['Hindi'] });
+  view.unmount();
 });
 
 test('nobody matches: the empty state; its button clears every filter and sends Any', async () => {

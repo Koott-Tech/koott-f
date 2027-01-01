@@ -14,6 +14,7 @@
 import { inPriceBands } from './priceBands';
 import { CHILD_TEEN } from './childTeen';
 import { QUALIFICATION, matchesQualifications } from './qualifications';
+import { TYPE, matchesType } from './therapistTypes';
 
 /** Availability pane (F2): from /public/psychologists/order's `availability` (3.13). */
 export const AVAILABILITY_OPTIONS = [
@@ -86,6 +87,19 @@ export function approachOptions(vocabulary, cards) {
   return vocabOptions(vocabulary, cards, (c) => c.methods);
 }
 
+/**
+ * The cards with their `conditions` (31 Dec design, D9): the card's own tags, plus
+ * every condition its Expertise rows stand for (/tags `expertise` rows' `conditions`,
+ * koott-b 0048), so "Anxiety" finds a therapist whose profile says "Anxiety disorders".
+ */
+export function withConditions(cards, vocab = {}) {
+  const rows = new Map((Array.isArray(vocab?.expertise) ? vocab.expertise : []).map((r) => [String(r?.value), r?.conditions || []]));
+  return (cards || []).map((c) => (c.conditions ? c : {
+    ...c,
+    conditions: [...new Set([...(c.rawTags || []), ...(c.expertise || []).flatMap((e) => rows.get(String(e)) || [])].map((x) => String(x).toLowerCase()))],
+  }));
+}
+
 /** The Mode pane (4.1, F5): how therapists meet, from `session_modes`. */
 export const MODE_OPTIONS = [
   { value: 'online', label: 'Online' },
@@ -111,17 +125,16 @@ const anyIn = (have, want) => {
 const expertiseOf = (card) => (card.childTeen ? [...(card.expertise || []), CHILD_TEEN] : card.expertise);
 
 /**
- * True when the card passes every pane of the selection. Story 4.1 adds the
- * listing's panes: `condition` (the card's `rawTags`; a value the Conditions
- * vocabulary lacks, as a landing's `?concern=`, is matched the same way),
- * `approach` (`methods`) and `mode` (`modes`). D5.1: the listing no longer
- * offers Conditions (F1; `condition` is kept here for old callers), the
- * `expertise` key is the pane now called Concerns, and `qualification` is
- * the new Expertise pane (any value within Role, any within Degree, both
- * groups when both have a tick).
+ * True when the card passes every key of the selection: `type` (lib/filters/
+ * therapistTypes), `condition` (the card's `conditions`, withConditions; else its
+ * `rawTags`), `expertise`, `approach` (`methods`), `language`, `availability`,
+ * `price` (lib/filters/priceBands) and `mode` (`modes`). `qualification` is the older
+ * Role / Degree filter, still read from links (any value within Role, any within
+ * Degree, both groups when both have one).
  */
 export function matchesFilters(card, sel = {}) {
-  if (sel.condition?.length && !anyIn(card.rawTags, sel.condition)) return false;
+  if (sel[TYPE]?.length && !matchesType(card, sel[TYPE])) return false;
+  if (sel.condition?.length && !anyIn(card.conditions || card.rawTags, sel.condition)) return false;
   if (sel.expertise?.length && !anyIn(expertiseOf(card), sel.expertise)) return false;
   // D5.1 (F2): the Expertise pane, Role and Degree (lib/filters/qualifications).
   if (sel[QUALIFICATION]?.length && !matchesQualifications(card, sel[QUALIFICATION])) return false;

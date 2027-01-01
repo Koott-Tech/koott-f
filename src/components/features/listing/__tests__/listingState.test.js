@@ -1,4 +1,4 @@
-import { BATCH, CHIPS, PANES, buildPanes, concernsForConditions, eventValue, hasListingFilters, knownSelection, pendingScript, PENDING_ATTR, urlSelection } from '../listingState';
+import { BATCH, CHIPS, PANES, buildPanes, expertiseForConditions, eventValue, hasListingFilters, knownSelection, pendingScript, PENDING_ATTR, urlSelection } from '../listingState';
 
 // Story 4.1: the listing's panes (F5), the URL's values kept to what the panes
 // offer (EX-11), the analytics label, and the first-paint wait.
@@ -16,18 +16,17 @@ const vocab = {
   method: [{ value: 'cbt', label: 'CBT', sortOrder: 1, isActive: true }, { value: 'act', label: 'ACT', sortOrder: 2, isActive: true }],
 };
 
-test('seven panes in the rail order (D5.1: Concerns, then Expertise; no Conditions); four chips; 12 a batch', () => {
-  expect(PANES.map((p) => p.label)).toEqual(['Concerns', 'Expertise', 'Approaches', 'Languages', 'Availability', 'Price', 'Mode']);
-  expect(PANES.map((p) => p.id)).toEqual(['expertise', 'qualification', 'approach', 'language', 'availability', 'price', 'mode']);
-  expect(CHIPS.map((c) => c.label)).toEqual(['Concerns', 'Expertise', 'Language', 'Availability']);
+test('the filters in the sheet\'s order (31 Dec design), the older role and degree links last; four pills; 12 a batch', () => {
+  expect(PANES.map((p) => p.id)).toEqual(['type', 'condition', 'expertise', 'approach', 'language', 'availability', 'mode', 'price', 'qualification']);
+  expect(CHIPS.map((c) => c.label)).toEqual(['Expertise', 'Language', 'Availability', 'Price']);
   expect(BATCH).toBe(12);
 });
 
-test('buildPanes: each pane its options; Concerns ends with "Child & teen"; Expertise only what someone has', () => {
+test('buildPanes: each pane its options, under the vocabulary\'s labels', () => {
   const panes = buildPanes(cards, vocab);
   const by = Object.fromEntries(panes.map((p) => [p.id, p.options.map((o) => o.label)]));
-  expect(by.condition).toBeUndefined();
-  expect(by.expertise).toEqual(['Anxiety disorders', 'Addiction', 'Child & teen']);
+  expect(by.condition).toEqual(['Anxiety', 'Depression']);
+  expect(by.expertise).toEqual(expect.arrayContaining(['Anxiety disorders', 'Addiction', 'Child & teen']));
   expect(by.qualification).toEqual(['Psychiatrist', 'MBBS', 'MD']);
   expect(panes.find((p) => p.id === 'qualification').options.map((o) => o.group)).toEqual(['Role', 'Degree', 'Degree']);
   expect(by.approach).toEqual(['CBT', 'ACT']);
@@ -40,29 +39,31 @@ test('buildPanes: each pane its options; Concerns ends with "Child & teen"; Expe
 test('knownSelection keeps known values (by value or label, any case) and drops the rest', () => {
   const panes = buildPanes(cards, vocab);
   expect(knownSelection({ condition: ['Anxiety', 'ocd'], language: ['malayalam'], expertise: ['child-teen', 'Child & teen'], qualification: ['role-psychiatrist', 'degree-phd'], tab: ['x'] }, panes))
-    .toEqual({ language: ['Malayalam'], expertise: ['child-teen'], qualification: ['role-psychiatrist'] });
+    .toEqual({ condition: ['anxiety'], language: ['Malayalam'], expertise: ['child-teen'], qualification: ['role-psychiatrist'] });
   expect(knownSelection({ price: ['nope'] }, panes)).toEqual({});
   expect(knownSelection({}, panes)).toEqual({});
 });
 
-test('D5.1 concernsForConditions: an old condition becomes the concerns that list it, or the concern it names; else nothing', () => {
+test('expertiseForConditions: a condition becomes the expertise that lists it, or the one it names; else nothing', () => {
   const panes = buildPanes(cards, vocab);
-  expect(concernsForConditions(['anxiety'], panes, vocab)).toEqual(['anxiety-disorders']);
-  expect(concernsForConditions(['Panic_Attacks'], panes, vocab)).toEqual(['anxiety-disorders']);
-  expect(concernsForConditions(['Addiction'], panes, vocab)).toEqual(['addiction']);
-  expect(concernsForConditions(['grief', ''], panes, vocab)).toEqual([]);
-  // Without the vocabulary's mapping, only a condition that names a concern itself.
-  expect(concernsForConditions(['anxiety', 'addiction'], panes, {})).toEqual(['addiction']);
+  expect(expertiseForConditions(['anxiety'], panes, vocab)).toEqual(['anxiety-disorders']);
+  expect(expertiseForConditions(['Panic_Attacks'], panes, vocab)).toEqual(['anxiety-disorders']);
+  expect(expertiseForConditions(['Addiction'], panes, vocab)).toEqual(['addiction']);
+  expect(expertiseForConditions(['grief', ''], panes, vocab)).toEqual([]);
+  // Without the vocabulary's mapping, only a condition that names an expertise itself.
+  expect(expertiseForConditions(['anxiety', 'addiction'], panes, {})).toEqual(['addiction']);
 });
 
-test('urlSelection: old ?condition= / ?concern= values join Concerns where they match, else Any', () => {
+test('urlSelection: ?condition= / ?concern= is the condition the sheet offers, else the matching expertise, else Any', () => {
   const panes = buildPanes(cards, vocab);
-  expect(urlSelection({ selection: {}, concern: 'anxiety', conditions: ['anxiety'] }, panes, vocab)).toEqual({ expertise: ['anxiety-disorders'] });
+  expect(urlSelection({ selection: {}, concern: 'anxiety', conditions: ['anxiety'] }, panes, vocab)).toEqual({ condition: ['anxiety'] });
+  expect(urlSelection({ selection: {}, conditions: ['panic-attacks'] }, panes, vocab)).toEqual({ expertise: ['anxiety-disorders'] });
+  // Several, one of them only an expertise: anyone with any of them.
   expect(urlSelection({ selection: { expertise: ['addiction'] }, conditions: ['anxiety', 'addiction'] }, panes, vocab))
     .toEqual({ expertise: ['addiction', 'anxiety-disorders'] });
   expect(urlSelection({ selection: {}, conditions: ['grief'] }, panes, vocab)).toEqual({});
   expect(urlSelection({ selection: { language: ['English'] } }, panes, vocab)).toEqual({ language: ['English'] });
-  expect(urlSelection({ selection: { condition: ['anxiety'] } }, panes, vocab)).toEqual({});
+  expect(urlSelection({ selection: { qualification: ['role-psychiatrist'] } }, panes, vocab)).toEqual({ type: ['psychiatrists'] });
 });
 
 test('eventValue: the labels, "Any" when cleared, at most 60 characters, no markup', () => {

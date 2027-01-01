@@ -41,8 +41,8 @@ for (const width of [390, 1280]) {
         await expect(page.getByText('Meera Nair', { exact: true }).first()).toBeVisible();
         await expect(page.locator('[data-therapist-card]')).toHaveCount(3);
         await expect(page.getByRole('group', { name: 'Filters' }).getByRole('button'))
-          // D8: the ad landing uses the site's one filter, so its chips are F3's.
-          .toHaveText(['Filters', 'Concerns', 'Expertise', 'Language', 'Availability']);
+          // D8: the ad landing uses the site's one filter, so its row is Home's.
+          .toHaveText(['Filters', 'All', 'Expertise', 'Language', 'Availability', 'Price']);
         await scanScreen(page, `Online therapy @${width}`, { include: '[data-k-skin="dec12"] > :not(#therapists)' });
       });
 
@@ -70,18 +70,18 @@ for (const width of [390, 1280]) {
         await expect.poll(cardOffset).toBeGreaterThanOrEqual(0);
       });
 
-      // D5.1: the old Expertise list is the Concerns pane (URL key `expertise` kept); Expertise is now role and degree.
-      await test.step('the Concerns chip opens the sheet; Apply opens the listing with the filter in its URL', async () => {
-        await page.getByRole('group', { name: 'Filters' }).getByRole('button', { name: 'Concerns' }).click();
+      await test.step('Filters opens the sheet; Show therapists opens the listing with the filter in its URL', async () => {
+        await page.getByRole('group', { name: 'Filters' }).getByRole('button', { name: 'Filters' }).click();
         const sheet = page.getByRole('dialog', { name: 'Filters' });
         await expect(sheet).toBeVisible();
-        await sheet.locator('label', { hasText: 'Anxiety disorders' }).click();
+        await sheet.getByRole('tab', { name: 'Conditions' }).click();
+        await sheet.locator('label', { hasText: 'Anxiety' }).click();
         await scanScreen(page, `Online therapy · filter sheet @${width}`, { include: '[role="dialog"]' });
-        await sheet.getByRole('button', { name: 'Apply Filter' }).click();
+        await sheet.getByRole('button', { name: /^Show \d+ therapists?$/ }).click();
         await page.waitForURL('**/book-malayali-psychologists?**');
         const url = new URL(page.url());
         expect(url.pathname).toBe('/book-malayali-psychologists');
-        expect(url.searchParams.getAll('expertise')).toHaveLength(1);
+        expect(url.searchParams.getAll('condition')).toEqual(['anxiety']);
       });
 
       await test.step('"Find my therapist" reaches the listing', async () => {

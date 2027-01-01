@@ -120,10 +120,9 @@ for (const pg of PAGES) {
      compact        scrolled into the list: the fixed bar and the search with the
                     round filter button (the screen)
      tooltip        the first card's Language tile open (the card)
-     sheet empty    the Concerns chip's sheet, nothing ticked (the screen; D5.1:
-                    the pane once called Expertise, opened from Concerns)
-     sheet picked   two Concerns rows ticked in the draft, not applied (the screen)
-     filtered       Anxiety disorders applied: the narrowed list and "Concerns · 1"
+     sheet empty    the filter sheet on Conditions, nothing ticked (the screen)
+     sheet picked   two conditions ticked in the draft, not applied (the screen)
+     filtered       Anxiety applied: the narrowed list and "Filters (1)"
    Every shot with a card in view masks the portrait ring (ringMaskedOptions: a
    known flake, fix held); the follow-up sheet has none in view. */
 const toTop = async (page) => {
@@ -141,9 +140,11 @@ const scrollToY = async (page, y) => {
     a pill (a button) that opens the search overlay. */
 const finderTop = (page) => page.locator('[data-search-trigger]').first()
   .evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
-const openConcerns = async (p) => {
-  await p.getByRole('group', { name: 'Filters' }).first().getByRole('button', { name: 'Concerns' }).click();
-  await p.getByRole('dialog', { name: 'Filters' }).waitFor({ state: 'visible' });
+const openConditions = async (p) => {
+  await p.getByRole('group', { name: 'Filters' }).first().getByRole('button', { name: 'Filters' }).click();
+  const sheet = p.getByRole('dialog', { name: 'Filters' });
+  await sheet.waitFor({ state: 'visible' });
+  await sheet.getByRole('tab', { name: 'Conditions' }).click();
   await advance(p);
 };
 const HOME_STATES = [
@@ -194,7 +195,7 @@ const HOME_STATES = [
     id: 'home-filter-sheet-empty',
     name: 'Home · filter sheet, nothing ticked',
     maskRing: true,
-    act: openConcerns,
+    act: openConditions,
     capture: (p) => p,
   },
   {
@@ -202,23 +203,23 @@ const HOME_STATES = [
     name: 'Home · filter sheet, two ticked',
     maskRing: true,
     act: async (p) => {
-      await openConcerns(p);
+      await openConditions(p);
       const sheet = p.getByRole('dialog', { name: 'Filters' });
-      await sheet.locator('label', { hasText: 'Anxiety disorders' }).click();
-      await sheet.locator('label', { hasText: 'Depressive disorders' }).click();
+      await sheet.locator('label', { hasText: 'Anxiety' }).click();
+      await sheet.locator('label', { hasText: 'Depression' }).click();
       await advance(p);
     },
     capture: (p) => p,
   },
   {
     id: 'home-filter-applied',
-    name: 'Home · Concerns filter applied',
+    name: 'Home · Anxiety filter applied',
     maskRing: true,
     act: async (p) => {
-      await openConcerns(p);
+      await openConditions(p);
       const sheet = p.getByRole('dialog', { name: 'Filters' });
-      await sheet.locator('label', { hasText: 'Anxiety disorders' }).click();
-      await sheet.getByRole('button', { name: 'Apply Filter' }).click();
+      await sheet.locator('label', { hasText: 'Anxiety' }).click();
+      await sheet.getByRole('button', { name: /^Show \d+ therapists?$/ }).click();
       await sheet.waitFor({ state: 'hidden' });
       await toTop(p);
     },
@@ -1040,12 +1041,14 @@ for (const st of ACCOUNT_STATES) {
 /* The therapist listing (story 4.1; 12 Dec Figma 7858:80302, 10213:7186,
    10214:11203, 10213:7218), recorded at the 17 Dec fidelity:
      listing        the bare URL: the bar, the search, the chips, six cards, the end line
-     sheet empty    "Filters" opens the sheet on Conditions, nothing ticked (the screen)
+     sheet empty    "Filters" opens the sheet, turned to Conditions, nothing ticked (the screen)
      sheet picked   Anxiety and Depression ticked in the draft, not applied (the screen)
    Each masks the cards' portrait ring (ringMaskedOptions: a known flake, fix held). */
 const openListingSheet = async (p) => {
   await p.locator('[data-listing] [data-filter-chip-row]').getByRole('button', { name: 'Filters' }).click();
-  await p.getByRole('dialog', { name: 'Filters' }).waitFor({ state: 'visible' });
+  const sheet = p.getByRole('dialog', { name: 'Filters' });
+  await sheet.waitFor({ state: 'visible' });
+  await sheet.getByRole('tab', { name: 'Conditions' }).click();
   await advance(p);
 };
 const LISTING_STATES = [
@@ -1057,9 +1060,8 @@ const LISTING_STATES = [
     act: async (p) => {
       await openListingSheet(p);
       const sheet = p.getByRole('dialog', { name: 'Filters' });
-      // D5.1 removed the Conditions pane; the shared sheet (D2.6) opens on Concerns, as Home's does.
-      await sheet.locator('label', { hasText: 'Anxiety disorders' }).click();
-      await sheet.locator('label', { hasText: 'Depressive disorders' }).click();
+      await sheet.locator('label', { hasText: 'Anxiety' }).click();
+      await sheet.locator('label', { hasText: 'Depression' }).click();
       await advance(p);
     },
     capture: (p) => p,
