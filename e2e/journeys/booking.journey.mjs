@@ -77,11 +77,15 @@ test('book and pay from a profile to the ticket "Session booked"', async ({ page
     const html = (headers) => request.get(`/book/${THERAPIST_SLUG}`, { headers })
       .then((r) => { expect(r.status()).toBe(200); return r.text(); })
       .then((h) => h.replace(/nonce="[^"]*"/g, 'nonce=""'));
-    const signedOut = await html({});
-    const signedIn = await html({ cookie: `${SESSION_COOKIE}=${sessionToken(USERS.client)}` });
-    expect(signedOut).toContain('data-booking-flow');
-    expect(signedOut).not.toContain('Asha');
-    expect(signedOut === signedIn, 'the server HTML differs for a signed-in visitor').toBe(true);
+    // Next may build the page again between the two requests, and then numbers its data anew: ask for
+    // a new pair. A page that depends on the cookie differs in every pair.
+    await expect(async () => {
+      const signedOut = await html({});
+      const signedIn = await html({ cookie: `${SESSION_COOKIE}=${sessionToken(USERS.client)}` });
+      expect(signedOut).toContain('data-booking-flow');
+      expect(signedOut).not.toContain('Asha');
+      expect(signedOut === signedIn, 'the server HTML differs for a signed-in visitor').toBe(true);
+    }).toPass({ timeout: 10_000 });
     expect((await request.get('/book/no-such-therapist')).status()).toBe(404);
   });
   await chooseUpToReview(page);

@@ -203,6 +203,7 @@ for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await startJourney(page, { baseURL, newVisitor: true });
     await page.goto('/');
+    await expect(banner(page)).toBeVisible(); // drawn once the page's code has started
     const first = await scanScreen(page, `Cookie banner @${width}`, { include: '[data-cookie-banner]' });
     const focused = () => page.evaluate(() => document.activeElement.textContent.trim());
     const order = [];
