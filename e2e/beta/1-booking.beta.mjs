@@ -47,7 +47,7 @@ test('1. a client signs in, books, pays and moves the session one day later', as
     await page.getByRole('group', { name: 'Free start times' }).getByRole('button', { name: time, exact: true }).click();
     // "Use your pack" instead of "Choose a plan" if she holds one with this therapist: a single session is sold there too.
     await expect(page.getByRole('heading', { name: /^(Choose a plan|Use your pack)$/ })).toBeVisible();
-    await page.getByRole('button', { name: /^Single session\b/ }).click();
+    await page.getByRole('button', { name: /^1 session\b/ }).click();
     await expect(page.getByRole('heading', { name: 'Review and pay' })).toBeVisible();
   });
 
@@ -61,12 +61,12 @@ test('1. a client signs in, books, pays and moves the session one day later', as
       console.log(`\n  PAY BY HAND NOW, in the open browser window, within 10 minutes. Razorpay's TEST window opens by itself.
   Only the test card or test UPI that Razorpay's page for test mode names. NEVER a real card.\n`);
     }
-    await page.getByRole('button', { name: /^Pay ₹/ }).click();
+    await page.getByRole('button', { name: /^Agree & pay ₹/ }).click();
     await expect.poll(() => razorpay.length, { timeout: 60_000 }).toBe(1);
     refuseLiveKey(razorpay[0].key); // the window did not open then; this says so at once
     // The ticket stays until she leaves it (31 Dec).
-    await expect(page.getByRole('heading', { name: 'You’re booked' })).toBeVisible({ timeout: standIn ? 60_000 : 10 * 60_000 });
-    await page.getByRole('button', { name: 'View my session' }).click();
+    await expect(page.getByRole('heading', { name: 'Session booked' })).toBeVisible({ timeout: standIn ? 60_000 : 10 * 60_000 });
+    await page.getByRole('button', { name: 'View session' }).click();
     await page.waitForURL(/\/profile\/sessions\/[0-9a-f-]{36}$/);
     expect(razorpay).toHaveLength(1);
     expect(razorpay[0].currency).toBe('INR');

@@ -1,11 +1,11 @@
-// Journey 2: book and pay from a therapist profile to the ticket "You're booked"
+// Journey 2: book and pay from a therapist profile to the ticket "Session booked"
 // (EXPERIENCE.md › Key flows, Flow 1, and its "Payment fails" path), on the 31 Dec
 // booking: kind → time → plan → Review and pay. A second journey books in person.
 //
 // The client is already signed in (journey 1 covers signing in). Razorpay's
 // checkout is the test-mode stub: it hands back test ids for the order, and the
 // mock's /payment/success creates the session, which then shows up in her
-// sessions. "Booked" becomes the ticket, which stays; "View my session" opens the new
+// sessions. "Booked" becomes the ticket, which stays; "View session" opens the new
 // session's page. Times are Asia/Kolkata (the journeys' timezoneId); the order always
 // carries IST values.
 
@@ -70,7 +70,7 @@ async function chooseUpToReview(page, { scan = scanScreen, plan = 'single' } = {
   });
 }
 
-test('book and pay from a profile to the ticket "You’re booked"', async ({ page, baseURL, request }) => {
+test('book and pay from a profile to the ticket "Session booked"', async ({ page, baseURL, request }) => {
   const { api, checkout } = await startJourney(page, { baseURL, signedIn: true, pack: false });
 
   await test.step('/book/<slug>: the server HTML is the same with and without the session cookie; an unknown slug is a 404', async () => {
@@ -93,7 +93,7 @@ test('book and pay from a profile to the ticket "You’re booked"', async ({ pag
   });
 
   await test.step('Pay: an order, then Razorpay checkout (test mode)', async () => {
-    await page.getByRole('button', { name: 'Pay ₹1,500' }).click();
+    await page.getByRole('button', { name: 'Agree & pay ₹1,500' }).click();
     await expect.poll(() => checkout.opened()).toHaveLength(1);
     const [opened] = await checkout.opened();
     expect(opened).toMatchObject({ key: TEST_KEY_ID, order_id: ORDER_ID, amount: 150000, currency: 'INR' });
@@ -111,10 +111,9 @@ test('book and pay from a profile to the ticket "You’re booked"', async ({ pag
     await expect(page.getByText('Booked', { exact: true })).toBeVisible();
     const success = api.requests.find((r) => r.path === '/payment/success');
     expect(success?.body).toEqual({ razorpay_order_id: ORDER_ID, razorpay_payment_id: PAYMENT_ID, razorpay_signature: TEST_SIGNATURE });
-    // Story 4.4 under reduced motion (the journeys' setting): the tick shows still, no sparkle.
+    // Story 4.4 under reduced motion (the journeys' setting): the tick shows still.
     const booked = page.locator('[data-booking-state="booked"]').first();
     await expect(booked.locator('[data-booked-glyph="tick"]')).toBeVisible();
-    await expect(booked.locator('[data-booked-glyph="sparkle"]')).toBeHidden();
     await expectTicket(page);
     const ticket = page.locator('[data-ticket]');
     await expect(ticket).toContainText('Meera Nair');
@@ -129,8 +128,8 @@ test('book and pay from a profile to the ticket "You’re booked"', async ({ pag
     await expect(page).toHaveURL((u) => u.pathname === `/book/${THERAPIST_SLUG}`);
   });
 
-  await test.step('View my session opens the new session', async () => {
-    await page.getByRole('button', { name: 'View my session' }).click();
+  await test.step('View session opens the new session', async () => {
+    await page.getByRole('button', { name: 'View session' }).click();
     await expect(page).toHaveURL(new RegExp(`/profile/sessions/${BOOKED_SESSION_ID}$`));
     await expect(page.getByRole('heading', { name: 'Session with Meera' })).toBeVisible();
     await expect(page.getByText(/3:00\s*PM/i).first()).toBeVisible();
@@ -193,11 +192,11 @@ test('a declined card, then Back to Review: a new time, the 6-session pack and a
 
   await test.step(`Review: the coupon ${TEST_COUPON} (₹200 off the pack)`, async () => {
     await applyCoupon(page, TEST_COUPON);
-    await expect(page.getByRole('button', { name: 'Pay ₹7,900' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Agree & pay ₹7,900' })).toBeVisible();
   });
 
   await test.step('Declined: the Failed state as drawn, one button, the slot card and the time held', async () => {
-    await page.getByRole('button', { name: 'Pay ₹7,900' }).click();
+    await page.getByRole('button', { name: 'Agree & pay ₹7,900' }).click();
     await expectFailed(page, { when: 'Today, 3:00 PM', plan: 'Meera Nair · 6 sessions', paid: '₹7,900' });
     await expect.poll(() => api.requests.filter((r) => r.path === '/payment/failure').length).toBe(1);
     await quiet(page);
@@ -206,15 +205,15 @@ test('a declined card, then Back to Review: a new time, the 6-session pack and a
 
   await test.step('Esc closes the Failed state onto Review, every choice kept', async () => {
     await page.keyboard.press('Escape');
-    await expectReviewKept(page, { plan: 'six', pay: 'Pay ₹7,900' });
+    await expectReviewKept(page, { plan: 'six', pay: 'Agree & pay ₹7,900' });
     await expect(applied(page)).toContainText(TEST_COUPON);
   });
 
   await test.step('Declined again; the header\'s Back closes it onto Review', async () => {
-    await page.getByRole('button', { name: 'Pay ₹7,900' }).click();
+    await page.getByRole('button', { name: 'Agree & pay ₹7,900' }).click();
     await expectFailed(page, { when: 'Today, 3:00 PM', plan: 'Meera Nair · 6 sessions', paid: '₹7,900' });
     await page.getByRole('button', { name: 'Back', exact: true }).click();
-    await expectReviewKept(page, { plan: 'six', pay: 'Pay ₹7,900' });
+    await expectReviewKept(page, { plan: 'six', pay: 'Agree & pay ₹7,900' });
     expect(orders()).toHaveLength(2);
   });
 
@@ -224,7 +223,7 @@ test('a declined card, then Back to Review: a new time, the 6-session pack and a
     await expect(sheet).toBeVisible();
     await freeTimes(sheet).getByRole('button', { name: '4:30 PM' }).click();
     await expect(sheet).toHaveCount(0);
-    await expectReview(page, { plan: 'six', when: 'Today, 4:30 PM', pay: 'Pay ₹7,900' });
+    await expectReview(page, { plan: 'six', when: 'Today, 4:30 PM', pay: 'Agree & pay ₹7,900' });
     // The new time is held in its turn.
     await expect.poll(() => holds(api).at(-1)?.body?.scheduledTime).toBe('16:30');
     await expect(applied(page)).toContainText(TEST_COUPON);
@@ -232,7 +231,7 @@ test('a declined card, then Back to Review: a new time, the 6-session pack and a
 
   await test.step('Pay: a new order with the new time, the pack and the coupon; booked', async () => {
     await checkout.setOutcome('success');
-    await page.getByRole('button', { name: 'Pay ₹7,900' }).click();
+    await page.getByRole('button', { name: 'Agree & pay ₹7,900' }).click();
     await expectTicket(page);
     expect(orders()).toHaveLength(3);
     expect(orders()[0].body).toMatchObject({ scheduledDate: '2026-12-08', scheduledTime: '15:00:00' });
@@ -261,7 +260,7 @@ async function changePlan(page, from, to) {
 }
 /** Review's Total, in rupees. */
 async function reviewTotal(page) {
-  const label = await page.getByRole('button', { name: /^Pay ₹/ }).textContent();
+  const label = await page.getByRole('button', { name: /^Agree & pay ₹/ }).textContent();
   return Number(label.replace(/[^0-9.]/g, ''));
 }
 
@@ -274,12 +273,12 @@ test('a coupon kept across plan changes: Review\'s total is what create-order ch
 
   await test.step(`${TEST_COUPON} on the single session: Pay ₹1,300`, async () => {
     await applyCoupon(page, TEST_COUPON);
-    await expect(page.getByRole('button', { name: 'Pay ₹1,300' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Agree & pay ₹1,300' })).toBeVisible();
   });
 
   await test.step('Plan → the 6-session pack: the code is checked again at ₹8,100; Pay ₹7,900, not the single\'s ₹1,300', async () => {
     await changePlan(page, 'single', 'six');
-    await expect(page.getByRole('button', { name: 'Pay ₹7,900' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Agree & pay ₹7,900' })).toBeVisible();
     await expect(applied(page)).toContainText(TEST_COUPON);
     expect(checks().at(-1)?.body).toEqual({ code: TEST_COUPON, amount: 8100 });
   });
@@ -287,7 +286,7 @@ test('a coupon kept across plan changes: Review\'s total is what create-order ch
   await test.step(`${PACK_COUPON} (10%, at most ₹500, ₹3,000 or more) on the pack: Pay ₹7,600`, async () => {
     await page.getByRole('button', { name: `Remove ${TEST_COUPON}` }).click();
     await applyCoupon(page, PACK_COUPON);
-    await expect(page.getByRole('button', { name: 'Pay ₹7,600' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Agree & pay ₹7,600' })).toBeVisible();
   });
 
   await test.step('Plan → single: the code no longer holds; dropped with koott-b\'s reason, Pay ₹1,500', async () => {
@@ -295,7 +294,7 @@ test('a coupon kept across plan changes: Review\'s total is what create-order ch
     await expect(page.getByText(minOrderReason(3000))).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add a coupon' })).toBeVisible();
     await expect(applied(page)).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Pay ₹1,500' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Agree & pay ₹1,500' })).toBeVisible();
     await scanScreen(page, 'Booking · review · coupon dropped on a plan change');
   });
 
@@ -304,9 +303,9 @@ test('a coupon kept across plan changes: Review\'s total is what create-order ch
     await expect(page.getByText(minOrderReason(3000))).toBeVisible(); // until another code is tried
     await applyCoupon(page, PACK_COUPON);
     await expect(page.getByText(minOrderReason(3000))).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Pay ₹7,600' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Agree & pay ₹7,600' })).toBeVisible();
     const total = await reviewTotal(page);
-    await page.getByRole('button', { name: 'Pay ₹7,600' }).click();
+    await page.getByRole('button', { name: 'Agree & pay ₹7,600' }).click();
     await expectTicket(page);
     const orders = api.requests.filter((r) => r.path === '/payment/create-order');
     expect(orders).toHaveLength(1);
@@ -324,7 +323,7 @@ test('a failed payment offers Try again, then books', async ({ page, baseURL }) 
   await chooseUpToReview(page);
 
   await test.step('The card is declined: once more, and nothing to choose again', async () => {
-    await page.getByRole('button', { name: 'Pay ₹1,500' }).click();
+    await page.getByRole('button', { name: 'Agree & pay ₹1,500' }).click();
     await expectFailed(page, { when: 'Today, 3:00 PM', plan: 'Meera Nair · Single session', paid: '₹1,500' });
     await expect.poll(() => api.requests.filter((r) => r.path === '/payment/failure').length).toBe(1);
     expect(api.requests.find((r) => r.path === '/payment/failure')?.body).toMatchObject({ razorpay_order_id: ORDER_ID });
@@ -357,12 +356,12 @@ test('no server price: koott-b\'s message and Chat with us, no Pay to retry (12.
   await chooseUpToReview(page, { scan: async () => {} });
 
   await test.step('Pay: the message, and the bar offers Chat with us instead of Pay', async () => {
-    await page.getByRole('button', { name: 'Pay ₹1,500' }).click();
+    await page.getByRole('button', { name: 'Agree & pay ₹1,500' }).click();
     await expect(page.getByText(PRICE_NOT_SET_MESSAGE)).toBeVisible();
     const chat = page.getByRole('link', { name: 'Chat with us' });
     await expect(chat).toBeVisible();
     await expect(chat).toHaveAttribute('href', /^https:\/\/wa\.me\/918606040400\?text=Hi%20Koott%2C%20I%20need%20help%20booking%20a%20session%20with%20Meera%20Nair\.$/);
-    await expect(page.getByRole('button', { name: /^Pay / })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Agree & pay / })).toHaveCount(0);
     expect(api.requests.filter((r) => r.path === '/payment/create-order')).toHaveLength(1);
     expect(await checkout.opened()).toHaveLength(0);
     // This refusal is quick and react-aria adds the node 100 ms late: see it come before it goes.
@@ -375,7 +374,7 @@ test('no server price: koott-b\'s message and Chat with us, no Pay to retry (12.
   expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
 });
 
-test('a client with a pack: Book session 4 on the profile, a time, Book session, nothing to pay', async ({ page, baseURL }) => {
+test('a client with a pack: Book session 4 on the profile, a time, Confirm booking, nothing to pay', async ({ page, baseURL }) => {
   const { api, checkout } = await startJourney(page, { baseURL, signedIn: true });
 
   await test.step('the profile says what is left and books the next one from the pack', async () => {
@@ -397,8 +396,8 @@ test('a client with a pack: Book session 4 on the profile, a time, Book session,
     await scanScreen(page, 'Booking · review and book, from a pack');
   });
 
-  await test.step('Book session: booked from the pack in IST, with no order', async () => {
-    await page.getByRole('button', { name: 'Book session', exact: true }).click();
+  await test.step('Confirm booking: booked from the pack in IST, with no order', async () => {
+    await page.getByRole('button', { name: 'Confirm booking', exact: true }).click();
     await expectTicket(page);
     await expect(page.locator('[data-ticket]')).toContainText('From your pack');
     const booked = api.requests.filter((r) => r.path === '/clients/book-remaining-session');
@@ -442,13 +441,13 @@ test('book in person: the clinic, and an order that says so', async ({ page, bas
   });
 
   await test.step('Review says where, and offers no call', async () => {
-    await expectReview(page, { pay: 'Pay ₹1,500' });
+    await expectReview(page, { pay: 'Agree & pay ₹1,500' });
     await expect(page.getByRole('button', { name: 'Where: Koott, Kochi, Address on WhatsApp. Change' })).toBeVisible();
     await expect(reviewPart(page, 'Meet on')).toHaveCount(0);
   });
 
   await test.step('Pay: the order carries the place and IST times', async () => {
-    await page.getByRole('button', { name: 'Pay ₹1,500' }).click();
+    await page.getByRole('button', { name: 'Agree & pay ₹1,500' }).click();
     await expect.poll(() => checkout.opened()).toHaveLength(1);
     const order = api.requests.find((r) => r.path === '/payment/create-order');
     expect(order?.body).toMatchObject({

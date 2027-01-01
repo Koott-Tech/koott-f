@@ -105,7 +105,7 @@ for (const width of [390, 1280]) {
       await pickKind(tab);
       await pickTime(tab);
       await pickPlan(tab);
-      const sheet = tab.getByRole('dialog', { name: 'Where should we send your link?' });
+      const sheet = tab.getByRole('dialog', { name: 'Let’s save your spot' });
       await expect(sheet).toBeVisible();
       // From 600 its ✕; a phone draws none (31 Dec): a tap outside closes it.
       if (width >= 600) await sheet.getByRole('button', { name: 'Close' }).last().click();

@@ -3,7 +3,7 @@
 //
 // UJ-1, signed out, with analytics consent: Home → "View all therapists" → the
 // listing → a card → the profile → Book now → kind, time, plan → the WhatsApp number
-// and its code → Review → Pay → the ticket "You're booked" → View my session, the
+// and its code → Review → Pay → the ticket "Session booked" → View session, the
 // session's page. The mock's POST /analytics/events bodies hold the
 // funnel once each, counsellor_list_view first and payment_opened last, and
 // booking_step_viewed once per step shown. A second tab, now signed in, opens Book
@@ -57,13 +57,13 @@ const chooseSession = (page) => test.step('kind, time, plan', async () => {
 async function reviewAndPay(page, { api, checkout }) {
   await test.step('Review', () => expectReview(page));
 
-  await test.step('Pay, the ticket, then View my session', async () => {
-    await page.getByRole('button', { name: 'Pay ₹1,500' }).click();
+  await test.step('Pay, the ticket, then View session', async () => {
+    await page.getByRole('button', { name: 'Agree & pay ₹1,500' }).click();
     await expect.poll(() => checkout.opened()).toHaveLength(1);
     const order = api.requests.find((r) => r.path === '/payment/create-order');
     expect(order?.body).toMatchObject({ psychologistId: THERAPIST.id, scheduledDate: '2026-12-08', scheduledTime: '15:00:00', amount: 1500 });
     await expectTicket(page);
-    await page.getByRole('button', { name: 'View my session' }).click();
+    await page.getByRole('button', { name: 'View session' }).click();
     await expect(page).toHaveURL(new RegExp(`/profile/sessions/${BOOKED_SESSION_ID}$`));
     await expect(page.getByText('Meera Nair').first()).toBeVisible();
   });
@@ -96,18 +96,16 @@ test('UJ-1: Home → listing → profile → Book signed out → booked, the fun
     await page.getByRole('button', { name: 'Book now' }).first().click();
     await expect(page).toHaveURL((u) => u.pathname === BOOK);
     await expect(page.getByRole('heading', { name: 'What kind of session?' })).toBeVisible();
-    await expect(page.getByRole('dialog', { name: 'Where should we send your link?' })).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Let’s save your spot' })).toHaveCount(0);
   });
 
   await chooseSession(page);
 
-  await test.step('after the plan, the WhatsApp number and its code; the account found is greeted', async () => {
+  await test.step('after the plan, the WhatsApp number and its code; then Review by itself', async () => {
     expect(api.requests.filter((r) => r.path === '/payment/hold-slot'), 'nothing is held for nobody').toEqual([]);
     await giveNumber(page, { phone: LOGIN_PHONE, code: LOGIN_CODE, scan: (p, name) => scanScreen(p, name, { include: '[role="dialog"]' }) });
-    const welcome = page.getByRole('dialog', { name: 'We found your account' });
-    await expect(welcome).toBeVisible();
-    await welcome.getByRole('button', { name: 'Continue booking' }).click();
-    await expect(welcome).toBeHidden();
+    // "You're in. Welcome to Koott" stays a moment in the same sheet, then Review comes by itself.
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
   await reviewAndPay(page, { api, checkout });
@@ -190,7 +188,7 @@ test('/payment/success: a confirmed order is Booked, then the ticket; an unknown
     await expect(page.getByText(/Payment Successful/i)).toHaveCount(0);
     await expectTicket(page);
     await scanScreen(page, 'Payment success · Session booked');
-    await page.getByRole('button', { name: 'View my session' }).click();
+    await page.getByRole('button', { name: 'View session' }).click();
     await expect(page).toHaveURL(new RegExp(`/profile/sessions/${SESSION_ID}$`));
   });
 
@@ -203,7 +201,7 @@ test('/payment/success: a confirmed order is Booked, then the ticket; an unknown
     // The mock's 404 reaches the page as a thrown read, so it is today's catch branch's line.
     await expect(page.getByText(/Could not verify booking status|Error checking booking status/)).toBeVisible();
     await expect(page.locator('[data-booking-state="booked"]')).toHaveCount(0);
-    await expect(page.getByText(/^(Booked|You’re booked)$/)).toHaveCount(0);
+    await expect(page.getByText(/^(Booked|Session booked)$/)).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'View my sessions' })).toBeVisible();
     await scanScreen(page, 'Payment success · could not verify');
   });

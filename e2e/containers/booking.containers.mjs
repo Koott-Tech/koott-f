@@ -37,11 +37,11 @@ test('sign in, book and pay, reschedule, cancel, refund', async ({ page, browser
     await page.getByRole('group', { name: 'Free start times' }).getByRole('button', { name: '10:00 AM', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Choose a plan' })).toBeVisible();
     await scan('Containers · plan');
-    await page.getByRole('button', { name: /^Single session\b/ }).click();
+    await page.getByRole('button', { name: /^1 session\b/ }).click();
   });
 
   await test.step('booking asks for her number; the code signs her in, then Review', async () => {
-    await expect(page.getByRole('dialog', { name: 'Where should we send your link?' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Let’s save your spot' })).toBeVisible();
     await scan('Containers · number', inSheet);
     await giveNumberAndCode(page, her.phone, 'Send code');
     const isNew = page.locator('[data-contact-form]');
@@ -49,9 +49,9 @@ test('sign in, book and pay, reschedule, cancel, refund', async ({ page, browser
     await expect(isNew.or(review).first()).toBeVisible();
     if (await isNew.isVisible()) {
       await page.getByRole('textbox', { name: 'Name' }).fill(her.name);
-      await page.getByRole('textbox', { name: 'Email id' }).fill(her.email);
+      await page.getByRole('textbox', { name: 'Email' }).fill(her.email);
       await scan('Containers · about you', inSheet);
-      await page.getByRole('button', { name: 'Continue to review' }).click();
+      await page.getByRole('button', { name: 'Continue', exact: true }).click();
     }
     await expect(review).toBeVisible();
     await expect(sheet).toHaveCount(0);
@@ -59,12 +59,12 @@ test('sign in, book and pay, reschedule, cancel, refund', async ({ page, browser
   });
 
   await test.step('she pays; the session is booked', async () => {
-    await page.getByRole('button', { name: 'Pay ₹1,500' }).click();
-    await expect(page.getByRole('heading', { name: 'You’re booked' })).toBeVisible();
+    await page.getByRole('button', { name: 'Agree & pay ₹1,500' }).click();
+    await expect(page.getByRole('heading', { name: 'Session booked' })).toBeVisible();
     expect(windows).toHaveLength(1);
     expect(windows[0]).toMatchObject({ key: settings.RAZORPAY_KEY_ID, amount: 150000, currency: 'INR' });
     await scan('Containers · ticket');
-    await page.getByRole('button', { name: 'View my session' }).click();
+    await page.getByRole('button', { name: 'View session' }).click();
     await expect(page).toHaveURL(/\/profile\/sessions\/[0-9a-f-]{36}$/);
     await scan('Containers · session');
   });

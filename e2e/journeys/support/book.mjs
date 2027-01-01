@@ -12,7 +12,7 @@ import { expect } from '@playwright/test';
 
 /** The plans of the fixture therapist (Meera) and the other kinds, as the plan step and Review name them. */
 export const PLANS = {
-  single: { button: /^Single session\b.*₹1,500/, part: /^Plan: Single session, 50 minutes\. Change$/ },
+  single: { button: /^1 session\b.*₹1,500/, part: /^Plan: Single session, 50 minutes\. Change$/ },
   six: { button: /^6 sessions\b.*₹8,100/, part: /^Plan: 6 sessions(, Use by \d{1,2} \w{3,4} \d{4})?\. Change$/ },
 };
 
@@ -54,19 +54,19 @@ export async function expectReview(page, { plan = 'single', when = 'Today, 3:00 
 export async function expectTicket(page) {
   const booked = page.locator('[data-booking-state="booked"]');
   await expect(booked).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'You’re booked' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'You’re booked' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Session booked' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Session booked' })).toBeFocused();
   return booked;
 }
 
 /** Signed out: the number, then the code, in the sheet over the plan step. */
 export async function giveNumber(page, { phone, code = '123456', scan = async () => {} }) {
-  const ask = page.getByRole('dialog', { name: 'Where should we send your link?' });
+  const ask = page.getByRole('dialog', { name: 'Let’s save your spot' });
   await expect(ask).toBeVisible();
   await scan(page, 'Booking · number');
   await ask.getByRole('textbox', { name: /WhatsApp number/ }).fill(phone);
   await ask.getByRole('button', { name: 'Send code' }).click();
-  const sheet = page.getByRole('dialog', { name: 'Enter the code' });
+  const sheet = page.getByRole('dialog', { name: 'Check your WhatsApp' });
   await expect(sheet).toBeVisible();
   await scan(page, 'Booking · code');
   await sheet.getByRole('textbox', { name: 'Digit 1 of 6' }).pressSequentially(code);

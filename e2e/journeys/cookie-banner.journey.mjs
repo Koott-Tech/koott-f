@@ -139,9 +139,9 @@ for (const [width, height] of SIZES) {
       await pickPlan(page);
       await expectReview(page);
       await expectClear(page, 'review and pay');
-      await inSight(page, /^Pay/);
+      await inSight(page, /^Agree & pay/);
       await expectEndInView(page, 'review and pay');
-      await page.getByRole('button', { name: 'Pay ₹1,500' }).click();
+      await page.getByRole('button', { name: 'Agree & pay ₹1,500' }).click();
       await expectTicket(page);
       expect(await choice(page)).toBeNull();
     });

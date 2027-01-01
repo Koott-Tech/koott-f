@@ -6,7 +6,7 @@
 //
 //   paid        My Packages → Book a session, Home's Quick rebook, and moving a session:
 //               through to the end with no price on the way
-//   new         Book again, Continue booking and an old link: koott-b's sentence, with
+//   new         Book again, Resume and an old link: koott-b's sentence, with
 //               another therapist or the team; nothing goes to payment
 //   the others  signed out, or another client: the 404 of an unknown name, byte for byte
 //   kept pages  nobody's query is left in them for the next visitor
@@ -83,7 +83,7 @@ for (const size of SIZES) {
       const errors = watchErrors(page);
       api.state.heldPackages = [heldPackage(DEVIKA, PACK)];
 
-      await test.step('My Packages → Book a session → a time → Book session → booked', async () => {
+      await test.step('My Packages → Book a session → a time → Confirm booking → booked', async () => {
         await page.goto('/profile/packages');
         const card = page.locator('[data-package-card]').filter({ hasText: 'Devika Raman' });
         await expect(card.getByText('3 sessions remaining')).toBeVisible();
@@ -97,7 +97,7 @@ for (const size of SIZES) {
         await expect(page.getByText('Session 4 of 6')).toBeVisible();
         await noPrice(page, 'Review');
         await scanScreen(page, `Review of a paid session @${size.width}`);
-        await page.getByRole('button', { name: 'Book session' }).click();
+        await page.getByRole('button', { name: 'Confirm booking' }).click();
         await expectTicket(page);
         await noPrice(page, 'the ticket');
         expect(booked(api).map((r) => r.body.package_id)).toEqual([PACK]);
@@ -113,7 +113,7 @@ for (const size of SIZES) {
         await expect(page.getByRole('button', { name: 'When: Wed, 9 Dec, 10:30 AM, IST, 50 minutes. Change' })).toBeVisible();
         await expect(reviewPart(page, 'Plan'), 'only the time can change').toHaveCount(0);
         await noPrice(page, 'Review from Quick rebook');
-        await page.getByRole('button', { name: 'Book session' }).click();
+        await page.getByRole('button', { name: 'Confirm booking' }).click();
         await expectTicket(page);
         expect(booked(api)[1].body).toMatchObject({ package_id: PACK, scheduled_date: '2026-12-09' });
         await page.getByRole('button', { name: /^Book another session/ }).click();
@@ -139,7 +139,7 @@ for (const size of SIZES) {
         await pickTime(page);
         await expect(page.getByText('Session 4 of 6')).toBeVisible();
         await noPrice(page, 'Review of an old package');
-        await page.getByRole('button', { name: 'Book session' }).click();
+        await page.getByRole('button', { name: 'Confirm booking' }).click();
         await expectTicket(page);
         expect(booked(api).slice(before).map((r) => r.body.package_id)).toEqual([PACK_OLD]);
         api.state.heldPackages = [heldPackage(DEVIKA, PACK)];
@@ -185,7 +185,7 @@ for (const size of SIZES) {
         await scanScreen(page, `Booking, not taking bookings @${size.width}`);
       });
 
-      await test.step('Continue booking from a kept draft: no price on the card, then the sentence', async () => {
+      await test.step('Resume from a kept draft: no price on the pill, then the sentence', async () => {
         await page.evaluate(([slug, id, at]) => localStorage.setItem('koott_booking_draft', JSON.stringify({
           slug, therapistId: id, therapist: { name: 'Devika Raman', role: 'Counselling Psychologist', photo: '' },
           kind: 'individual', slot: { date: '2026-12-09', time: '15:00:00', startsAt: '2026-12-09T09:30:00.000Z' },
@@ -197,10 +197,10 @@ for (const size of SIZES) {
         await expect(card).toBeVisible();
         await expect(card).not.toContainText('₹');
         await expect(card.getByText('Price')).toHaveCount(0);
-        await card.getByRole('link', { name: 'Continue booking' }).click();
+        await card.getByRole('link', { name: 'Resume' }).click();
         await expect(page).toHaveURL((u) => u.pathname === BOOK);
         await expectWaysOn(page);
-        await noPrice(page, 'Continue booking');
+        await noPrice(page, 'Resume');
       });
 
       await test.step('Choose another therapist leaves for the list, unasked', async () => {

@@ -367,7 +367,7 @@ for (const width of [390, 1280]) {
       });
 
       await test.step('Pay opens the (mock) checkout', async () => {
-        await tabTo(page, page.getByRole('button', { name: /^Pay ₹/ }));
+        await tabTo(page, page.getByRole('button', { name: /^Agree & pay ₹/ }));
         await page.keyboard.press('Enter');
         await expect.poll(() => checkout.opened()).toHaveLength(1);
       });

@@ -33,7 +33,7 @@ for (const timezoneId of ['America/New_York', 'Pacific/Auckland']) {
       expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
     });
 
-    test('"Continue your booking": the card says the day and time the booking goes on with', async ({ page, baseURL }) => {
+    test('The unfinished booking: the pill says the day and time the booking goes on with', async ({ page, baseURL }) => {
       await startJourney(page, { baseURL, signedIn: true, pack: false });
       await page.addInitScript(([id, slot]) => localStorage.setItem('koott_booking_draft', JSON.stringify({
         slug: 'meera-nair', therapistId: id, therapist: { name: 'Meera Nair' }, kind: 'individual', slot, step: 2, updatedAt: Date.now(),
@@ -42,7 +42,7 @@ for (const timezoneId of ['America/New_York', 'Pacific/Auckland']) {
       const card = page.locator('[data-resume-card]');
       await expect(card).toContainText(/Wed,? 9 Dec/);
       await expect(card).toContainText(/10:30\sam/i);
-      await card.getByRole('link', { name: /Continue/ }).click();
+      await card.getByRole('link', { name: 'Resume' }).click();
       await expect(page).toHaveURL(/\/book\/meera-nair\?resume=1/);
       await heldInBooking(page);
     });

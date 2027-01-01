@@ -32,9 +32,9 @@ test('no ids set: every cookie accepted, booked and paid, and Google and Meta ar
     await pickTime(page);
     await pickPlan(page);
     await expectReview(page);
-    await page.getByRole('button', { name: 'Pay ₹1,500' }).click();
+    await page.getByRole('button', { name: 'Agree & pay ₹1,500' }).click();
     await expectTicket(page);
-    await page.getByRole('button', { name: 'View my session' }).click();
+    await page.getByRole('button', { name: 'View session' }).click();
     await expect(page).toHaveURL(/\/profile\/sessions\//);
   });
 

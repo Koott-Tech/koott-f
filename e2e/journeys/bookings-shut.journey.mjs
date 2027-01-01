@@ -79,14 +79,14 @@ test('bookings shut: a session is not ordered, and no money is asked for', async
   // The time is not held either: Review promises nothing, and the client can still try.
   await expect.poll(() => door.refused).toContain('/payment/hold-slot');
   await expect(page.locator('[data-held]')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Pay ₹1,500' }).click();
+  await page.getByRole('button', { name: 'Agree & pay ₹1,500' }).click();
   await expect(words(page)).toBeVisible();
   expect(door.refused).toContain('/payment/create-order');
   expect(await checkout.opened()).toHaveLength(0);
 
   await test.step('once open, the same button books', async () => {
     door.shut = false;
-    await page.getByRole('button', { name: /^(Pay ₹1,500|Try again)$/ }).first().click();
+    await page.getByRole('button', { name: /^(Agree & pay ₹1,500|Try again)$/ }).first().click();
     await expect.poll(() => checkout.opened()).toHaveLength(1);
     await expectTicket(page);
   });
@@ -96,7 +96,7 @@ test('bookings shut while Razorpay is open: the paid client is told that it is b
   const { checkout } = await startJourney(page, { baseURL, signedIn: true, pack: false });
   const door = await doorOf(page, { shut: false, shutAfter: '/payment/create-order' });
   await toReviewAndPay(page);
-  await page.getByRole('button', { name: 'Pay ₹1,500' }).click();
+  await page.getByRole('button', { name: 'Agree & pay ₹1,500' }).click();
   await expect.poll(() => checkout.opened()).toHaveLength(1);
   await expect.poll(() => door.refused).toContain('/payment/success');
   // For a moment both Booking and the result page it hands over to are drawn, saying the same.

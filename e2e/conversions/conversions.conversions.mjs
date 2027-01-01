@@ -61,11 +61,11 @@ async function toReview(page) {
   await expect(page.getByRole('heading', { name: 'Review and pay' })).toBeVisible();
 }
 /** The ticket, on the Book page or the result page: it stays until she leaves it (31 Dec). */
-const expectBooked = (page) => expect(page.getByRole('heading', { name: 'You’re booked' })).toBeVisible();
+const expectBooked = (page) => expect(page.getByRole('heading', { name: 'Session booked' })).toBeVisible();
 async function book(page) {
   await page.goto(`/book/${THERAPIST_SLUG}`);
   await toReview(page);
-  await page.getByRole('button', { name: 'Pay ₹1,500' }).click();
+  await page.getByRole('button', { name: 'Agree & pay ₹1,500' }).click();
 }
 /** The page's own timers and requests get this long to send something they should not. */
 const settle = (page, ms = 5000) => page.waitForTimeout(ms);
@@ -91,7 +91,7 @@ test.describe('one payment, one conversion', () => {
     await expect.poll(() => record(page)).toMatchObject({ ads: 'sent', analytics: 'sent' });
     const reads = statusReads(api).length;
     expect(reads).toBe(1);
-    await page.getByRole('button', { name: 'View my session' }).click();
+    await page.getByRole('button', { name: 'View session' }).click();
     await expect(page).toHaveURL(new RegExp(`/profile/sessions/${BOOKED_SESSION_ID}$`));
 
     await test.step('the result page, opened and reloaded', async () => {
@@ -179,7 +179,7 @@ test.describe('one payment, one conversion', () => {
     const { vendors, page } = await visit(context, baseURL, { blockGoogle: true });
     await book(page);
     await expectBooked(page);
-    await page.getByRole('button', { name: 'View my session' }).click();
+    await page.getByRole('button', { name: 'View session' }).click();
     await expect(page).toHaveURL(new RegExp(`/profile/sessions/${BOOKED_SESSION_ID}$`));
     await settle(page);
     expectNotCounted(vendors);
@@ -275,7 +275,7 @@ test.describe('no consent, no advertising', () => {
     const before = vendors.advertising().length;
     await page.locator(`a[href="/book/${THERAPIST_SLUG}"]`).first().click(); // the same page load: both tags are still there
     await toReview(page);
-    await page.getByRole('button', { name: 'Pay ₹1,500' }).click();
+    await page.getByRole('button', { name: 'Agree & pay ₹1,500' }).click();
     await expectBooked(page);
     await settle(page);
     expectNotCounted(vendors);
@@ -304,7 +304,7 @@ test('nothing about health leaves: a visit from an ad to a condition page, to th
   await book(page);
   await expectBooked(page);
   await expectCounted(vendors);
-  await page.getByRole('button', { name: 'View my session' }).click();
+  await page.getByRole('button', { name: 'View session' }).click();
   await expect(page).toHaveURL(new RegExp(`/profile/sessions/${BOOKED_SESSION_ID}$`));
   await page.goto('/');
   await expect.poll(() => vendors.meta('PageView').length).toBe(1);

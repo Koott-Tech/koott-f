@@ -8,7 +8,7 @@
 // server's price (create-order names the plan, sends its price only as the check
 // value, no coupon; Razorpay opens with the answer's order, amount and key) →
 // "Your plan is ready" → See my plans → the plan's row → Book → a time → the
-// plan offered on the plan step → Book session (nothing to pay) → the ticket → the
+// plan offered on the plan step → Confirm booking (nothing to pay) → the ticket → the
 // row says one fewer and the therapist. plan_selected, checkout_started and
 // payment_opened are sent once each, item kind plan, value 4500.
 //
@@ -93,7 +93,7 @@ async function useOwned(page, name, left) {
   await expect(owned(page, name)).toContainText(left);
   await owned(page, name).getByRole('button', { name: 'Use 1 session' }).click();
   await expect(page.getByRole('heading', { name: 'Review and book', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Book session' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Confirm booking' })).toBeVisible();
 }
 
 for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
@@ -178,7 +178,7 @@ for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) 
       await pickTime(page);
       await useOwned(page, CARE, '3');
       await expect(page.locator('[data-bill]')).toContainText(/To pay\s*₹0/);
-      await page.getByRole('button', { name: 'Book session' }).click();
+      await page.getByRole('button', { name: 'Confirm booking' }).click();
       await expectTicket(page);
       const booked = api.requests.filter((r) => r.path === '/clients/book-remaining-session');
       expect(booked).toHaveLength(1);
@@ -306,7 +306,7 @@ test('booking refusals from koott-b are shown as it words them; an ended plan sa
   });
 
   const confirmRefused = async (message) => {
-    await page.getByRole('button', { name: 'Book session' }).click();
+    await page.getByRole('button', { name: 'Confirm booking' }).click();
     await expect(page.getByText(message, { exact: true })).toBeVisible();
     await expect(page.locator('[data-booking-state="booked"]')).toHaveCount(0);
   };
