@@ -18,7 +18,8 @@
  */
 
 import { checkoutApi } from '@/lib/api/client';
-import { getConsent } from './consent';
+import { getConsent, placeKnown } from './consent';
+import { visitGeo } from './identity';
 import { googleConversion, googlePlatformsOn } from './google';
 
 const KEY = 'koott_conversions';
@@ -119,6 +120,8 @@ const taken = new Set();
 export async function countPayment(orderId, isAllowed) {
   try {
     if (!orderId || taken.has(orderId) || !isAllowed() || !openFor(orderId).length) return;
+    if (!getConsent()) { visitGeo(); await placeKnown(); } // in India nobody is asked (consent.js)
+    if (taken.has(orderId) || !isAllowed()) return;
     if (!getConsent()?.advertising) { save(orderId, openFor(orderId), 'declined'); return; }
     taken.add(orderId);
     // Two tabs on one order take turns; the second then finds it done.

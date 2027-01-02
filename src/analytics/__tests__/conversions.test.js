@@ -32,6 +32,7 @@ beforeEach(() => {
   localStorage.clear();
   setSwitches(ON);
   storeConsent(BOTH);
+  global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ country: null }) });
   mockState.mockReset();
   window.history.replaceState(null, '', '/book/meera-nair');
 });

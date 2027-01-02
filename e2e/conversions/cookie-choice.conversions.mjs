@@ -24,8 +24,9 @@ const VENDORS = /^(_ga|_gcl_|_gac_|_fb|ph_)/;
 // PostHog records nothing from a browser that says it is automated.
 test.use({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36' });
 
-/** A first visit; `stored`: a choice made before. */
-async function visit(context, baseURL, { stored } = {}) {
+/** A first visit; `stored`: a choice made before; `country`: where CloudFront says it is from. */
+async function visit(context, baseURL, { stored, country = null } = {}) {
+  await context.route('**/api/geo', (route) => route.fulfill({ json: { country } }));
   await context.clock.install({ time: FIXED_NOW_MS });
   await context.addInitScript((choice) => {
     Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false });
@@ -105,6 +106,34 @@ test('no choice: nothing is asked for, sent or stored, and the banner stays thro
   await expectNothing(v);
   expect(sentTo(v.api, '/analytics/consent')).toEqual([]);
   write(info, 'no choice', await evidence(v));
+});
+
+test('from India: no banner, every platform on, and turned off for good under "Cookie settings"', async ({ context, baseURL }, info) => {
+  const v = await visit(context, baseURL, { country: 'IN' });
+  await v.page.goto('/?gclid=TestClick1');
+  await expect.poll(() => new Set(v.vendors.log.map((r) => r.host)).size).toBeGreaterThan(1);
+  await expect.poll(() => sentTo(v.api, '/analytics/events').length).toBeGreaterThan(0);
+  await settle(v.page);
+  await expect(banner(v.page)).toHaveCount(0);
+  expect(await stored(v.page)).toEqual(expect.arrayContaining([...OURS, 'koott_notice']));
+  expect(sentTo(v.api, '/analytics/consent')).toEqual([]); // nobody chose anything
+  await v.page.locator('[data-site-footer]').getByRole('button', { name: 'Cookie settings' }).click();
+  for (const name of ['Analytics', 'Advertising']) {
+    await expect(banner(v.page).getByRole('checkbox', { name })).toBeChecked();
+    await banner(v.page).getByText(name, { exact: true }).click();
+  }
+  await settle(v.page);
+  await press(v.page, 'Save choices');
+  await expect(banner(v.page)).toHaveCount(0);
+  const sent = () => [v.vendors.log.length, v.posthog.length, sentTo(v.api, '/analytics/events').length];
+  const before = sent();
+  await v.page.goto('/faq');
+  await settle(v.page);
+  expect(sent()).toEqual(before);
+  await expect(banner(v.page)).toHaveCount(0);
+  expect((await stored(v.page)).filter((n) => !n.startsWith('__ph_opt_in_out_'))).toEqual(['koott_consent']);
+  expect(sentTo(v.api, '/analytics/consent').map((r) => [r.analytics, r.advertising, r.source])).toEqual([[false, false, 'settings']]);
+  write(info, 'India', await evidence(v));
 });
 
 test('HR at work: the banner does not ask there, and with a yes from before no ad platform is told', async ({ context, baseURL }) => {

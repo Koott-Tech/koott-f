@@ -4,7 +4,7 @@
 import '@testing-library/jest-dom';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { getConsent, openConsentSettings, setConsent } from '@/analytics';
+import { getConsent, isPlaceKnown, openConsentSettings, setConsent } from '@/analytics';
 import { SiteFooterView } from '@/components/site/SiteFooter';
 import { holdOverlay, resetOverlays } from '@/lib/openOverlays';
 import ConsentBanner from '../ConsentBanner';
@@ -26,6 +26,18 @@ beforeAll(() => {
   global.ResizeObserver = class { observe() {} disconnect() {} };
   global.fetch = jest.fn(() => Promise.resolve({ ok: false }));
 });
+
+// First in the file: the country is asked for once per page load.
+test('it waits for the country of the visit, and asks when nobody can tell it', async () => {
+  let answer;
+  global.fetch.mockReturnValueOnce(new Promise((r) => { answer = r; }));
+  render(<ConsentBanner />);
+  expect(banner()).toBeNull();
+  await act(async () => answer({ ok: false }));
+  expect(isPlaceKnown()).toBe(true);
+  expect(banner()).toBeVisible();
+});
+
 beforeEach(() => { mockPath = '/'; localStorage.clear(); mockRecord.mockClear(); act(() => resetOverlays()); });
 
 test('on arrival: open, nothing saved; Escape, scrolling and another page are no choice', async () => {

@@ -12,14 +12,14 @@
  *              or Vercel's; no IP address is ever read)
  *
  * All five are kept only while analytics is accepted (story 6.2): they exist for
- * measurement. Without that yes they live in this page's memory, for what a booking
+ * measurement. India is not asked, so there they are kept (consent.js). Without a yes they live in this page's memory, for what a booking
  * or a login tells koott-b, and a reload starts afresh.
  *
  * Never derived from email or phone. Raw touch values are sent to the backend,
  * which decides the channel itself.
  */
 
-import { getConsent } from './consent';
+import { getConsent, isNoticePending, settlePlace } from './consent';
 
 const AID = 'koott_aid';
 const SID = 'koott_sid';
@@ -109,7 +109,7 @@ const sameCampaign = (a = {}, b = {}) => ['utm_source', 'utm_campaign', 'gclid',
  */
 export function resolveIdentity() {
   const kept = store();
-  if (kept === memory) forgetIdentity(); // what the old silent default left behind
+  if (kept === memory && !isNoticePending()) forgetIdentity(); // what the old silent default left behind
 
   const anonymousId = kept.get(AID) || uuid();
   kept.set(AID, anonymousId);
@@ -162,14 +162,21 @@ export function vendorIds() {
 
 /** The country (ISO code) for this visit, never the city: fetched once and kept for the session. */
 let geoPromise = null;
+const GEO_WAIT_MS = 3000; // then the visitor is asked, as from an unknown country
+function placeIs(g) {
+  settlePlace(g?.country); // first: it decides where the answer is kept
+  if (!getConsent()) forgetIdentity(); // kept for India's rule, which is over
+  if (g) store().set(GEO, g);
+}
 export function visitGeo() {
   const known = store().get(GEO);
   if (known) return known;
   if (!geoPromise) {
+    const giveUp = setTimeout(placeIs, GEO_WAIT_MS);
     geoPromise = fetch('/api/geo', { credentials: 'same-origin' })
       .then((r) => (r.ok ? r.json() : null))
-      .then((g) => { if (g) store().set(GEO, g); })
-      .catch(() => {});
+      .catch(() => null)
+      .then((g) => { clearTimeout(giveUp); placeIs(g); });
   }
   return null; // available from the next event on
 }

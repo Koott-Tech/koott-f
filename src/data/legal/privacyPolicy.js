@@ -1,6 +1,7 @@
 /**
  * Privacy Policy: the words of /privacy-policy, as the page has shown them (story 6.1 moved
  * them here, word for word, from app/privacy-policy/page.js; the text is koott.in's).
+ * "Cookies, analytics and advertising" was added on 2 January 2027 (analytics/consent.js).
  * LegalLayout draws them: `h2` / `h3` headings, `p` paragraphs, `ul` lists.
  */
 
@@ -74,6 +75,30 @@ export const PRIVACY_POLICY = {
     {
       type: "p",
       text: "Koott also collects aggregated user behavior data (cookies, pixel tags, analytics) to improve Services."
+    },
+    {
+      type: "h2",
+      text: "Cookies, analytics and advertising"
+    },
+    {
+      type: "p",
+      text: "Koott uses cookies and similar storage in your browser for:"
+    },
+    {
+      type: "ul",
+      items: [
+        "Necessary functions: sign-in, booking and payment. These are always on.",
+        "Analytics: understanding how the website is used, with Koott’s own tools and providers such as PostHog and Google Analytics.",
+        "Advertising: letting Google and Meta know that an advertisement led to a visit or a booking. Koott does not tell them which conditions you read about, which therapist you choose, or what you write. For a booking, Meta may receive the amount, your IP address and browser details, and your email address and phone number in a coded (hashed) form, to match it with the advertisement."
+      ]
+    },
+    {
+      type: "p",
+      text: "If you visit from India, analytics and advertising are on unless you turn them off. From 13 May 2027 they will be off in India until you accept them. If you visit from any other country, or if the country of your visit cannot be determined, they are off until you accept them."
+    },
+    {
+      type: "p",
+      text: "You can change this at any time under “Cookie settings” at the foot of the website’s pages. When you turn analytics or advertising off, Koott stops using it in your browser and deletes the cookies it stored on Koott’s website."
     },
     {
       type: "p",

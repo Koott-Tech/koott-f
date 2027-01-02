@@ -156,6 +156,8 @@ if (browser()) {
   onConsent((c) => {
     if (c.analytics) {
       keepIdentity();
+      // India's rule came a moment after the page: Meta hears of this page too. After a yes in the banner it never did.
+      if (c.assumed && enabled) undecided.filter((ev) => ev.path === window.location.pathname).forEach((ev) => forwardToMeta(ev.name, ev.value, true));
       queue.push(...undecided);
       schedule();
     } else {
@@ -172,7 +174,8 @@ if (browser()) {
 
 // The one entry point (story 1.2, CM-19): every other module imports analytics
 // from '@/analytics', never from a file inside it.
-export { CONSENT_VERSION, SETTINGS_EVENT, getConsent, onConsent, openConsentSettings, setConsent } from './consent';
+export { visitGeo } from './identity';
+export { CONSENT_VERSION, SETTINGS_EVENT, getConsent, isPlaceKnown, onConsent, onPlace, openConsentSettings, setConsent } from './consent';
 export { redactPath, redactUrl } from './redact';
 export { redactPostHogEvent } from './posthogEvents';
 export { googlePage } from './google';

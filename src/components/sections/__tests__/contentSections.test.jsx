@@ -42,7 +42,7 @@ describe('ArticleBody', () => {
 
 describe('LegalLayout and the legal words', () => {
   test.each([
-    ['privacy', PRIVACY_POLICY, 'Privacy Policy', 34],
+    ['privacy', PRIVACY_POLICY, 'Privacy Policy', 39],
     ['terms', TERMS_AND_CONDITIONS, 'Terms and Conditions of Service', 23],
     ['refunds', REFUND_POLICY, 'Cancellation, Refund & Rescheduling Policy', 12],
     ['agreement', THERAPY_AGREEMENT, 'Therapy Agreement', 26],
