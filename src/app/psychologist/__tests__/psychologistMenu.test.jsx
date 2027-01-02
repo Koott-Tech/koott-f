@@ -40,6 +40,7 @@ const MENU = [
   ['Dashboard', '/psychologist'],
   ['Sessions', '/psychologist/sessions'],
   ['Tasks', '/psychologist/tasks'],
+  ['My profile', '/psychologist/profile'],
   ['Training', '/psychologist/training'],
   ['Settings', '/psychologist/settings'],
 ];

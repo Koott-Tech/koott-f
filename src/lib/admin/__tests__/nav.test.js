@@ -339,7 +339,7 @@ describe('each portal role\'s own menu (16.1)', () => {
     hr: [
       ['People', [['People', '/hr'], ['Teams', '/hr/teams'], ['Documents', '/hr/documents']]],
       ['Therapists', [
-        ['Onboarding progress', '/hr/onboarding'], ['Therapists', '/hr/therapists'], ['Price suggestions', '/hr/price-suggestions'], ['Therapist groups', '/hr/therapist-groups'],
+        ['Onboarding progress', '/hr/onboarding'], ['Therapists', '/hr/therapists'], ['Price suggestions', '/hr/price-suggestions'], ['Profile changes', '/hr/profile-changes'], ['Therapist groups', '/hr/therapist-groups'],
         ['Calendar sync', '/hr/calendar'], ['Training', '/hr/training'],
       ]],
       ['Hiring', [['Job postings', '/hr/careers'], ['Applications', '/hr/applications']]],
@@ -357,11 +357,11 @@ describe('each portal role\'s own menu (16.1)', () => {
     staff: [
       [null, [['My tasks', '/staff'], ['Training', '/staff/training'], ['My documents', '/staff/documents']]],
     ],
-    // The same five src/app/psychologist/__tests__/psychologistMenu.test.jsx pins (9.3).
+    // The same six src/app/psychologist/__tests__/psychologistMenu.test.jsx pins (9.3).
     psychologist: [
       [null, [
         ['Dashboard', '/psychologist'], ['Sessions', '/psychologist/sessions'], ['Tasks', '/psychologist/tasks'],
-        ['Training', '/psychologist/training'], ['Settings', '/psychologist/settings'],
+        ['My profile', '/psychologist/profile'], ['Training', '/psychologist/training'], ['Settings', '/psychologist/settings'],
       ]],
     ],
   };

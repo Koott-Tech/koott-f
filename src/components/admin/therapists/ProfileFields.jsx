@@ -12,7 +12,7 @@ import { ErrorText, FormSection, Hint, UploadField } from '@/components/admin/bo
 import { DEGREE_OPTIONS, IMAGE_TYPES, IMAGE_TYPE_MESSAGE, KIND_OPTIONS, MEDIA_TYPES, MODE_OPTIONS, ROLE_OPTIONS, newRow } from './profileDetails';
 
 /** A picture: what is stored, Replace and Remove. A refused upload keeps the one that was there. */
-function ImageField({ label, value, onChange, onUploadingChange, hint, error }) {
+function ImageField({ label, value, onChange, onUploadingChange, upload, hint, error }) {
   return (
     <div className="flex flex-col gap-2">
       {value ? (
@@ -21,6 +21,7 @@ function ImageField({ label, value, onChange, onUploadingChange, hint, error }) 
       <div className="flex flex-wrap items-end gap-2">
         <UploadField
           label={label}
+          upload={upload}
           accept={IMAGE_TYPES.join(',')}
           types={IMAGE_TYPES}
           typesMessage={IMAGE_TYPE_MESSAGE}
@@ -129,8 +130,8 @@ const optionsOf = (tags, kind) => (tags?.[kind] || []).filter((o) => o.isActive 
 /** A therapist's languages are stored as their labels. */
 const languageOptions = (tags) => optionsOf(tags, 'language').map((o) => ({ value: o.label, label: o.label }));
 
-/** The photo, first in the form. */
-export function PhotoFields({ form, onUploadingChange }) {
+/** The photo, first in the form. `uploadImage`: another upload call than staff's (a therapist's own). */
+export function PhotoFields({ form, onUploadingChange, uploadImage }) {
   if (!form.values.details?.names.includes('cover_image_url')) return null;
   return (
     <FormSection title="Photo">
@@ -139,6 +140,7 @@ export function PhotoFields({ form, onUploadingChange }) {
         value={form.values.cover_image_url}
         onChange={(url) => form.setValue('cover_image_url', url)}
         onUploadingChange={onUploadingChange}
+        upload={uploadImage}
         hint="JPEG, PNG, WebP or GIF, up to 15 MB. Shown on the card, the profile and the dashboards."
         error={form.errors.cover_image_url}
       />
@@ -147,12 +149,12 @@ export function PhotoFields({ form, onUploadingChange }) {
 }
 
 /** Everything else of the public profile. `tags`: koott-b's lists (GET /admin/tags), null when not read. */
-export function ProfileDetails({ form, tags, onUploadingChange }) {
+export function ProfileDetails({ form, tags, onUploadingChange, uploadImage }) {
   const v = form.values;
   const has = (...names) => names.some((name) => v.details?.names.includes(name));
   const input = (name, label, more) => (has(name) ? <Input label={label} autoComplete="off" {...more} {...form.field(name)} /> : null);
   const choices = (name, label, options, hint) => (v[name] ? <Choices label={label} options={options} value={v[name]} onChange={(next) => form.setValue(name, next)} hint={hint} error={form.errors[name]} /> : null);
-  const image = (row, set) => <ImageField label="Picture" value={row.thumb} onChange={(url) => set('thumb', url)} onUploadingChange={onUploadingChange} />;
+  const image = (row, set) => <ImageField label="Picture" value={row.thumb} onChange={(url) => set('thumb', url)} onUploadingChange={onUploadingChange} upload={uploadImage} />;
   if (!v.details?.names.length) return null;
   return (
     <>
@@ -165,6 +167,7 @@ export function ProfileDetails({ form, tags, onUploadingChange }) {
               value={v.intro_video_thumb}
               onChange={(url) => form.setValue('intro_video_thumb', url)}
               onUploadingChange={onUploadingChange}
+              upload={uploadImage}
               hint="Without one, their photo is used."
               error={form.errors.intro_video_thumb}
             />

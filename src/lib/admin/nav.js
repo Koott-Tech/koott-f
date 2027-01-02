@@ -47,6 +47,7 @@ import {
   RiTeamLine,
   RiCalendarCheckLine,
   RiUserAddLine,
+  RiUserSettingsLine,
   RiPhoneLine,
   RiPieChartLine,
   RiCoupon3Line,
@@ -156,6 +157,8 @@ export const NAV_GROUPS = [
       { label: 'Therapists', href: '/admin/therapists', icon: RiStethoscopeLine },
       // Story 5.3: HR suggests a price, Admin approves it.
       { label: 'Price suggestions', href: '/admin/price-suggestions', icon: RiMoneyRupeeCircleLine },
+      // Therapists change their own public profile, HR or Admin approves it.
+      { label: 'Profile changes', href: '/admin/profile-changes', icon: RiUserSettingsLine },
       { label: 'Groups', href: '/admin/therapist-groups', icon: RiTeamLine },
       { label: 'Calendar sync', href: '/admin/calendar', icon: RiCalendarCheckLine },
       { label: 'Onboarding', href: '/admin/therapist-onboarding', icon: RiUserAddLine },
@@ -351,6 +354,7 @@ export const NAV_GROUPS = [
       { label: 'Onboarding progress', href: '/hr/onboarding', icon: RiUserAddLine, titleRoles: ADMIN },
       { label: 'Therapists', href: '/hr/therapists', icon: RiStethoscopeLine, titleRoles: ADMIN },
       { label: 'Price suggestions', href: '/hr/price-suggestions', icon: RiMoneyRupeeCircleLine, titleRoles: ADMIN },
+      { label: 'Profile changes', href: '/hr/profile-changes', icon: RiUserSettingsLine, titleRoles: ADMIN },
       { label: 'Therapist groups', href: '/hr/therapist-groups', icon: RiTeamLine, titleRoles: ADMIN },
       { label: 'Calendar sync', href: '/hr/calendar', icon: RiCalendarCheckLine, titleRoles: ADMIN },
       { label: 'Training', href: '/hr/training', icon: RiGraduationCapLine, titleRoles: ADMIN },
@@ -419,7 +423,7 @@ export const NAV_GROUPS = [
     ],
   },
   {
-    // The psychologist's own five (story 9.3 pins them; Q11, OQ-6). Their other
+    // The psychologist's own six (story 9.3 pins them; Q11, OQ-6; My profile since 2 January 2027). Their other
     // pages open by address and take their title from the superadmin's items.
     id: 'psychologist-role',
     label: null,
@@ -428,6 +432,7 @@ export const NAV_GROUPS = [
       { label: 'Dashboard', href: '/psychologist', icon: RiDashboardLine, exact: true, titleRoles: SUPERADMIN },
       { label: 'Sessions', href: '/psychologist/sessions', icon: RiVideoChatLine, titleRoles: SUPERADMIN },
       { label: 'Tasks', href: '/psychologist/tasks', icon: RiTaskLine, titleRoles: SUPERADMIN },
+      { label: 'My profile', href: '/psychologist/profile', icon: RiUserSettingsLine, titleRoles: SUPERADMIN },
       { label: 'Training', href: '/psychologist/training', icon: RiGraduationCapLine, titleRoles: SUPERADMIN },
       { label: 'Settings', href: '/psychologist/settings', icon: RiSettings3Line, titleRoles: SUPERADMIN },
     ],

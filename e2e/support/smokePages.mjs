@@ -500,6 +500,8 @@ const DOCUMENTS_API = { 'GET /documents': { documents: [DOCUMENT], kinds: [{ val
 const ONBOARDING_API = { 'GET /people/therapist-onboarding': ONBOARDING };
 const THERAPISTS_API = { 'GET /admin/therapists/summary': THERAPISTS_SUMMARY, 'GET /admin/therapist-groups': THERAPIST_GROUPS };
 const PRICE_SUGGESTIONS_API = { 'GET /admin/price-suggestions': { suggestions: [PRICE_SUGGESTIONS[0]], pagination: { page: 1, limit: 50, total: 1, totalPages: 1 } } };
+const PROFILE_CHANGE = { id: 'pc1', field: 'card_intro', status: 'open', old_value: 'Hello', new_value: 'Calm, practical help', outdated: false, therapist: { id: 'p1', name: 'Ravi Rao' }, suggested_at: CREATED, decided_at: null, decided_by: null, note: null };
+const PROFILE_CHANGES_API = { 'GET /admin/profile-changes': { changes: [PROFILE_CHANGE], pagination: { page: 1, limit: 100, total: 1, totalPages: 1 } } };
 const GROUPS_API = {
   'GET /therapist-groups/report': GROUPS_REPORT,
   'GET /admin/therapist-groups': THERAPIST_GROUPS,
@@ -764,6 +766,7 @@ export const ADMIN_PAGES = [
     api: THERAPISTS_API,
   },
   { path: '/admin/price-suggestions', title: 'Price suggestions', heading: 'Price suggestions', table: 'Price suggestions', shows: 'Tara Sample', api: PRICE_SUGGESTIONS_API },
+  { path: '/admin/profile-changes', title: 'Profile changes', heading: 'Profile changes', shows: 'Ravi Rao', api: PROFILE_CHANGES_API },
   { path: '/admin/therapist-groups', title: 'Groups', heading: 'Therapist groups', table: 'Therapists and their groups', shows: 'Ravi Rao', api: GROUPS_API },
   { path: '/admin/calendar', title: 'Calendar sync', heading: 'Calendar sync', table: 'Calendar sync', shows: 'Ravi Rao', api: PEOPLE_API },
   {
@@ -1052,6 +1055,7 @@ export const DASHBOARD_PAGES = [
   { path: '/hr/onboarding', role: 'hr', title: 'Onboarding progress', heading: 'Therapist onboarding', table: 'Therapist onboarding', shows: 'Ravi Rao', api: ONBOARDING_API },
   { path: '/hr/therapists', role: 'hr', title: 'Therapists', heading: 'Therapists', table: 'Therapists', shows: 'Ravi Rao', api: THERAPISTS_API },
   { path: '/hr/price-suggestions', role: 'hr', title: 'Price suggestions', heading: 'Price suggestions', table: 'Price suggestions', shows: 'Tara Sample', api: PRICE_SUGGESTIONS_API },
+  { path: '/hr/profile-changes', role: 'hr', title: 'Profile changes', heading: 'Profile changes', shows: 'Ravi Rao', api: PROFILE_CHANGES_API },
   { path: '/hr/therapist-groups', role: 'hr', title: 'Therapist groups', heading: 'Therapist groups', table: 'Therapists and their groups', shows: 'Ravi Rao', api: GROUPS_API },
   { path: '/hr/calendar', role: 'hr', title: 'Calendar sync', heading: 'Calendar sync', table: 'Calendar sync', shows: 'Ravi Rao', api: PEOPLE_API },
   { path: '/hr/training', role: 'hr', title: 'Training', heading: 'Training', table: 'Training progress', shows: 'Anu Joseph', api: TRAINING_API },
@@ -1179,6 +1183,7 @@ export const PSYCHOLOGIST_ROLE_PAGES = [
     api: { 'GET /psychologists/sessions': { sessions: [PSY_SESSION] }, 'GET /psychologists/private-notes/status': { hasPassword: false } },
   },
   { path: '/psychologist/tasks', title: 'Tasks', heading: 'Tasks', shows: 'Call Asha about her package', drawer: { query: 'task=tk1', name: 'Call Asha about her package' }, api: DAILY.TASKS_API('p1') },
+  { path: '/psychologist/profile', title: 'My profile', heading: 'My profile', shows: 'Waiting for approval', api: { 'GET /psychologists/profile/own': { profile: { first_name: 'Ravi', last_name: 'Rao', card_intro: 'Hello' }, changes: [PROFILE_CHANGE], tags: {} } } },
   { path: '/psychologist/training', title: 'Training', heading: 'Training', shows: 'Safeguarding basics', api: TRAINING_API },
   { path: '/psychologist/settings', title: 'Settings', heading: 'Calendar & Availability', shows: 'Google Calendar' },
   // Off the psychologist's menu (9.3, OQ-6), open by address: titles from the superadmin's items.

@@ -48,7 +48,7 @@ export function validityPackages(packages) {
 }
 
 /** A stored audio link's file name, for the field ("<uuid>.m4a"). */
-const fileNameOf = (url) => {
+export const fileNameOf = (url) => {
   try {
     return decodeURIComponent(new URL(url, 'http://site.invalid').pathname.split('/').pop() || '') || 'Voice intro';
   } catch {

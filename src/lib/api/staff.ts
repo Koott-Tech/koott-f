@@ -18,7 +18,24 @@ export const psychologistApi = {
     return apiRequest('/psychologists/profile');
   },
 
-  // Update psychologist profile
+  /** Their public profile, its changes that wait or were decided, and the lists to choose from: { profile, changes, tags }. */
+  async getOwnProfile() {
+    return apiRequest('/psychologists/profile/own', { cache: 'no-store' });
+  },
+
+  async uploadProfileImage(file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    return appUpload('/psychologists/profile/image', formData);
+  },
+
+  async uploadProfileAudio(file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    return appUpload('/psychologists/profile/audio', formData);
+  },
+
+  // Videos and articles are live at once; the rest waits for HR or Admin (koott-b utils/profileChanges.js).
   async updateProfile(profileData) {
     return apiRequest('/psychologists/profile', {
       method: 'PUT',
@@ -775,6 +792,14 @@ export const adminApi = {
   },
   async refusePriceSuggestion(id: string) {
     return apiRequest(`/admin/price-suggestions/${id}/refuse`, { method: 'POST', refusal403: true });
+  },
+
+  // What therapists want changed in their public profile: { status?: 'open' | 'decided', page?, limit? }
+  async getProfileChanges(params: any = {}) {
+    return apiRequest(`/admin/profile-changes?${new URLSearchParams(params)}`, { refusal403: true });
+  },
+  async decideProfileChanges(ids: string[], approve: boolean, note = '') {
+    return apiRequest('/admin/profile-changes/decide', { method: 'POST', refusal403: true, body: JSON.stringify({ ids, approve, ...(note && { note }) }) });
   },
 
   // Therapist groups (A, B, C …) — internal, one group per therapist

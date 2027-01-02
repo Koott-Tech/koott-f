@@ -228,7 +228,7 @@ export function TherapistProfileForm({ isOpen, onClose, row, onSaved, onRefused 
  * (3.13, requirement 7). koott-b's types, 10 MB limit and words; a refused upload
  * keeps the intro that was there.
  */
-function VoiceIntroField({ form, onUploadingChange }) {
+export function VoiceIntroField({ form, onUploadingChange, upload = (file) => adminApi.uploadAudio(file) }) {
   const value = form.values.voice_intro;
   return (
     <div className="flex flex-col gap-2">
@@ -237,7 +237,7 @@ function VoiceIntroField({ form, onUploadingChange }) {
         accept={VOICE_ACCEPT}
         types={VOICE_TYPES}
         typesMessage={VOICE_TYPE_MESSAGE}
-        upload={(file) => adminApi.uploadAudio(file)}
+        upload={upload}
         maxBytes={VOICE_MAX_BYTES}
         sizeMessage={VOICE_SIZE_MESSAGE}
         showFiles={false}

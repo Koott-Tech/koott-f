@@ -32,6 +32,7 @@ import {
   RiNotificationOffLine,
   RiRefund2Line,
   RiUserAddLine,
+  RiUserSettingsLine,
 } from '@remixicon/react';
 import { Button } from '@/components/board/base/buttons/button';
 import { Skeleton } from '@/components/board/base/skeleton/skeleton';
@@ -61,6 +62,11 @@ const TYPE_META = {
     label: 'New lead',
     icon: RiUserAddLine,
     tone: 'bg-notification-success-background text-notification-success-foreground',
+  },
+  profile: {
+    label: 'Profile change',
+    icon: RiUserSettingsLine,
+    tone: 'bg-notification-information-background text-notification-information-foreground',
   },
 };
 const FALLBACK_META = { label: 'Update', icon: RiAlarmWarningLine, tone: 'bg-background-tertiary-default text-text-secondary' };
