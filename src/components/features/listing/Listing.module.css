@@ -20,8 +20,13 @@
   color: var(--color-k-text-primary);
 }
 
-/* A band that is white to the window's edges, though the page is a column. */
-.bar,
+/* A band that is white to the window's edges, though the page is a column. The
+   bar paints its sides with border-image: the finder's clip would cut off the
+   navbar's drop-downs, which hang below it. */
+.bar {
+  background: var(--k-neutral-0);
+  border-image: conic-gradient(var(--k-neutral-0) 0 0) fill 0 / 0 / 0 100vmax;
+}
 .finder {
   background: var(--k-neutral-0);
   box-shadow: 0 0 0 100vmax var(--k-neutral-0);

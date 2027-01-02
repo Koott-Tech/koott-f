@@ -1,1 +1,1 @@
-export { TopBar, BAR_LINKS, default } from './TopBar';
+export { TopBar, default } from './TopBar';

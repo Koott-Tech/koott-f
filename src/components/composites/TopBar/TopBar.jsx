@@ -6,8 +6,8 @@
  * here, so no page can draw a different one.
  *
  * Phones and tablets: menu · centred logo · Log In, 66 tall (Figma 10639:9607).
- * A laptop (1100 and up): logo · Therapists, Services, Conditions, Resources,
- * About us · Log In · Book a session, 88 tall (Figma 10759:5621).
+ * A laptop (1100 and up): logo · the drop-downs Experts, Services,
+ * Conditions, About us (BarMenus) · Log In · Book a session, 88 tall (Figma 10759:5621).
  * The height is --spacing-k-header-height (tokens.css); pages keep their room
  * and pin what sits under the bar with the same token.
  *
@@ -24,18 +24,9 @@
 import Link from 'next/link';
 import clsx from 'clsx';
 import { Logo } from '@/components/primitives/Logo';
+import { LISTING } from '@/components/site/links';
+import { BarMenus } from './BarMenus';
 import styles from './TopBar.module.css';
-
-const LISTING = '/book-malayali-psychologists';
-
-/** The laptop links (D10.3; the desktop Figma's nav 10759:5621). */
-export const BAR_LINKS = [
-  { href: LISTING, label: 'Therapists' },
-  { href: '/services', label: 'Services' },
-  { href: '/counselling', label: 'Conditions' },
-  { href: '/content-library', label: 'Resources' },
-  { href: '/about-us', label: 'About us' },
-];
 
 /** The signed-in button: a client's sessions, a staff member's portal; null signed out. */
 function ownPage(session) {
@@ -43,8 +34,6 @@ function ownPage(session) {
   if (session?.kind === 'staff') return { href: session.dashboard, label: 'Dashboard' };
   return null;
 }
-
-const isHere = (href, pathname) => Boolean(pathname) && (pathname === href || pathname.startsWith(`${href}/`));
 
 export function TopBar({ onMenu, onLogIn, session, onBook, pathname, menuOpen, className }) {
   const own = ownPage(session);
@@ -56,11 +45,7 @@ export function TopBar({ onMenu, onLogIn, session, onBook, pathname, menuOpen, c
       <Link href="/" className={styles.logo} aria-label="Koott home">
         <Logo size="bar" label="" />
       </Link>
-      <nav className={styles.nav} aria-label="Main">
-        {BAR_LINKS.map((l) => (
-          <Link key={l.href} href={l.href} aria-current={isHere(l.href, pathname) ? 'page' : undefined}>{l.label}</Link>
-        ))}
-      </nav>
+      <BarMenus pathname={pathname} />
       {/* Figma writes "Log In"; the name stays "Log in", which a screen reader says the same way. */}
       {own
         ? <Link href={own.href} className={styles.login}>{own.label}</Link>

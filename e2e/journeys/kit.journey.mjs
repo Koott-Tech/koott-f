@@ -418,7 +418,7 @@ for (const width of [390, 1280]) {
         expect(record.violations.filter((v) => !v.exception), 'axe violations in the frame sections').toEqual([]);
       });
 
-      await test.step('SiteHeader: the homepage\'s navbar, 66 tall; from 1100 88 with its five links', async () => {
+      await test.step('SiteHeader: the homepage\'s navbar, 66 tall; from 1100 88 with its four drop-downs', async () => {
         const solid = page.getByTestId('header-solid');
         const header = solid.locator('header');
         const laptop = width >= 1100;
@@ -435,7 +435,7 @@ for (const width of [390, 1280]) {
           expect(Math.abs(logo.x + logo.width / 2 - (box.x + box.width / 2))).toBeLessThan(2);
         } else {
           await expect(solid.getByRole('button', { name: 'Menu' })).toBeHidden();
-          await expect(nav.getByRole('link')).toHaveText(['Therapists', 'Services', 'Conditions', 'Resources', 'About us']);
+          await expect(nav.getByRole('button')).toHaveText(['Experts', 'Services', 'Conditions', 'About us']);
           await expect(solid.getByRole('link', { name: 'Book a session' })).toBeVisible();
         }
       });
@@ -461,17 +461,17 @@ for (const width of [390, 1280]) {
         expect(Math.round(box.width)).toBe(width < 600 ? 336 : 400); // the page shows beside it (31 Dec 2026 design)
         expect(Math.round(box.height)).toBe(page.viewportSize().height);
         await expect(menu.getByRole('navigation', { name: 'Menu' }).locator(':scope > ul > li > :first-child')).toHaveText([
-          'Find a therapist', 'Therapy types', 'How it works', 'Pricing', 'Blog', 'About Koott', // D1.2: Blog and About Koott are groups
+          'Experts', 'Services', 'Conditions', 'About us', // the navbar's own groups (2 January 2027)
         ]);
         await expect(menu.getByRole('button', { name: 'Log in' })).toBeVisible();
         await expect(menu.getByRole('link', { name: 'Chat with us' })).toHaveAttribute('href', /^https:\/\/wa\.me\/918606040400\?text=/);
         const scan = await scanScreen(page, `Kit · SiteMenu open @${width}`, { include: '[data-k-sheet]' });
         expect(scan.violations.filter((v) => !v.exception)).toEqual([]);
 
-        const types = menu.getByRole('button', { name: 'Therapy types' });
+        const types = menu.getByRole('button', { name: 'Services' });
         await types.click();
         await expect(types).toHaveAttribute('aria-expanded', 'true');
-        await expect(menu.getByRole('link', { name: 'Couples' })).toBeVisible();
+        await expect(menu.getByRole('link', { name: 'Couple Therapy' })).toBeVisible();
 
         for (let i = 0; i < 16; i += 1) {
           await page.keyboard.press(i % 5 === 4 ? 'Shift+Tab' : 'Tab');
@@ -962,10 +962,10 @@ for (const width of [390, 1280]) {
         await expect(bar.getByRole('link', { name: 'Koott home' })).toBeVisible();
         if (width < 1100) {
           await expect(bar.getByRole('button', { name: 'Menu' })).toBeVisible();
-          await expect(bar.getByRole('link', { name: 'Services' })).toBeHidden();
+          await expect(bar.getByRole('button', { name: 'Services' })).toBeHidden();
         } else {
           await expect(bar.getByRole('button', { name: 'Menu' })).toBeHidden();
-          await expect(bar.getByRole('link', { name: 'Services' })).toBeVisible();
+          await expect(bar.getByRole('button', { name: 'Services' })).toBeVisible();
         }
       });
 

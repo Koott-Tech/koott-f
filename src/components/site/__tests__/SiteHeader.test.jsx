@@ -42,13 +42,13 @@ beforeEach(() => {
 });
 
 describe('SiteHeader: labels and links', () => {
-  test('the homepage\'s navbar: menu button, logo, the five links, Log in, Book a session', () => {
+  test('the homepage\'s navbar: menu button, logo, the four drop-downs, Log in, Book a session', () => {
     render(<SiteHeader />);
     const header = screen.getByRole('banner');
     expect(within(header).getByRole('button', { name: 'Menu' })).toBeInTheDocument();
     expect(within(header).getByRole('link', { name: 'Koott home' })).toHaveAttribute('href', '/');
     const nav = within(header).getByRole('navigation', { name: 'Main' });
-    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Therapists', 'Services', 'Conditions', 'Resources', 'About us']);
+    expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(['Experts', 'Services', 'Conditions', 'About us']);
     expect(within(header).getByRole('button', { name: 'Log in' })).toBeInTheDocument();
     expect(within(header).getByRole('link', { name: 'Book a session' })).toBeInTheDocument();
     expect(header).toHaveAttribute('data-site-header', 'solid');
@@ -57,8 +57,8 @@ describe('SiteHeader: labels and links', () => {
   test("the current page's link has aria-current=page", () => {
     mockPathname = '/about-us';
     render(<SiteHeader />);
-    expect(screen.getByRole('link', { name: 'About us' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('link', { name: 'Services' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'About Us' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Careers' })).not.toHaveAttribute('aria-current');
   });
 });
 

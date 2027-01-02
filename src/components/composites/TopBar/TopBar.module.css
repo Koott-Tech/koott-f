@@ -41,7 +41,6 @@
 .action { display: none; }
 /* The laptop links; hidden on phones, where the menu carries them. */
 .nav { display: none; }
-.nav a { text-decoration: none; }
 .login {
   display: inline-flex;
   align-items: center;
@@ -65,7 +64,8 @@
 .burger:focus-visible,
 .login:focus-visible,
 .logo:focus-visible,
-.nav a:focus-visible,
+.trigger:focus-visible,
+.panel a:focus-visible,
 .action:focus-visible {
   outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
   outline-offset: 2px;
@@ -86,18 +86,82 @@
   .nav {
     display: flex;
     align-items: center;
-    gap: 40px;
+    gap: 32px;
     margin: 0 auto;
   }
-  .nav a {
+  .group { position: relative; }
+  .trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
     color: var(--k-neutral-900);
+    font: inherit;
     font-size: 16px;
     font-weight: 500;
     line-height: 22px;
     white-space: nowrap;
+    cursor: pointer;
     transition: color var(--km-dur-hover) var(--km-ease-hover);
   }
-  .nav a:hover { color: var(--color-k-text-primary); }
+  .trigger:hover { color: var(--color-k-text-primary); }
+  .chevron { transition: transform var(--km-dur-swap) var(--km-ease-out); }
+  .chevronOpen { transform: rotate(180deg); }
+  /* The gap above the panel belongs to it, so the pointer crosses it without closing. */
+  .drop {
+    position: absolute;
+    top: 100%;
+    left: -20px;
+    padding-top: 8px;
+    visibility: hidden;
+    pointer-events: none; /* while it fades out */
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+    transition:
+      opacity var(--km-dur-hover) var(--km-ease-out),
+      transform var(--km-dur-hover) var(--km-ease-out),
+      visibility 0s var(--km-dur-hover);
+  }
+  .drop[data-open] {
+    visibility: visible;
+    pointer-events: auto;
+    opacity: 1;
+    transform: none;
+    transition-delay: 0s;
+  }
+  .panel {
+    box-sizing: border-box;
+    min-width: 232px;
+    max-height: calc(100vh - var(--spacing-k-header-height));
+    margin: 0;
+    padding: 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    list-style: none;
+    border: 1px solid var(--color-k-border-default);
+    border-radius: var(--radius-k-16);
+    background: var(--k-neutral-0);
+    box-shadow: var(--shadow-k-md);
+  }
+  .panel li { margin: 0; padding: 0; }
+  .panel a {
+    display: block;
+    padding: 10px 12px;
+    border-radius: var(--radius-k-8);
+    color: var(--k-neutral-900);
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 20px;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: background-color var(--km-dur-hover) var(--km-ease-hover);
+  }
+  .panel a:hover,
+  .panel a[aria-current] { background: var(--color-k-surface-quiet); }
   .login {
     height: 44px;
     padding: 0 22px;
@@ -127,4 +191,9 @@
     text-decoration: none;
     cursor: pointer;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drop { transform: none; }
+  .chevron { transition: none; }
 }

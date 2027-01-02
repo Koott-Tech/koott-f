@@ -1,5 +1,5 @@
 import { SITE_PAGES, isLiveHref, liveOnly, page } from '../sitePages';
-import { ABOUT_LINKS, BLOG_LINKS, MENU_LINKS, menuItems } from '../links';
+import { NAV_GROUPS, menuItems } from '../links';
 
 // D1.2 / D1.3: one list of pages with a live flag drives the menu and the footer.
 
@@ -47,17 +47,19 @@ test('every live page is a site address', () => {
   });
 });
 
-test('menuItems drops pages that are not live and groups left empty', () => {
-  const items = menuItems();
-  const blog = items.find((i) => i.label === 'Blog');
-  expect(blog.children.map((c) => c.label)).toEqual(['Articles', 'Videos', 'Assessments']); // Videos live since D6.4b
-  expect(BLOG_LINKS.map((c) => c.label)).toEqual(['Articles', 'Videos', 'Assessments']);
-  expect(items.find((i) => i.label === 'About Koott').children).toEqual(ABOUT_LINKS);
-  const custom = menuItems([{ label: 'Empty', children: [{ label: 'x', href: '/x', live: false }] }, MENU_LINKS[0]]);
-  expect(custom.map((i) => i.label)).toEqual(['Find a therapist']);
+// The user's words, in the user's order (2 January 2027).
+test('the navbar\'s groups and their items', () => {
+  expect(NAV_GROUPS.map((g) => [g.label, g.children.map((c) => c.label)])).toEqual([
+    ['Experts', ['Consultant Psychologist', 'Clinical Psychologist', 'Couple Therapist', 'Psychiatrists', 'Sex & Intimacy Specialist', 'Child Psychologists', 'Parenting Specialists', 'Geriatric (Elderly) Specialist']],
+    ['Services', ['Individual Therapy', 'Couple Therapy', 'Psychiatry Care', 'Child & Teen Care', 'Sexual Care', 'Parenting Support', 'Elderly Care', 'Psychological Assessments']],
+    ['Conditions', ['Anxiety', 'Panic Attacks', 'Sleep Issues', 'Relationship Issues', 'Depression', 'Trauma', 'OCD', 'ADHD', 'Personality Disorders', 'View more (18)']],
+    ['About us', ['About Us', 'Careers', 'Contact us', 'FAQ’s']],
+  ]);
+  expect(menuItems()).toEqual(NAV_GROUPS); // every page is live
 });
 
-test('a live page in a group shows in the menu; one flagged not live is left out', () => {
-  const on = [{ label: 'Blog', children: [...BLOG_LINKS, { label: 'Podcasts', href: '/podcasts', live: true }, { label: 'Soon', href: '/soon', live: false }] }];
-  expect(menuItems(on)[0].children.map((c) => c.label)).toEqual(['Articles', 'Videos', 'Assessments', 'Podcasts']);
+test('menuItems drops pages that are not live and groups left empty', () => {
+  const soon = { label: 'Soon', href: '/soon', live: false };
+  const items = menuItems([{ label: 'Empty', children: [soon] }, { label: 'About us', children: [...NAV_GROUPS[3].children, soon] }]);
+  expect(items).toEqual([NAV_GROUPS[3]]);
 });

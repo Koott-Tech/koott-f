@@ -60,6 +60,10 @@ export const SITE_PAGES = Object.freeze({
   anxiety: { href: '/anxiety-treatment', live: true },
   depression: { href: '/depression-treatment', live: true },
   adultAdhd: { href: '/adhd-treatment', live: true },
+  panicAttacks: { href: '/panic-attack-treatment', live: true },
+  sleepIssues: { href: '/sleep-disorder-treatment', live: true },
+  relationshipIssues: { href: '/online-couples-therapy', live: true }, // as the Concerns hub's relationships row
+  ocd: { href: '/ocd-treatment', live: true },
   trauma: { href: '/counselling-for-trauma', live: true },
   addictions: { href: '/addiction-treatment', live: true },
   personalityDisorder: { href: '/personality-disorder-management', live: true },

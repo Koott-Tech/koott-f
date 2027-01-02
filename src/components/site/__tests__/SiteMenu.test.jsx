@@ -4,10 +4,11 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { sheetManager } from '@/components/primitives/Sheet';
+import { NAV_GROUPS } from '../links';
 import { SiteHeader } from '../SiteHeader';
 import { SiteMenu } from '../SiteMenu';
 
-// Story 2.1, requirement 3 (and D1.2, M1–M2 of 18 Dec): SiteMenu's items in order, its groups, the
+// Story 2.1, requirement 3: SiteMenu's groups (the navbar's own, 2 January 2027), the
 // signed-out and signed-in ends, and the Sheet behaviour (focus trapped, Esc
 // and "Close menu" close it, focus returns, a link closes it, no page scroll).
 
@@ -46,75 +47,41 @@ const openMenu = async (props) => {
 };
 
 describe('SiteMenu', () => {
-  test('lists the items in order (M1, M2): page links with no arrow, groups with a chevron', async () => {
+  test('holds the navbar\'s own groups, in order, each closed and with a chevron; Book a session under them', async () => {
     const { menu } = await openMenu();
     const nav = within(menu).getByRole('navigation', { name: 'Menu' });
-    const rows = within(nav).getAllByRole('listitem').filter((li) => li.parentElement.parentElement === nav);
-    expect(rows.map((li) => li.firstElementChild.textContent.trim())).toEqual([
-      'Find a therapist', 'Therapy types', 'How it works', 'Pricing', 'Blog', 'About Koott',
-    ]);
-    const href = (name) => within(nav).getByRole('link', { name }).getAttribute('href');
-    expect(href('Find a therapist')).toBe('/book-malayali-psychologists');
-    expect(href('How it works')).toBe('/#how');
-    expect(href('Pricing')).toBe('/plans-pricing');
-    // A page link has no icon; each group's button has exactly one (the chevron).
-    for (const name of ['Find a therapist', 'How it works', 'Pricing']) {
-      expect(within(nav).getByRole('link', { name }).querySelector('svg')).toBeNull();
-    }
-    for (const name of ['Therapy types', 'Blog', 'About Koott']) {
-      const group = within(nav).getByRole('button', { name });
-      expect(group).toHaveAttribute('aria-expanded', 'false'); // every group starts closed
+    const groups = within(nav).getAllByRole('button');
+    expect(groups.map((b) => b.textContent.trim())).toEqual(['Experts', 'Services', 'Conditions', 'About us']);
+    for (const group of groups) {
+      expect(group).toHaveAttribute('aria-expanded', 'false');
       expect(group.querySelectorAll('svg')).toHaveLength(1);
     }
+    expect(within(menu).getByRole('link', { name: 'Book a session' })).toHaveAttribute('href', '/book-malayali-psychologists');
   });
 
   test('a group opens and closes; its chevron turns (⌄ closed, ⌃ open)', async () => {
     const { menu } = await openMenu();
-    const blog = within(menu).getByRole('button', { name: 'Blog' });
-    const chevron = blog.querySelector('svg');
+    const experts = within(menu).getByRole('button', { name: 'Experts' });
+    const chevron = experts.querySelector('svg');
+    const first = within(menu).getByRole('link', { name: 'Consultant Psychologist' });
+    expect(first.closest('[inert]')).not.toBeNull(); // out of reach while closed
     expect(chevron.getAttribute('class')).not.toMatch(/chevronOpen/);
-    await userEvent.click(blog);
-    expect(blog).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(experts);
+    expect(experts).toHaveAttribute('aria-expanded', 'true');
+    expect(first.closest('[inert]')).toBeNull();
     expect(chevron.getAttribute('class')).toMatch(/chevronOpen/);
-    expect(within(menu).getByRole('button', { name: 'About Koott' })).toHaveAttribute('aria-expanded', 'false');
-    await userEvent.click(blog);
-    expect(blog).toHaveAttribute('aria-expanded', 'false');
+    expect(within(menu).getByRole('button', { name: 'About us' })).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(experts);
+    expect(experts).toHaveAttribute('aria-expanded', 'false');
     expect(chevron.getAttribute('class')).not.toMatch(/chevronOpen/);
   });
 
-  test('About Koott holds About, Events, Careers and Contact', async () => {
+  test('each group holds the navbar\'s links', async () => {
     const { menu } = await openMenu();
-    await userEvent.click(within(menu).getByRole('button', { name: 'About Koott' }));
-    const group = within(menu).getByRole('button', { name: 'About Koott' }).nextElementSibling;
-    const links = within(group).getAllByRole('link');
-    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
-      ['About', '/about-us'], ['Events', '/event-list'], ['Careers', '/jobs'], ['Contact', '/get-in-touch'],
-    ]);
-  });
-
-  test('Blog holds Articles, Videos (live since D6.4b) and Assessments', async () => {
-    const { menu } = await openMenu();
-    await userEvent.click(within(menu).getByRole('button', { name: 'Blog' }));
-    const group = within(menu).getByRole('button', { name: 'Blog' }).nextElementSibling;
-    const links = within(group).getAllByRole('link');
-    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
-      ['Articles', '/blog'], ['Videos', '/videos'], ['Assessments', '/assessments'],
-    ]);
-  });
-
-  test('Therapy types expands to four links, each to its own service page (D11.16)', async () => {
-    const { menu } = await openMenu();
-    const types = within(menu).getByRole('button', { name: 'Therapy types' });
-    expect(types).toHaveAttribute('aria-expanded', 'false');
-    const couples = within(menu).getByRole('link', { name: 'Couples' });
-    expect(couples.closest('[inert]')).not.toBeNull(); // out of reach while closed
-    await userEvent.click(types);
-    expect(types).toHaveAttribute('aria-expanded', 'true');
-    expect(couples.closest('[inert]')).toBeNull();
-    expect(within(menu).getByRole('link', { name: 'Individual' })).toHaveAttribute('href', '/services/individual-therapy');
-    expect(within(menu).getByRole('link', { name: 'Couples' })).toHaveAttribute('href', '/online-couples-therapy');
-    expect(within(menu).getByRole('link', { name: 'Psychiatry' })).toHaveAttribute('href', '/services/psychiatry-care');
-    expect(within(menu).getByRole('link', { name: 'Sexual wellness' })).toHaveAttribute('href', '/services/sexual-care');
+    for (const { label, children } of NAV_GROUPS) {
+      const group = within(menu).getByRole('button', { name: label }).nextElementSibling;
+      expect([...group.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href')])).toEqual(children.map((c) => [c.label, c.href]));
+    }
   });
 
   test('signed out it ends with Log in and Chat with us (WhatsApp from lib/contact, tracked)', async () => {
@@ -170,9 +137,10 @@ describe('SiteMenu', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Open it' }));
     const again = await screen.findByRole('dialog', { name: 'Menu' });
-    const pricing = within(again).getByRole('link', { name: 'Pricing' });
-    pricing.addEventListener('click', (e) => e.preventDefault()); // jsdom does not navigate
-    await userEvent.click(pricing);
+    await userEvent.click(within(again).getByRole('button', { name: 'About us' }));
+    const careers = within(again).getByRole('link', { name: 'Careers' });
+    careers.addEventListener('click', (e) => e.preventDefault()); // jsdom does not navigate
+    await userEvent.click(careers);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument());
   });
 

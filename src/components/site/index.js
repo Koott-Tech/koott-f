@@ -14,4 +14,4 @@ export { SiteFooterView, footerContent } from './SiteFooter';
 export { WhatsAppButton, trackWhatsApp } from './WhatsAppButton';
 export { WHATSAPP_TEXT, WHATSAPP_NAME, WHATSAPP_TOOLTIP, WhatsAppGlyph, whatsappChatUrl } from './whatsapp';
 export { useFrameSession, useFrameLogout, frameSessionOf, displayNameOf, SIGNED_OUT } from './useFrameSession';
-export { MENU_LINKS, THERAPY_TYPES, CLIENT_LINKS, isCurrent } from './links';
+export { NAV_GROUPS, CLIENT_LINKS, isCurrent } from './links';

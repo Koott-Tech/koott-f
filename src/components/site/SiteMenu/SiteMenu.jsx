@@ -7,7 +7,7 @@ import AuthModal from '@/components/features/login/AuthModal';
 import { Button } from '@/components/primitives/Button';
 import { Icon } from '@/components/primitives/Icon';
 import { Sheet } from '@/components/primitives/Sheet';
-import { CHAT_WITH_US, CLIENT_LINKS, DASHBOARD, LOG_IN, LOG_OUT, menuItems } from '../links';
+import { BOOK_A_SESSION, CHAT_WITH_US, CLIENT_LINKS, DASHBOARD, LISTING, LOG_IN, LOG_OUT, menuItems } from '../links';
 import { useFrameLogout, useFrameSession } from '../useFrameSession';
 import { trackWhatsApp } from '../WhatsAppButton/WhatsAppButton';
 import { WhatsAppGlyph, whatsappChatUrl } from '../whatsapp';
@@ -30,11 +30,10 @@ function HomeLink({ onNavigate }) {
  * close it, focus goes back to the button that opened it, and the page behind
  * does not scroll. Following any link closes it.
  *
- * Items, in order (M1, M2, 18 Dec): Find a therapist, Therapy types (group),
- * How it works, Pricing, Blog (group: Articles, Videos once live, Assessments),
- * About Koott (group: About, Events, Careers, Contact). Page links carry no
- * arrow; only a group has a chevron, ⌄ while closed and ⌃ while open. Every group
- * starts closed and opens by height on the motion tokens. Then, signed out: Log in and
+ * Items: the navbar's own four groups (links.js NAV_GROUPS: Experts, Services,
+ * Conditions, About us; 2 January 2027). Each has a chevron, ⌄ while closed and ⌃
+ * while open, starts closed and opens by height on the motion tokens. Then Book a
+ * session (the phone bar has no room for it) and, signed out: Log in and
  * Chat with us; a signed-in client: My sessions, Account, Log out; staff:
  * Dashboard and Log out. Signed-in rows render only after hydration (AD-5).
  *
@@ -114,6 +113,7 @@ export function SiteMenu({ isOpen, onOpenChange, onLogIn, preview }) {
         </nav>
 
         <div className={styles.foot} data-menu-foot={session.kind}>
+          {session.kind === 'staff' ? null : <Button size="lg" fullWidth href={LISTING} onPress={close}>{BOOK_A_SESSION}</Button>}
           {session.kind === 'signed-out' ? (
             <>
               <Button kind="secondary" size="lg" fullWidth onPress={logIn}>{LOG_IN}</Button>

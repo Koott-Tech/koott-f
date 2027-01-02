@@ -1,7 +1,7 @@
 /* SiteMenu (story 2.1; catalogue tpl-menu; Menu2's motion). Tokens only. The
    panel, veil, close button and slide come from Sheet variant="menu"; the rows
-   follow the panel in a beat apart, and each group (Therapy types, Blog, About
-   Koott) opens by height (grid rows), so nothing below it jumps. Rows read as
+   follow the panel in a beat apart, and each group (Experts, Services, Conditions,
+   About us) opens by height (grid rows), so nothing below it jumps. Rows read as
    Figma's menu 8049:37317 (20/26 semibold, 18 px above and below; sub-links
    16/24, 12 px in). No motion under reduced motion. */
 

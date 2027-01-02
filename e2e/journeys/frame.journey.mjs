@@ -14,7 +14,7 @@
 // hydration while the server HTML of the same page (fetched with the
 // koott_session cookie) has no name, initial or "My sessions"; SiteMenu opens,
 // Tab stays inside, Esc returns focus, the WhatsApp button is named and hidden
-// while it is open; "How it works" lands on /#how; the footer shows on /faq and
+// while it is open; its links open their pages; the footer shows on /faq and
 // not on /profile or /book/<slug>; /lp opens SiteMenu from its burger. Every
 // test records 0 CSP violations and no call without a fixture.
 //
@@ -216,7 +216,7 @@ test.describe('staff portals and tools show no public frame', () => {
 
 test.describe('the frame journey (requirement 18)', () => {
   for (const width of [390, 1280]) {
-    test(`signed out at ${width}: Log in in place, SiteMenu, WhatsApp, How it works, the footer`, async ({ page, baseURL }) => {
+    test(`signed out at ${width}: Log in in place, SiteMenu, WhatsApp, the links, the footer`, async ({ page, baseURL }) => {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       const { api } = await startJourney(page, { baseURL });
       await open(page, '/faq');
@@ -262,17 +262,28 @@ test.describe('the frame journey (requirement 18)', () => {
         await expect(page.getByRole('button', WHATSAPP)).toHaveCount(1);
       });
 
-      if (width < 1100) await test.step('"How it works" lands on /#how', async () => {
+      if (width < 1100) await test.step('a group of the menu opens, and its link opens its page', async () => {
         await open(page, '/faq');
         await header.getByRole('button', { name: 'Menu' }).click();
-        await page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: 'How it works' }).click();
-        await expect(page).toHaveURL(`${baseURL}/#how`);
-        await expect(page.locator('#how')).toBeAttached();
+        const menu = page.getByRole('dialog', { name: 'Menu' });
+        await menu.getByRole('button', { name: 'Experts' }).click();
+        await menu.getByRole('link', { name: 'Clinical Psychologist' }).click();
+        await expect(page).toHaveURL(`${baseURL}/experts/clinical-psychologist`);
+        await expect(menu).toHaveCount(0);
       });
-      else await test.step('the links and Book a session open their pages', async () => {
+      else await test.step('the drop-downs and Book a session open their pages', async () => {
         await open(page, '/faq');
-        await header.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Services' }).click();
-        await expect(page).toHaveURL(`${baseURL}/services`);
+        const main = header.getByRole('navigation', { name: 'Main' });
+        await main.getByRole('button', { name: 'Services' }).hover();
+        await main.getByRole('link', { name: 'Elderly Care' }).click();
+        await expect(page).toHaveURL(`${baseURL}/services/elderly-care`);
+        await main.getByRole('button', { name: 'Conditions' }).focus();
+        await page.keyboard.press('Enter');
+        await page.keyboard.press('Tab');
+        await expect(main.getByRole('link', { name: 'Anxiety' })).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(main.getByRole('button', { name: 'Conditions' })).toBeFocused();
+        await expect(main.getByRole('link', { name: 'Anxiety' })).toHaveCount(0);
         await header.getByRole('link', { name: 'Book a session' }).click();
         await expect(page).toHaveURL(`${baseURL}/book-malayali-psychologists`);
       });
@@ -363,7 +374,7 @@ test.describe('the frame journey (requirement 18)', () => {
       await burger.click();
       const menu = page.getByRole('dialog', { name: 'Menu' });
       await expect(menu).toBeVisible();
-      await expect(menu.getByRole('link', { name: 'Find a therapist' })).toBeVisible();
+      await expect(menu.getByRole('link', { name: 'Book a session' })).toBeVisible();
       await expect(page.getByRole('button', WHATSAPP)).toHaveCount(0);
       const scan = await scanScreen(page, `Frame · SiteMenu on /lp @${width}`, { include: '[data-k-sheet]' });
       expect(scan.violations.filter((v) => v.impact === 'critical' && !v.exception), 'critical axe issues in the menu').toEqual([]);
@@ -382,7 +393,7 @@ test.describe('the frame journey (requirement 18)', () => {
         return page.locator('[data-top-bar]').evaluate((bar) => ({
           top: bar.getBoundingClientRect().top,
           height: bar.getBoundingClientRect().height,
-          parts: [...bar.querySelectorAll('button, a, svg, img')].map((el) => {
+          parts: [...bar.querySelectorAll('button, a, svg, img')].filter((el) => getComputedStyle(el).visibility !== 'hidden').map((el) => {
             const r = el.getBoundingClientRect();
             const c = getComputedStyle(el);
             return [el.tagName === 'BUTTON' || el.tagName === 'A' ? 'press' : el.tagName, el.children.length ? '' : el.textContent,
@@ -394,6 +405,27 @@ test.describe('the frame journey (requirement 18)', () => {
       const home = await look('/');
       for (const path of ['/book-malayali-psychologists', '/about-us', '/faq', '/services', '/counselling', '/content-library', '/blog', '/plans-pricing', '/lp/anxiety-treatment', '/ad-malayalipsychologist', '/auth/login']) {
         await test.step(path, async () => expect(await look(path)).toEqual(home));
+      }
+    });
+
+    if (width >= 1100) test('each drop-down shows whole, over the page, on every kind of page', async ({ page, baseURL }) => {
+      await startJourney(page, { baseURL });
+      for (const size of [{ width: 1100, height: 700 }, { width: 1280, height: 900 }]) {
+        await page.setViewportSize(size);
+        for (const path of ['/', '/book-malayali-psychologists', '/faq', '/lp/anxiety-treatment', '/ad-malayalipsychologist', `/service-page/${THERAPIST_SLUG}`]) {
+          await open(page, path);
+          const main = page.getByRole('navigation', { name: 'Main' });
+          for (const [name, first] of [['Experts', 'Consultant Psychologist'], ['Services', 'Individual Therapy'], ['Conditions', 'Anxiety'], ['About us', 'Careers']]) {
+            await main.getByRole('button', { name }).click();
+            const list = main.getByRole('list').filter({ hasText: first });
+            await expect(list).toBeVisible();
+            // Each link's middle, pressed there, is the link: nothing covers or clips it.
+            await expect.poll(() => list.evaluate((ul) => [...ul.querySelectorAll('a')].filter((a) => {
+              const r = a.getBoundingClientRect();
+              return !a.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) || r.right > window.innerWidth;
+            }).map((a) => a.textContent)), `${path} @${size.width} ${name}: covered links`).toEqual([]);
+          }
+        }
       }
     });
   }

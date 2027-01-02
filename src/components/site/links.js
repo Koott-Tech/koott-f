@@ -7,47 +7,65 @@
 import { liveOnly, page } from './sitePages';
 
 /**
- * Therapy types: each opens its own service page (D11.16; Individual and
- * Psychiatry opened the whole therapist listing, Sexual wellness one condition).
+ * The navbar's four drop-downs, in order, with the user's words (2 January 2027).
+ * The laptop bar (composites/TopBar) and the phone menu (SiteMenu) both draw this
+ * list, so they never differ. Each item opens its own page (sitePages.js).
  */
-export const THERAPY_TYPES = [
-  page('individualTherapy', 'Individual'),
-  page('coupleTherapy', 'Couples'),
-  page('psychiatryCare', 'Psychiatry'),
-  page('sexualCare', 'Sexual wellness'),
+export const NAV_GROUPS = [
+  {
+    label: 'Experts',
+    children: [
+      page('consultantPsychologist', 'Consultant Psychologist'),
+      page('clinicalPsychologist', 'Clinical Psychologist'),
+      page('coupleTherapist', 'Couple Therapist'),
+      page('psychiatrists', 'Psychiatrists'),
+      page('sexIntimacySpecialist', 'Sex & Intimacy Specialist'),
+      page('childPsychologists', 'Child Psychologists'),
+      page('parentingSpecialists', 'Parenting Specialists'),
+      page('geriatricSpecialist', 'Geriatric (Elderly) Specialist'),
+    ],
+  },
+  {
+    label: 'Services',
+    children: [
+      page('individualTherapy', 'Individual Therapy'),
+      page('coupleTherapy', 'Couple Therapy'),
+      page('psychiatryCare', 'Psychiatry Care'),
+      page('childTeenCare', 'Child & Teen Care'),
+      page('sexualCare', 'Sexual Care'),
+      page('parentingSupport', 'Parenting Support'),
+      page('elderlyCare', 'Elderly Care'),
+      page('assessments', 'Psychological Assessments'),
+    ],
+  },
+  {
+    label: 'Conditions',
+    children: [
+      page('anxiety', 'Anxiety'),
+      page('panicAttacks', 'Panic Attacks'),
+      page('sleepIssues', 'Sleep Issues'),
+      page('relationshipIssues', 'Relationship Issues'),
+      page('depression', 'Depression'),
+      page('trauma', 'Trauma'),
+      page('ocd', 'OCD'),
+      page('adultAdhd', 'ADHD'),
+      page('personalityDisorder', 'Personality Disorders'),
+      page('conditions', 'View more (18)'),
+    ],
+  },
+  {
+    label: 'About us',
+    children: [
+      page('about', 'About Us'),
+      page('careers', 'Careers'),
+      page('contact', 'Contact us'),
+      page('faq', 'FAQ’s'),
+    ],
+  },
 ];
 
-/** About Koott's group in SiteMenu (M2, 18 Dec). */
-export const ABOUT_LINKS = [
-  page('about', 'About'),
-  page('events', 'Events'),
-  page('careers', 'Careers'),
-  page('contact', 'Contact'),
-];
-
-/** Blog's group in SiteMenu (M2, 18 Dec). Videos shows once its page is live (sitePages). */
-export const BLOG_LINKS = [
-  page('articles', 'Articles'),
-  page('videos', 'Videos'),
-  page('assessments', 'Assessments'),
-];
-
-/**
- * SiteMenu, in order (M1, M2, 18 Dec). An entry with `children` is a group that
- * expands in place; the others are page links. Children whose page is not live
- * yet are left out (sitePages.js), and a group left empty is not drawn.
- */
-export const MENU_LINKS = [
-  { label: 'Find a therapist', href: '/book-malayali-psychologists' },
-  { label: 'Therapy types', children: THERAPY_TYPES },
-  { label: 'How it works', href: '/#how' },
-  { label: 'Pricing', href: '/plans-pricing' },
-  { label: 'Blog', children: BLOG_LINKS },
-  { label: 'About Koott', children: ABOUT_LINKS },
-];
-
-/** MENU_LINKS as the menu draws them: each group with only its live children; empty groups dropped. */
-export function menuItems(items = MENU_LINKS) {
+/** NAV_GROUPS as drawn: each group with only its live children; empty groups dropped. */
+export function menuItems(items = NAV_GROUPS) {
   return items
     .map((item) => (item.children ? { ...item, children: liveOnly(item.children) } : item))
     .filter((item) => !item.children || item.children.length > 0);
@@ -59,6 +77,8 @@ export const CLIENT_LINKS = [
   { label: 'Account', href: '/profile' },
 ];
 
+export const LISTING = '/book-malayali-psychologists';
+export const BOOK_A_SESSION = 'Book a session';
 export const LOG_IN = 'Log in';
 export const LOG_OUT = 'Log out';
 /** A signed-in staff member's portal link (live wording). */
