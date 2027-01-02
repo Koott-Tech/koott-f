@@ -571,6 +571,11 @@ export const adminApi = {
     return appUpload('/admin/upload/audio', formData);
   },
 
+  /** GET /admin/tags → { data: { tags: { language, method, expertise, … } } }: the lists staff choose from (HR, Admin). */
+  async getTagOptions() {
+    return apiRequest('/admin/tags');
+  },
+
   /**
    * One therapist's packages with their validity (koott-b 3.14), for the staff
    * form: GET /public/psychologists/:id/packages, past the browser's cache and

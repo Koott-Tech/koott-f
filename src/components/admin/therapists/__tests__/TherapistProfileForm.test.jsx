@@ -243,7 +243,7 @@ test('when the stored row or the packages don’t load, those parts are neither 
   mockApi.getPsychologistPackages.mockRejectedValue(new Error('down'));
   render(<TherapistProfileForm isOpen onClose={() => {}} row={ROW} onSaved={() => {}} />);
   const dialog = await screen.findByRole('dialog', { name: 'Edit profile' });
-  expect(await within(dialog).findByText(/Couldn’t load the voice intro and concern lines/)).toBeInTheDocument();
+  expect(await within(dialog).findByText(/Couldn’t load the photo, the media and the rest of the profile/)).toBeInTheDocument();
   expect(within(dialog).getByText(/Couldn’t load the packages/)).toBeInTheDocument();
   save(dialog);
   await waitFor(() => expect(mockApi.updatePsychologist).toHaveBeenCalledTimes(1));

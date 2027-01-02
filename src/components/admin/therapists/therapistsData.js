@@ -92,7 +92,8 @@ export function loadPricing(id, opts) {
 
 /**
  * The edit form's extra parts for one therapist (stories 3.13 / 3.14, requirement 7):
- * { raw, packages }. `raw` is the stored psychologist row from GET /admin/psychologists
+ * { raw, packages, tags }. `tags`: the lists to choose from (languages, methods, concerns), null when
+ * they did not load. `raw` is the stored psychologist row from GET /admin/psychologists
  * (voice_intro_url, concern_lines; the summary doesn't carry them), null when that read
  * failed or has no such row; `packages` the GET /public/psychologists/:id/packages list
  * (with validity_days), null when it failed. Never throws: a part that failed is left out
@@ -101,16 +102,17 @@ export function loadPricing(id, opts) {
  */
 export function loadProfileExtras(id, opts) {
   return cached('extras', String(id), async () => {
-    const [list, pkgs] = await Promise.allSettled([
+    const [list, pkgs, options] = await Promise.allSettled([
       cached('psychologists', 'all', async () => {
         const res = ok(await adminApi.getPsychologists(), 'Couldn’t load the profile.');
         return Array.isArray(res?.data) ? res.data : res?.data?.psychologists || [];
       }, opts),
       adminApi.getPsychologistPackages(id).then((res) => ok(res, 'Couldn’t load the packages.')),
+      cached('tags', 'all', async () => ok(await adminApi.getTagOptions(), 'Couldn’t load the lists.')?.data?.tags || null, opts),
     ]);
     const raw = list.status === 'fulfilled' ? list.value.find((p) => String(p?.id) === String(id)) || null : null;
     const packages = pkgs.status === 'fulfilled' && Array.isArray(pkgs.value?.data?.packages) ? pkgs.value.data.packages : null;
-    return { raw, packages };
+    return { raw, packages, tags: options.status === 'fulfilled' ? options.value : null };
   }, opts);
 }
 

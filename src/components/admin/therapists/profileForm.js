@@ -4,6 +4,7 @@
 //   link a profile when the row has none.
 // - Add therapist (the old DoctorModal in "add" mode): POST /admin/psychologists.
 
+import { detailBody, detailErrors, detailFieldOf, detailValues } from './profileDetails';
 import { isRemoved, priceBody, priceErrors, priceValues } from './planFields';
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -102,6 +103,7 @@ export function profileFormValues(summaryRow, extras = null, { prices = false } 
     // The fields.
     voice_intro: voiceUrl ? { url: voiceUrl, name: fileNameOf(voiceUrl) } : null,
     concern_lines: concern,
+    ...detailValues(raw),
     ...planValues(extras, { prices }),
   };
 }
@@ -139,7 +141,7 @@ export function validateProfile(v) {
   (v.packageRows || []).forEach((pkg) => {
     if (!isRemoved(v, pkg.id) && parseValidity(v[validityKey(pkg)]) === undefined) errors[validityKey(pkg)] = VALIDITY_MESSAGE;
   });
-  return { ...errors, ...planErrors(v) };
+  return { ...errors, ...detailErrors(v), ...planErrors(v) };
 }
 
 const planErrors = (v) => priceErrors(v, (value) => (parseValidity(value) === undefined ? VALIDITY_MESSAGE : null));
@@ -181,7 +183,7 @@ export function fieldErrorOf(error, v) {
     const first = (v.packageRows || []).find((pkg) => !isRemoved(v, pkg.id) && String(v[validityKey(pkg)] ?? '').trim() !== pkg.saved);
     return first ? validityKey(first) : null;
   }
-  return null;
+  return detailFieldOf(v, field);
 }
 
 /**
@@ -205,6 +207,7 @@ export function profileBody(v, { linked, tried = {} }) {
   if (linked && v.extras?.profile) {
     const url = v.voice_intro?.url || '';
     if (url !== v.voice_saved || 'voice_intro_url' in tried) body.voice_intro_url = url;
+    Object.assign(body, detailBody(v, tried));
     if (String(v.concern_lines || '') !== v.concern_saved || 'concern_lines' in tried) body.concern_lines = String(v.concern_lines || '');
   }
   if (linked) {

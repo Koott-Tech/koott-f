@@ -51,6 +51,7 @@ import {
   validityKey,
 } from './profileForm';
 import PriceFields from './PriceFields';
+import { PhotoFields, ProfileDetails } from './ProfileFields';
 import { addsPrices, entersPrices, sentPrices, suggestsPrices } from './planFields';
 import { loadBlocks, loadPricing, loadProfileExtras, loadWorkingHours, useLoader } from './therapistsData';
 import { istToday, therapistName } from './therapistFormat';
@@ -118,7 +119,9 @@ export function TherapistProfileForm({ isOpen, onClose, row, onSaved, onRefused 
   // the form waits for them, so nothing is typed into values that a late load would skip.
   const extras = useLoader(loadProfileExtras, isOpen && linked && row?.id ? row.id : null);
   const waiting = linked && extras.isLoading;
-  const [uploading, setUploading] = useState(false);
+  const [uploads, setUploads] = useState(0); // several pictures can be on their way at once
+  const uploading = uploads > 0;
+  const setUploading = (busy) => setUploads((n) => Math.max(0, n + (busy ? 1 : -1)));
   const tried = useRef({}); // the last refused save
   const [again, setAgain] = useState(null); // the prices were read again after a refused save; for HR a suggestion may be left
   const close = () => {
@@ -165,6 +168,7 @@ export function TherapistProfileForm({ isOpen, onClose, row, onSaved, onRefused 
     >
       {(form) => waiting ? <LoadingFields /> : (
         <>
+          <PhotoFields form={form} onUploadingChange={setUploading} />
           <FormSection title="Contact">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Input label="First name" isRequired autoComplete="off" {...form.field('firstName')} />
@@ -191,6 +195,7 @@ export function TherapistProfileForm({ isOpen, onClose, row, onSaved, onRefused 
             <Textarea label="About (profile page)" rows={4} {...form.field('description')} />
           </FormSection>
           {linked ? <ProfileExtras form={form} failed={!extras.data} onUploadingChange={setUploading} prices={prices} /> : null}
+          {linked ? <ProfileDetails form={form} tags={extras.data?.tags} onUploadingChange={setUploading} /> : null}
           {linked && prices ? <PriceFields form={form} suggests={suggestsPrices(user)} again={again} /> : null}
           <FormSection title="Account password">
             {linked ? (
@@ -277,7 +282,7 @@ function ProfileExtras({ form, failed, onUploadingChange, prices }) {
             </div>
           </>
         ) : (
-          <Notice>Couldn’t load the voice intro and concern lines. Close and open the form to try again.</Notice>
+          <Notice>Couldn’t load the photo, the media and the rest of the profile. Close and open the form to try again.</Notice>
         )}
       </FormSection>
       {prices ? null : <FormSection title="Package validity" description={VALIDITY_HINT}>
