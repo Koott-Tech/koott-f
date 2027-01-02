@@ -36,6 +36,8 @@ export const tagVocab = (rows) => (Array.isArray(rows)
     isActive: r.isActive !== false,
     // Expertise rows only: the conditions each stands for (koott-b 0048); D5.1 maps old ?condition= links with it.
     ...(Array.isArray(r.conditions) ? { conditions: r.conditions } : {}),
+    // And their sub-concerns, the words the search finds them by (koott-b 0099).
+    ...(r.keywords?.length ? { keywords: r.keywords } : {}),
   }))
   : []);
 

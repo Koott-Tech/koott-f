@@ -502,6 +502,7 @@ const THERAPISTS_API = { 'GET /admin/therapists/summary': THERAPISTS_SUMMARY, 'G
 const PRICE_SUGGESTIONS_API = { 'GET /admin/price-suggestions': { suggestions: [PRICE_SUGGESTIONS[0]], pagination: { page: 1, limit: 50, total: 1, totalPages: 1 } } };
 const PROFILE_CHANGE = { id: 'pc1', field: 'card_intro', status: 'open', old_value: 'Hello', new_value: 'Calm, practical help', outdated: false, therapist: { id: 'p1', name: 'Ravi Rao' }, suggested_at: CREATED, decided_at: null, decided_by: null, note: null };
 const PROFILE_CHANGES_API = { 'GET /admin/profile-changes': { changes: [PROFILE_CHANGE], pagination: { page: 1, limit: 100, total: 1, totalPages: 1 } } };
+const CONCERNS_API = { 'GET /admin/tags': { tags: { expertise: [{ value: 'anxiety-disorders', label: 'Anxiety disorders', sortOrder: 10, isActive: true, conditions: [], keywords: ['Social anxiety'] }] }, ready: true } };
 const GROUPS_API = {
   'GET /therapist-groups/report': GROUPS_REPORT,
   'GET /admin/therapist-groups': THERAPIST_GROUPS,
@@ -767,6 +768,7 @@ export const ADMIN_PAGES = [
   },
   { path: '/admin/price-suggestions', title: 'Price suggestions', heading: 'Price suggestions', table: 'Price suggestions', shows: 'Tara Sample', api: PRICE_SUGGESTIONS_API },
   { path: '/admin/profile-changes', title: 'Profile changes', heading: 'Profile changes', shows: 'Ravi Rao', api: PROFILE_CHANGES_API },
+  { path: '/admin/concerns', title: 'Concerns', heading: 'Concerns', table: 'Concerns', shows: 'Anxiety disorders', api: CONCERNS_API },
   { path: '/admin/therapist-groups', title: 'Groups', heading: 'Therapist groups', table: 'Therapists and their groups', shows: 'Ravi Rao', api: GROUPS_API },
   { path: '/admin/calendar', title: 'Calendar sync', heading: 'Calendar sync', table: 'Calendar sync', shows: 'Ravi Rao', api: PEOPLE_API },
   {
@@ -1056,6 +1058,7 @@ export const DASHBOARD_PAGES = [
   { path: '/hr/therapists', role: 'hr', title: 'Therapists', heading: 'Therapists', table: 'Therapists', shows: 'Ravi Rao', api: THERAPISTS_API },
   { path: '/hr/price-suggestions', role: 'hr', title: 'Price suggestions', heading: 'Price suggestions', table: 'Price suggestions', shows: 'Tara Sample', api: PRICE_SUGGESTIONS_API },
   { path: '/hr/profile-changes', role: 'hr', title: 'Profile changes', heading: 'Profile changes', shows: 'Ravi Rao', api: PROFILE_CHANGES_API },
+  { path: '/hr/concerns', role: 'hr', title: 'Concerns', heading: 'Concerns', table: 'Concerns', shows: 'Anxiety disorders', api: CONCERNS_API },
   { path: '/hr/therapist-groups', role: 'hr', title: 'Therapist groups', heading: 'Therapist groups', table: 'Therapists and their groups', shows: 'Ravi Rao', api: GROUPS_API },
   { path: '/hr/calendar', role: 'hr', title: 'Calendar sync', heading: 'Calendar sync', table: 'Calendar sync', shows: 'Ravi Rao', api: PEOPLE_API },
   { path: '/hr/training', role: 'hr', title: 'Training', heading: 'Training', table: 'Training progress', shows: 'Anu Joseph', api: TRAINING_API },

@@ -339,7 +339,7 @@ describe('each portal role\'s own menu (16.1)', () => {
     hr: [
       ['People', [['People', '/hr'], ['Teams', '/hr/teams'], ['Documents', '/hr/documents']]],
       ['Therapists', [
-        ['Onboarding progress', '/hr/onboarding'], ['Therapists', '/hr/therapists'], ['Price suggestions', '/hr/price-suggestions'], ['Profile changes', '/hr/profile-changes'], ['Therapist groups', '/hr/therapist-groups'],
+        ['Onboarding progress', '/hr/onboarding'], ['Therapists', '/hr/therapists'], ['Price suggestions', '/hr/price-suggestions'], ['Profile changes', '/hr/profile-changes'], ['Concerns', '/hr/concerns'], ['Therapist groups', '/hr/therapist-groups'],
         ['Calendar sync', '/hr/calendar'], ['Training', '/hr/training'],
       ]],
       ['Hiring', [['Job postings', '/hr/careers'], ['Applications', '/hr/applications']]],

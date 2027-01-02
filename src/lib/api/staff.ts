@@ -592,6 +592,10 @@ export const adminApi = {
   async getTagOptions() {
     return apiRequest('/admin/tags');
   },
+  /** Add or change one entry of a list: { kind, value, label, sortOrder, isActive, keywords? }. */
+  async saveTagOption(body: any) {
+    return apiRequest('/admin/tags', { method: 'POST', refusal403: true, body: JSON.stringify(body) });
+  },
 
   /**
    * One therapist's packages with their validity (koott-b 3.14), for the staff

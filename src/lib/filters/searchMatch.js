@@ -4,11 +4,12 @@
  *
  * A query matches a card (lib/therapistCards toListCard) on its name, its role,
  * what it helps with (`rawTags`: "anxiety", "stress-burnout" read as "stress
- * burnout") or its Expertise (by the vocabulary's label when known).
+ * burnout") or its Expertise (by the vocabulary's label when known, or by a
+ * sub-concern under it: "family anxiety" finds who helps with Anxiety disorders).
  */
 
-/** Expertise value → lower-case label, from a pane's options. */
-export const labelsOf = (options) => new Map((options || []).map((o) => [String(o.value), String(o.label).toLowerCase()]));
+/** Expertise value → its lower-case label and sub-concerns, a line each, from a pane's options. */
+export const labelsOf = (options) => new Map((options || []).map((o) => [String(o.value), [o.label, ...(o.keywords || [])].join('\n').toLowerCase()]));
 
 /**
  * True when `query` (trimmed, any case) is empty or found in the card.

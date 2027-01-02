@@ -101,13 +101,14 @@ export interface TherapistOrderEntry {
   availability?: { today: boolean; tomorrow: boolean; thisWeek: boolean };
 }
 
-/** One row of a tag kind (GET /tags). Expertise rows carry the conditions they cover. */
+/** One row of a tag kind (GET /tags). Expertise rows carry the conditions they cover and their sub-concerns. */
 export interface TagOption {
   value: string;
   label: string;
   sortOrder: number;
   isActive: boolean;
   conditions?: string[];
+  keywords?: string[];
 }
 
 export interface TagOptions extends Open {

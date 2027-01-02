@@ -95,8 +95,8 @@ function RadioRows({ label, options, value, onChange }) {
   );
 }
 
-/** True when the typed text finds the option by its name, its line or an everyday word. */
-const finds = (query, o) => [o.short, o.label, o.sub && `${o.short} ${o.sub}`, ...(o.words || [])].some((t) => t && textHit(query, t));
+/** True when the typed text finds the option by its name, its line, an everyday word or a sub-concern. */
+const finds = (query, o) => [o.short, o.label, o.sub && `${o.short} ${o.sub}`, ...(o.words || []), ...(o.keywords || [])].some((t) => t && textHit(query, t));
 
 export function FilterSheet({
   isOpen,

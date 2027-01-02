@@ -74,6 +74,15 @@ export function sourcesOf({ panes = [], cards = [], availabilityOf = null } = {}
       });
     }
   }
+  // The sub-concerns staff keep under a concern (Concerns in the panel) lead to it: the first topic it opens.
+  for (const o of (panes.find((p) => p.id === 'expertise')?.options || [])) {
+    if (!o.keywords?.length) continue;
+    const reach = (t) => (t.applied.expertise || []).includes(String(o.value)) || (t.applied.condition || []).some((c) => o.covers.includes(c));
+    const main = topics.find(reach);
+    if (!main) continue;
+    main.keywords = [...new Set([...(main.keywords || []), ...o.keywords.map(norm)])].filter(Boolean);
+    main.words = [...new Set([...main.words, ...main.keywords])];
+  }
   const types = (panes.find((p) => p.id === 'type')?.options || []).filter((o) => !o.hidden).map((o) => ({
     slug: o.value, name: o.label, plural: PLURAL.get(o.value) || o.label, icon: o.icon,
     line: TYPE_WORDS[o.value]?.line || '', own: [o.label, o.short, ...(o.words || [])].map(norm).filter(Boolean),
@@ -178,15 +187,22 @@ export function fitsPick(parts) {
 
 /* ── topics and types ──────────────────────────────────────────────────── */
 
-/** How a topic or a type meets the text: { score, word, fuzzy } or null. Higher is closer. */
-function meet(q, name, words) {
+/**
+ * How a topic or a type meets the text: { score, word, fuzzy, main } or null. Higher is closer.
+ * `keywords` are a concern's sub-concerns: the concern comes before a topic of that name ("social anxiety").
+ */
+function meet(q, name, words, keywords = []) {
   const n = norm(name);
   const own = [n, ...words].filter(Boolean);
   if (q === n) return { score: 200 };
+  const under = keywords.filter((w) => has(q, w)).sort((a, b) => b.length - a.length)[0];
+  if (under) return { score: under === q ? 210 : 195, word: under, main: true };
   if (has(q, n)) return { score: 190 };
   const inside = words.filter((w) => has(q, w)).sort((a, b) => b.length - a.length);
   if (inside.length) return { score: 120 + Math.min(inside.join('').length, 60), word: inside[0] };
-  if (n.startsWith(q)) return { score: 110 };
+  if (n.startsWith(q)) return { score: 115 };
+  const typing = q.length >= 3 && keywords.find((w) => w.startsWith(q));
+  if (typing) return { score: 112, word: typing, main: true };
   if (n.split(' ').some((w) => w.startsWith(q))) return { score: 100 };
   const begun = q.length >= 2 && words.find((w) => w.startsWith(q));
   if (begun) return { score: 80, word: begun };
@@ -204,7 +220,7 @@ function findTopics(text, q, topics) {
   const script = MALAYALAM.test(text);
   return best(topics.map((t, i) => {
     const ml = script ? meetMalayalam(fold(text), t.ml) : null;
-    const hit = ml ? { score: 150, word: ml } : q && meet(q, t.name, t.words);
+    const hit = ml ? { score: 150, word: ml } : q && meet(q, t.name, t.words, t.keywords);
     if (!hit) return null;
     // Two topics share a word ("tension"): the one it means most comes first.
     const first = t.first?.includes(hit.word) ? 1 : 0;
@@ -275,7 +291,7 @@ const faces = therapists.slice(0, MAX_ROWS - rows.length).map((c) => ({ kind: 't
   if (!rows.length) return { mode: 'none' };
 
   const top = topics[0];
-  const byName = top && q.length >= 2 && !top.word && !top.fuzzy;
+  const byName = top && q.length >= 2 && (!top.word || top.main) && !top.fuzzy;
   const couple = top?.word && top.topic.type ? sources.types.find((t) => t.slug === top.topic.type) : null;
   const malayalam = MALAYALAM.test(raw) ? sources.languages.find((l) => l.value === 'Malayalam') : null;
   let card = null;
@@ -327,12 +343,12 @@ export function ideaRows(sources) {
 export const nothingPicks = (sources) => NOTHING_TOPICS
   .map((id) => sources.topics.find((t) => t.id === id)).filter(Boolean).map(topicPick);
 
-/** An exact topic or type name ("Anxiety", "psychiatrist"), for Enter. */
+/** An exact topic, sub-concern or type name ("Anxiety", "family anxiety", "psychiatrist"), for Enter. */
 export function exactPick(text, sources) {
   const q = norm(text);
   if (!q) return null;
   const type = sources.types.find((t) => t.own.includes(q));
   if (type) return typePick(type);
-  const topic = sources.topics.find((t) => norm(t.name) === q);
+  const topic = sources.topics.find((t) => t.keywords?.includes(q)) || sources.topics.find((t) => norm(t.name) === q);
   return topic ? topicPick(topic) : null;
 }

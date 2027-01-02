@@ -121,6 +121,8 @@ export function buildFilterPanes(cards, vocab = {}) {
   const rows = Array.isArray(v.expertise) ? v.expertise : [];
   const wordsOf = new Map(rows.map((r) => [String(r?.value), (r?.conditions || []).map((c) => String(c).replace(/[-_]+/g, ' '))]));
 
+  const keywordsOf = new Map(rows.map((r) => [String(r?.value), r?.keywords || []]));
+
   const conditions = offered(
     dress(conditionOptions(conditionRows(v), []).filter((o) => !NOT_CONDITIONS.has(o.value)), CONDITION_LOOK, { fallbackIcon: FALLBACK_ICON }),
     list,
@@ -140,8 +142,14 @@ export function buildFilterPanes(cards, vocab = {}) {
   ).map((o) => ({
     ...o,
     ...(wordsOf.get(o.value)?.length ? { words: wordsOf.get(o.value) } : {}),
+    ...(keywordsOf.get(o.value)?.length ? { keywords: keywordsOf.get(o.value), covers: rows.find((r) => String(r?.value) === o.value).conditions || [] } : {}),
     ...(inConditions(o.value) ? { hidden: true } : {}),
   }));
+  // The sub-concerns of an expertise that is offered as a condition find that condition.
+  expertise.filter((o) => o.keywords && inConditions(o.value)).forEach((o) => {
+    const main = conditions.find((c) => c.value === String(o.covers[0]));
+    if (main) main.keywords = [...(main.keywords || []), ...o.keywords];
+  });
 
   const modes = new Set(list.flatMap((c) => c.modes || []).map(String));
   const options = {

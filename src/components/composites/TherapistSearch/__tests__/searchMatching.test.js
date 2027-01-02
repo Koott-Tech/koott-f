@@ -142,3 +142,32 @@ test('a name begun comes before a topic that only has a word like it', () => {
   expect(titles('mee')).toContain('Social anxiety');
   expect(titles('a').slice(-1)).toEqual(['Aswathy Sampath']); // Figma C5: one letter, the topics first
 });
+
+describe('sub-concerns that staff keep under a concern', () => {
+  const under = (words) => ({ ...vocab, expertise: vocab.expertise.map((r) => (words[r.value] ? { ...r, keywords: words[r.value] } : r)) });
+  const of = (words, cards = people) => sourcesOf({ panes: buildFilterPanes(cards, under(words)), cards });
+  const s = of({ 'anxiety-disorders': ['Social anxiety', 'Family anxiety'], phobias: ['Fear of heights'], 'work-related-concerns': ['Office politics'] });
+  const found = (text) => ask(text, s).rows?.map((r) => r.title);
+
+  test('lead to the concern, first, also in a sentence, half typed or with a slip', () => {
+    for (const t of ['family anxiety', 'help with family anxiety', 'family anx', 'famly anxiety']) expect([t, found(t)[0]]).toEqual([t, 'Anxiety']);
+    expect(ask('family anxiety', s)).toMatchObject({ card: { title: 'Therapists for anxiety' }, rows: [{ pick: { applied: { condition: ['anxiety'] } } }] });
+    expect(found('fear of heights')[0]).toBe('Phobias');
+    expect(found('office politics')[0]).toBe('Work pressure');
+  });
+
+  test('a sub-concern that is a topic too: the concern before it', () => {
+    expect(found('social anxiety').slice(0, 2)).toEqual(['Anxiety', 'Social anxiety']);
+    expect(exactPick('Social Anxiety', s).name).toBe('Anxiety');
+    expect(exactPick('Social Anxiety', sources).name).toBe('Social anxiety'); // nothing kept under Anxiety
+  });
+
+  test('only the concern gets them, not every topic that opens it', () => {
+    expect(s.topics.filter((t) => t.words.includes('family anxiety')).map((t) => t.name)).toEqual(['Anxiety']);
+  });
+
+  test('words of someone at risk come first, and a concern nobody helps with leads nowhere', () => {
+    expect(ask('suicidal', of({ 'anxiety-disorders': ['suicidal'] })).mode).toBe('crisis');
+    expect(of({ phobias: ['Fear of heights'] }, people.filter((c) => c.id !== '2')).topics.some((t) => t.words.includes('fear of heights'))).toBe(false);
+  });
+});

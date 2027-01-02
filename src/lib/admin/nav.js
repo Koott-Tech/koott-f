@@ -47,6 +47,7 @@ import {
   RiTeamLine,
   RiCalendarCheckLine,
   RiUserAddLine,
+  RiSearchEyeLine,
   RiUserSettingsLine,
   RiPhoneLine,
   RiPieChartLine,
@@ -159,6 +160,7 @@ export const NAV_GROUPS = [
       { label: 'Price suggestions', href: '/admin/price-suggestions', icon: RiMoneyRupeeCircleLine },
       // Therapists change their own public profile, HR or Admin approves it.
       { label: 'Profile changes', href: '/admin/profile-changes', icon: RiUserSettingsLine },
+      { label: 'Concerns', href: '/admin/concerns', icon: RiSearchEyeLine },
       { label: 'Groups', href: '/admin/therapist-groups', icon: RiTeamLine },
       { label: 'Calendar sync', href: '/admin/calendar', icon: RiCalendarCheckLine },
       { label: 'Onboarding', href: '/admin/therapist-onboarding', icon: RiUserAddLine },
@@ -355,6 +357,7 @@ export const NAV_GROUPS = [
       { label: 'Therapists', href: '/hr/therapists', icon: RiStethoscopeLine, titleRoles: ADMIN },
       { label: 'Price suggestions', href: '/hr/price-suggestions', icon: RiMoneyRupeeCircleLine, titleRoles: ADMIN },
       { label: 'Profile changes', href: '/hr/profile-changes', icon: RiUserSettingsLine, titleRoles: ADMIN },
+      { label: 'Concerns', href: '/hr/concerns', icon: RiSearchEyeLine, titleRoles: ADMIN },
       { label: 'Therapist groups', href: '/hr/therapist-groups', icon: RiTeamLine, titleRoles: ADMIN },
       { label: 'Calendar sync', href: '/hr/calendar', icon: RiCalendarCheckLine, titleRoles: ADMIN },
       { label: 'Training', href: '/hr/training', icon: RiGraduationCapLine, titleRoles: ADMIN },

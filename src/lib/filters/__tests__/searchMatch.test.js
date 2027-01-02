@@ -20,6 +20,12 @@ describe('matchesSearch', () => {
     expect(matchesSearch(card, 'stress burn')).toBe(true);
   });
 
+  test('a sub-concern under an Expertise', () => {
+    const labels = labelsOf([{ value: 'ocd', label: 'OCD', keywords: ['Checking again and again'] }]);
+    expect(matchesSearch(card, 'checking again', labels)).toBe(true);
+    expect(matchesSearch({ ...card, expertise: [] }, 'checking again', labels)).toBe(false);
+  });
+
   test('Expertise by its vocabulary label, else by its value', () => {
     const labels = labelsOf([{ value: 'sleep-disorders', label: 'Sleep disorders' }, { value: 'ocd', label: 'OCD' }]);
     expect(labels.get('ocd')).toBe('ocd');
