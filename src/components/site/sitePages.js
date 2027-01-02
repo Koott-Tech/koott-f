@@ -71,6 +71,7 @@ export const SITE_PAGES = Object.freeze({
   conditions: { href: '/counselling', live: true },
   // About Koott (2f; the menu's group too)
   about: { href: '/about-us', live: true },
+  pricing: { href: '/plans-pricing', live: true },
   events: { href: '/event-list', live: true }, // koott.in's own path (U1, D6.1)
   careers: { href: '/jobs', live: true },
   contact: { href: '/get-in-touch', live: true },

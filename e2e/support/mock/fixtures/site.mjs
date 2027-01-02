@@ -110,7 +110,7 @@ export const SEEDED_FOOTER = {
     ] },
   ],
   lowerColumns: [
-    { heading: 'About Koott', links: [L('About Us', '/about-us'), L('Events', '/event-list'), L('Careers', '/jobs'), L('Contact us', '/get-in-touch'), L('FAQ\u2019s', '/faq')] },
+    { heading: 'About Koott', links: [L('About Us', '/about-us'), L('Pricing', '/plans-pricing'), L('Events', '/event-list'), L('Careers', '/jobs'), L('Contact us', '/get-in-touch'), L('FAQ\u2019s', '/faq')] },
     { heading: 'Links', links: [
       L('Therapy Agreement', '/agreement'), L('Refund Policy', '/refundpolicy'), L('Privacy Policy', '/privacy-policy'),
       L('Terms & Conditions', '/terms-and-conditions'), L('Clinical Report Release Policy', '/clinical-report-release-policy', false),

@@ -342,7 +342,7 @@ describe('live pages only, and the Locations tags (D1.3)', () => {
   });
 
   test('Join us shows unless it is the address of one of About Koott\'s links', () => {
-    expect(footerContent({ join: { label: 'Join us', href: '/jobs' } }).koott.map((l) => l.label)).toEqual(['About Us', 'Events', 'Careers']);
+    expect(footerContent({ join: { label: 'Join us', href: '/jobs' } }).koott.map((l) => l.label)).toEqual(['About Us', 'Pricing', 'Events', 'Careers']);
     expect(footerContent({ join: { label: 'Join us', href: '/jobs?from=join' } }).koott.at(-1)).toEqual({ label: 'Join us', href: '/jobs?from=join', kind: 'page' });
   });
 });

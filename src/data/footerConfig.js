@@ -120,6 +120,7 @@ export const DEFAULT_FOOTER = {
       heading: 'About Koott',
       links: [
         page('about', 'About Us'),
+        page('pricing', 'Pricing'),
         page('events', 'Events'),
         page('careers', 'Careers'),
         page('contact', 'Contact us'),

@@ -1,4 +1,5 @@
 import { SITE_PAGES, isLiveHref, liveOnly, page } from '../sitePages';
+import { CONDITION_MENU } from '@/data/conditions/menu';
 import { NAV_GROUPS, menuItems } from '../links';
 
 // D1.2 / D1.3: one list of pages with a live flag drives the menu and the footer.
@@ -52,10 +53,17 @@ test('the navbar\'s groups and their items', () => {
   expect(NAV_GROUPS.map((g) => [g.label, g.children.map((c) => c.label)])).toEqual([
     ['Experts', ['Consultant Psychologist', 'Clinical Psychologist', 'Couple Therapist', 'Psychiatrists', 'Sex & Intimacy Specialist', 'Child Psychologists', 'Parenting Specialists', 'Geriatric (Elderly) Specialist']],
     ['Services', ['Individual Therapy', 'Couple Therapy', 'Psychiatry Care', 'Child & Teen Care', 'Sexual Care', 'Parenting Support', 'Elderly Care', 'Psychological Assessments']],
-    ['Conditions', ['Anxiety', 'Panic Attacks', 'Sleep Issues', 'Relationship Issues', 'Depression', 'Trauma', 'OCD', 'ADHD', 'Personality Disorders', 'View more (18)']],
+    ['Conditions', ['Anxiety', 'Panic Attacks', 'Sleep Issues', 'Relationship Issues', 'Depression', 'Trauma', 'OCD', 'ADHD', 'Personality Disorders', 'View more (36)']],
     ['About us', ['About Us', 'Careers', 'Contact us', 'FAQ’s']],
   ]);
   expect(menuItems()).toEqual(NAV_GROUPS); // every page is live
+});
+
+test('"View more (…)" counts the condition pages the list does not name', () => {
+  const pages = CONDITION_MENU.flatMap((c) => [...c.items, ...c.groups.flatMap((g) => g.items)]).map((i) => `/${i.slug}`);
+  const listed = NAV_GROUPS.find((g) => g.label === 'Conditions').children;
+  const rest = pages.filter((href) => !listed.some((c) => c.href === href));
+  expect(listed.at(-1).label).toBe(`View more (${rest.length})`);
 });
 
 test('menuItems drops pages that are not live and groups left empty', () => {

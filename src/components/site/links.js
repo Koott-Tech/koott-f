@@ -9,7 +9,8 @@ import { liveOnly, page } from './sitePages';
 /**
  * The navbar's four drop-downs, in order, with the user's words (2 January 2027).
  * The laptop bar (composites/TopBar) and the phone menu (SiteMenu) both draw this
- * list, so they never differ. Each item opens its own page (sitePages.js).
+ * list, so they never differ. Each item opens its own page (sitePages.js). "(36)"
+ * counts the condition pages not named above it (sitePages.test.js keeps it true).
  */
 export const NAV_GROUPS = [
   {
@@ -50,7 +51,7 @@ export const NAV_GROUPS = [
       page('ocd', 'OCD'),
       page('adultAdhd', 'ADHD'),
       page('personalityDisorder', 'Personality Disorders'),
-      page('conditions', 'View more (18)'),
+      page('conditions', 'View more (36)'),
     ],
   },
   {
