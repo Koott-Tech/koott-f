@@ -156,8 +156,8 @@ test('the account screens go back one step at a time, each once', async ({ page,
   await page.goto('/profile');
   await page.getByRole('link', { name: /My sessions/ }).or(page.getByRole('button', { name: /My sessions/ })).first().click();
   await expect(page).toHaveURL((u) => u.pathname === '/profile/sessions');
-  const options = page.getByRole('button', { name: /options/i }).first();
-  await options.click();
+  // By its own name: the account page it is leaving has an options button too.
+  await page.getByRole('button', { name: 'Session options' }).first().click();
   await page.getByRole('menuitem', { name: 'Reschedule' }).click();
   await expect(page.getByRole('dialog', { name: 'Move to' })).toBeVisible();
   await page.keyboard.press('Escape');

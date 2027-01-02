@@ -306,6 +306,8 @@ test('nothing about health leaves: a visit from an ad to a condition page, to th
   await expectCounted(vendors);
   await page.getByRole('button', { name: 'View session' }).click();
   await expect(page).toHaveURL(new RegExp(`/profile/sessions/${BOOKED_SESSION_ID}$`));
+  // Counted before the visitor goes on, or leaving at once would cut it off.
+  await expect.poll(() => vendors.pageViews().map((r) => r.params.page_path)).toContain('/profile');
   await page.goto('/');
   await expect.poll(() => vendors.meta('PageView').length).toBe(1);
   await settle(page);

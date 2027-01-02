@@ -30,10 +30,14 @@ const openMenu = async () => {
   return screen.getByRole('menu', { name: 'Session options' });
 };
 
+// The visitor is in India, whatever zone the computer running this is in (GitHub's is UTC).
+const realResolved = Intl.DateTimeFormat.prototype.resolvedOptions;
 beforeAll(() => {
+  jest.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions')
+    .mockImplementation(function resolvedOptions() { return { ...realResolved.call(this), timeZone: 'Asia/Kolkata' }; });
   jest.useFakeTimers({ now: new Date('2026-12-08T04:30:00.000Z'), doNotFake: ['queueMicrotask', 'nextTick', 'setImmediate'] });
 });
-afterAll(() => jest.useRealTimers());
+afterAll(() => { jest.useRealTimers(); jest.restoreAllMocks(); });
 beforeEach(() => { Object.values(api).forEach((f) => f.mockReset()); mockPush.mockReset(); });
 
 test('a failed sessions read: the error block, not "Nothing booked yet"; Try again reads again', async () => {
