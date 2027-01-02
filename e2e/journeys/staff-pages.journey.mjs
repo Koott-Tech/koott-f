@@ -108,7 +108,7 @@ test.describe('the server checks staff pages', () => {
       expect(first.status()).toBe(307);
       expect(first.url()).toBe(`${baseURL}/admin`);
       await expect(page).toHaveURL(`${baseURL}/`);
-      await expect(page.getByRole('button', { name: 'My sessions', exact: true })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'My sessions', exact: true })).toBeVisible();
       await expect(page.locator('#admin-main')).toHaveCount(0);
       // The stored profile is put right from koott-b's answer.
       await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('userData')).role)).toBe('client');

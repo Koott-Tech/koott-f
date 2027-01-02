@@ -92,9 +92,9 @@ describe('D9.2 styles', () => {
     expect(h1).toMatch(/white-space:nowrap/);
     expect(h1).toMatch(/font-size:min\(14px,calc\(\(100vw - 32px\) \/ 21\.5\)\)/);
   });
-  test('the page starts under the fixed bar: its top padding is the bar\'s 66 (D9)', () => {
-    expect(rule(home, '.page')).toMatch(/--home-bar:66px;padding-top:var\(--home-bar\);/);
-    expect(rule(home, '.topbar')).toMatch(/height:var\(--home-bar\);/);
+  test('the page starts under the fixed bar: its top padding is the bar\'s height (D9)', () => {
+    expect(rule(home, '.page')).toMatch(/--home-bar:var\(--spacing-k-header-height\);padding-top:var\(--home-bar\);/);
+    expect(home).not.toMatch(/\.topbar/); // the bar's look is TopBar's alone
   });
 });
 

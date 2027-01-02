@@ -81,6 +81,7 @@ import { staffDestination } from '@/lib/staffRoles';
 import { ResumeBooking } from '@/components/features/listing/ResumeBookingCard';
 import { TherapistCard } from '@/components/composites/TherapistCard';
 import { TopBar } from '@/components/composites/TopBar';
+import { useFrameSession } from '@/components/site/useFrameSession';
 import { isEmptySelection } from '@/components/composites/FilterSheet';
 import { TherapistFilters, buildFilterPanes } from '@/components/composites/TherapistFilters';
 import { CrisisHelp, RotatingHint, TherapistSearch, appliesCrisis } from '@/components/composites/TherapistSearch';
@@ -461,22 +462,11 @@ export default function Home({ initial = null, sections = null }) {
   const reviews = Array.isArray(initial?.reviews) ? initial.reviews : [];
 
   // This page hides the site header, so the menu and the Log In popup live here.
-  const signedInClient = Boolean(isAuthenticated?.() && user?.role === 'client');
-  const logIn = () => {
-    if (signedInClient) router.push('/profile/sessions');
-    else { authFromProfile.current = false; setAuthOpen(true); }
-  };
+  const session = useFrameSession();
+  const logIn = () => { authFromProfile.current = false; setAuthOpen(true); };
   /* The laptop bar's "Book a session" (D10.3, Figma 10759:5630) is the laptop's
      "Consult a therapist": the same smooth scroll to the list's booking view. */
-  const bar = (
-    <TopBar
-      onMenu={() => setMenuOpen(true)}
-      onLogIn={logIn}
-      signedInClient={signedInClient}
-      action={{ label: 'Book a session', onClick: toList }}
-      className={s.topbar}
-    />
-  );
+  const bar = <TopBar onMenu={() => setMenuOpen(true)} menuOpen={menuOpen} onLogIn={logIn} session={session} onBook={toList} />;
   /* The laptop hero's search (D10.3) opens the list's own search overlay (one
      overlay, composites/TherapistSearch); its quick picks apply what the overlay
      would for the same pick, then open the booking view. */

@@ -44,7 +44,7 @@ export function ListingKit() {
     >
       <div ref={scope} data-k-skin="dec12" className={styles.listingDemo} data-testid="listing-demo">
         <UNSAFE_PortalProvider getContainer={() => scope.current}>
-          <TopBar onMenu={() => {}} onLogIn={() => {}} links={[{ href: '#listing-parts', label: 'How it works' }]} />
+          <TopBar onMenu={() => {}} onLogIn={() => {}} />
           <div className={styles.filterDemo}>
             <FilterChipRow
               type={{ id: 'type', option: ALL_TYPES, on: false }}

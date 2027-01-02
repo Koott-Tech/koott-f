@@ -233,7 +233,7 @@ for (const width of [390, 1280]) {
         await tabTo(page, sheet.getByRole('textbox', { name: 'Digit 1 of 6' }));
         await page.keyboard.type(LOGIN_CODE);
         await expect(sheet).toBeHidden();
-        await expect(page.getByRole('button', { name: 'My sessions', exact: true })).toBeVisible();
+        await expect(page.getByRole('link', { name: 'My sessions', exact: true })).toBeVisible();
       });
 
       await test.step('?login=1: the same flow, keys only', async () => {

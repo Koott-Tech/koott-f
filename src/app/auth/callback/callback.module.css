@@ -5,7 +5,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: calc(100dvh - 64px); /* under the app frame's solid header */
+  min-height: calc(100dvh - var(--spacing-k-header-height)); /* under the app frame's solid header */
   padding: var(--spacing-k-24) var(--spacing-k-16);
   background: var(--color-k-surface-page);
   color: var(--color-k-icon-brand);

@@ -9,7 +9,7 @@
  * login sheet stay outside it, and the filter sheet is portalled into it.
  *
  * Blocks, top to bottom (the words are in ./content.js):
- *   hero          the bar (menu · logo · Log In), the page's one h1, "Find my
+ *   hero          the page's one h1, "Find my
  *                 therapist", three ticks, the round sofa-call illustration
  *   trust         Home's cream panel: points, two numbers, curated reviews (3.13)
  *   therapists    "Therapists who get it", the one therapist filter Home and the
@@ -37,9 +37,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import clsx from 'clsx';
-import AuthModal from '@/components/features/login/AuthModal';
-import { SiteMenu } from '@/components/site/SiteMenu';
-import { useFrameSession } from '@/components/site/useFrameSession';
 import { TherapistCard } from '@/components/composites/TherapistCard';
 import { TherapistFilters, buildFilterPanes } from '@/components/composites/TherapistFilters';
 import { applyTherapistOrder, orderFromList } from '@/lib/therapistOrder';
@@ -56,7 +53,6 @@ import {
   THERAPISTS, TOPICS, TOPICS_HEAD, TRUST_POINTS, TRUST_STATS,
 } from './content';
 import s from './OnlineTherapy.module.css';
-import { Logo } from '@/components/primitives/Logo';
 
 const ART = '/design/home2';
 const OWN = '/design/online-therapy';
@@ -138,20 +134,12 @@ function Check() {
 
 export default function OnlineTherapy({ initial = null }) {
   const router = useRouter();
-  const session = useFrameSession();
   const hydrated = useHydrated();
   const skinRef = useRef(null);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [loginOpen, setLoginOpen] = useState(false);
   const [faqTab, setFaqTab] = useState(0);
   const [openFaq, setOpenFaq] = useState(0);
   const tabRefs = useRef([]);
 
-  const logIn = () => {
-    if (session.kind === 'client') router.push('/profile');
-    else if (session.kind === 'staff') router.push(session.dashboard);
-    else setLoginOpen(true);
-  };
 
   const rawOrder = initial?.order;
   const rawList = initial?.list;
@@ -199,16 +187,6 @@ export default function OnlineTherapy({ initial = null }) {
 
         {/* ───────────────── hero ───────────────── */}
         <header className={s.hero}>
-          <div className={s.topbar}>
-            <button type="button" className={s.burger} onClick={() => setMenuOpen(true)} aria-label="Menu">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5h18M3 15.5h18" /></svg>
-            </button>
-            <Link href="/" className={s.logo} aria-label="Koott home">
-              <Logo size="bar" label="" />
-            </Link>
-            {/* Figma writes "Log In"; the name stays "Log in", as on Home. */}
-            <button type="button" className={s.login} onClick={logIn} aria-label="Log in">Log In</button>
-          </div>
           <div className={s.heroInner}>
             <div className={s.heroCopy}>
               <div className={s.heroText}>
@@ -517,9 +495,6 @@ export default function OnlineTherapy({ initial = null }) {
 
       </div>
 
-      {/* The site menu (story 2.1): its Log in opens this page's login sheet. */}
-      <SiteMenu isOpen={menuOpen} onOpenChange={setMenuOpen} onLogIn={() => setLoginOpen(true)} />
-      {loginOpen ? <AuthModal open={loginOpen} onClose={() => setLoginOpen(false)} /> : null}
     </div>
   );
 }

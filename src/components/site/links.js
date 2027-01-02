@@ -6,14 +6,6 @@
 
 import { liveOnly, page } from './sitePages';
 
-/** The header's links from 1024 (EXPERIENCE › Site chrome). */
-export const HEADER_LINKS = [
-  { label: 'Find a therapist', href: '/book-malayali-psychologists' },
-  { label: 'How it works', href: '/#how' },
-  { label: 'Blog', href: '/blog' },
-  { label: 'About Koott', href: '/about-us' },
-];
-
 /**
  * Therapy types: each opens its own service page (D11.16; Individual and
  * Psychiatry opened the whole therapist listing, Sexual wellness one condition).

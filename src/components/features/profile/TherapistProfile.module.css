@@ -44,21 +44,6 @@
   pointer-events: none; /* the photo reaches up between the buttons */
 }
 .bar > * { pointer-events: auto; }
-/* D7a (MO2 gap 7): from 768 the bar and the tabs are pinned under the site
-   header (--top). When the header slides away (SiteHeader marks <html> with
-   data-k-header-hidden) they slide up with it, by its height, on its duration
-   and curve: transform only, never `top`. The bar is always pinned by then; the
-   tabs only once stuck (data-stuck, lib/useStuck), so in the flow they never
-   move. On phones --top is 0 and nothing moves. */
-.bar,
-.tabs {
-  transition: transform var(--km-dur-enter) var(--km-ease-out);
-}
-:global(html[data-k-header-hidden]) .bar,
-:global(html[data-k-header-hidden]) .tabs[data-stuck] {
-  transform: translateY(calc(-1 * var(--top)));
-}
-.stuckMark { display: block; height: 0; }
 .bar::before {
   content: '';
   position: absolute;
@@ -535,7 +520,7 @@ button.next { text-align: left; -webkit-tap-highlight-color: transparent; }
 
 /* ── tablet: one wider column ── */
 @media (min-width: 768px) {
-  .page { --top: 64px; --w: 600px; }
+  .page { --top: var(--spacing-k-header-height); --w: 600px; }
   .hero { --lead: 46px; margin-top: -10px; }
 }
 
@@ -572,7 +557,7 @@ button.next { text-align: left; -webkit-tap-highlight-color: transparent; }
 /* The skeleton fills the sheet, which starts under the site header, so its bar and
    tabs keep no room for one. */
 .skeleton { --top: 0px; min-height: 100vh; }
-@media (min-width: 768px) { .skeleton { --top: 1px; } } /* the page's bar rests at 64, the sheet starts at 63 */
+@media (min-width: 768px) { .skeleton { --top: 1px; } } /* the page's bar rests 1 px below where the sheet starts */
 /* Its Book bar is in place from the start: no slide of its own. */
 .skeleton .bookbarIn { animation: none; }
 .skeleton .ringTurn { animation: none; }

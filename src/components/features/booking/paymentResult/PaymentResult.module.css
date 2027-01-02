@@ -4,7 +4,7 @@
 
 .page {
   box-sizing: border-box;
-  min-height: calc(100dvh - 64px); /* under the app frame's solid header */
+  min-height: calc(100dvh - var(--spacing-k-header-height)); /* under the app frame's solid header */
   background: var(--color-k-surface-page);
   color: var(--color-k-text-primary);
   font-family: var(--font-k-sans);
@@ -17,7 +17,7 @@
   flex-direction: column;
   width: 100%;
   max-width: 402px;
-  min-height: calc(100dvh - 64px);
+  min-height: calc(100dvh - var(--spacing-k-header-height));
   margin: 0 auto;
   padding: 0 var(--spacing-k-16);
 }

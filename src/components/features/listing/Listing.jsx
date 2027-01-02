@@ -79,14 +79,6 @@ import s from './Listing.module.css';
 export const LISTING_H1 = 'Find your malayali psychologist';
 export const END_TEXT = 'That’s everyone for now';
 
-/** The bar's laptop links on this page (Home's point at Home's own sections). */
-const BAR_LINKS = [
-  { href: LISTING_PATH, label: 'Find a therapist', route: true },
-  { href: '/#how', label: 'How it works', route: true },
-  { href: '/blog', label: 'Blog', route: true },
-  { href: '/about-us', label: 'About Koott', route: true },
-];
-
 /** The order is refreshed in the browser past this age (its server copy lives a minute). */
 const ORDER_STALE_MS = 2 * 60 * 1000;
 
@@ -231,11 +223,6 @@ export default function Listing({ initial = null }) {
   const session = useFrameSession();
   const [menuOpen, setMenuOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
-  const logIn = () => {
-    if (session.kind === 'client') router.push('/profile/sessions');
-    else if (session.kind === 'staff') router.push(session.dashboard);
-    else setLoginOpen(true);
-  };
 
   /* ── "Resume your booking" (this browser's unfinished booking) ── */
   const booking = useBookingDraft();
@@ -266,10 +253,11 @@ export default function Listing({ initial = null }) {
       <div className={s.page} data-k-skin="dec12" ref={skinRef} data-listing="" data-k-sticky-page="">
         <TopBar
           className={s.bar}
-          links={BAR_LINKS}
           onMenu={() => setMenuOpen(true)}
-          onLogIn={logIn}
-          signedInClient={session.kind === 'client'}
+          menuOpen={menuOpen}
+          onLogIn={() => setLoginOpen(true)}
+          session={session}
+          pathname={LISTING_PATH}
         />
         <h1 className={s.visuallyHidden}>{LISTING_H1}</h1>
 

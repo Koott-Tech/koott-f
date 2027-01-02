@@ -146,7 +146,7 @@ test('sign in, book and pay, reschedule, cancel, refund', async ({ page, browser
     await there.goto('/');
     await there.getByRole('button', { name: 'Log in', exact: true }).first().click();
     await giveNumberAndCode(there, her.phone);
-    await expect(there.getByRole('button', { name: 'My sessions', exact: true })).toBeVisible();
+    await expect(there.getByRole('link', { name: 'My sessions', exact: true })).toBeVisible();
     await there.goto(`/profile/sessions/${id}`);
     await expect(there.getByRole('heading', { level: 1, name: /cancelled/i })).toBeVisible();
     expect(second.trouble, 'console errors in the second browser').toEqual([]);

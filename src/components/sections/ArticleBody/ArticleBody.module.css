@@ -9,7 +9,7 @@
 
 /* look="article", a blog post's body (Figma 10312:11514, story 6.2). */
 .article{display:flex;flex-direction:column;gap:16px;font-size:16px;line-height:24px;color:var(--color-k-text-body);overflow-wrap:break-word;}
-.article h2{padding-top:20px;font-size:24px;line-height:30px;font-weight:600;letter-spacing:-0.24px;color:var(--color-k-text-primary);scroll-margin-top:88px;}
+.article h2{padding-top:20px;font-size:24px;line-height:30px;font-weight:600;letter-spacing:-0.24px;color:var(--color-k-text-primary);scroll-margin-top:calc(var(--spacing-k-header-height) + 24px);}
 .article h3{padding-top:8px;font-size:18px;line-height:24px;font-weight:600;color:var(--color-k-text-primary);}
 .article h4,.article h5,.article h6{font-size:16px;line-height:24px;font-weight:600;color:var(--color-k-text-primary);}
 .article a{color:var(--color-k-text-brand);text-decoration:underline;text-underline-position:from-font;}

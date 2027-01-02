@@ -1,5 +1,5 @@
 /* ExpertCards (D6.4a): Figma 10456:8135 "Our Experts & What They Do". Colours are tokens only. */
-.section{display:flex;flex-direction:column;align-items:center;gap:28px;padding:72px var(--sp-pad,24px);background:var(--k-neutral-0);scroll-margin-top:72px;}
+.section{display:flex;flex-direction:column;align-items:center;gap:28px;padding:72px var(--sp-pad,24px);background:var(--k-neutral-0);scroll-margin-top:calc(var(--spacing-k-header-height) + 8px);}
 .head{display:flex;flex-direction:column;gap:12px;width:100%;max-width:720px;text-align:center;overflow-wrap:break-word;}
 .title{font-size:28px;line-height:34px;font-weight:600;color:var(--k-neutral-900);}
 .subtitle{font-size:16px;line-height:24px;color:var(--k-neutral-600);}

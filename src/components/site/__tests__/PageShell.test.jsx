@@ -71,10 +71,7 @@ describe('PageShell', () => {
     expect(main().className).toMatch(new RegExp(`frame.*${frame}.*underHeader`));
   });
 
-  test('transparent header, and none for a page that draws its own', () => {
-    const { unmount } = render(<PageShell header="transparent">x</PageShell>);
-    expect(screen.getByRole('banner')).toHaveAttribute('data-site-header', 'transparent');
-    unmount();
+  test('no site header for a page that places the navbar itself', () => {
     render(<PageShell header="none">x</PageShell>);
     expect(screen.queryByRole('banner')).not.toBeInTheDocument();
   });
@@ -103,7 +100,7 @@ describe('PageShell', () => {
     expect(screen.queryByRole('main')).not.toBeInTheDocument();
     expect(main().tagName).toBe('DIV');
     expect(screen.getByRole('banner').className).toMatch(/static/);
-    expect(screen.getByRole('button', { name: 'Account menu' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'My sessions' })).toBeInTheDocument();
   });
 
   test('refuses an unknown frame or header', () => {

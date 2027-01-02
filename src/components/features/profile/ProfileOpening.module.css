@@ -41,10 +41,10 @@
 @keyframes sheet-fade-out { to { opacity: 0; } }
 
 /* From 768 a whole screen flying past is too much: a short slide with a fade,
-   and only below the 63 px header (ServicePageClient.module.css), so the bar at
+   and only below the site header (ServicePageClient.module.css), so the bar at
    the top stays put from the list to the profile. */
 @media (min-width: 768px) {
-  .sheet { top: 63px; z-index: 59; }
+  .sheet { top: calc(var(--spacing-k-header-height) - 1px); z-index: 59; }
   .sheet[data-profile-sheet="in"][data-painted] { animation-name: sheet-in-wide; }
   .foot { display: none; }
   .sheet::before { display: none; }

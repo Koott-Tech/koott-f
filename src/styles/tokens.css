@@ -363,7 +363,7 @@
   --spacing-k-control-md: 40px;
   --spacing-k-control-lg: 48px;
   --spacing-k-tap-min: 44px;
-  --spacing-k-header-height: 64px;
+  --spacing-k-header-height: 66px; /* the navbar (TopBar); 88 from 1100, below */
 
   /* ── Layout: four breakpoints only, four desktop frames ── */
   --breakpoint-k-sm: 600px; /* sheets become centred dialogs */
@@ -426,6 +426,11 @@
   --k-xmas-hill-far-foot: #D5DEEF;
   --k-xmas-hill-near-top: #FBFCFF;
   --k-xmas-hill-near-foot: #E6ECF6;
+}
+
+/* The navbar is taller on a laptop (TopBar; Figma 10759:5621). */
+@media (min-width: 1100px) {
+  :root { --spacing-k-header-height: 88px; }
 }
 
 /* ── The 12 Dec skin (story 1.6) ──────────────────────────────────────────

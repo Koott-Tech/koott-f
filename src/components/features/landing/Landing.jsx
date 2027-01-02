@@ -32,11 +32,7 @@
 import { postHref } from '@/lib/blog/postHref';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { concernHref } from '@/lib/filters/listingUrl';
-import AuthModal from '@/components/features/login/AuthModal';
-import { SiteMenu } from '@/components/site/SiteMenu';
-import { useFrameSession } from '@/components/site/useFrameSession';
 
 import { publicApi } from '@/lib/api/public';
 import { fetchTherapistOrder, applyTherapistOrder } from '@/lib/therapistOrder';
@@ -47,7 +43,6 @@ import { PlanCard } from '@/components/composites/PlanCard';
 import { SUPPORT_WHATSAPP } from '@/lib/contact';
 import { inr as money } from '@/lib/format';
 import css from './Landing.module.css';
-import { Logo } from '@/components/primitives/Logo';
 import { therapistPhoto } from '@/lib/therapistPhoto';
 
 const CARE_WHATSAPP = SUPPORT_WHATSAPP; // lib/contact
@@ -65,7 +60,6 @@ const PAINT = {
 
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' };
 const I = {
-  burger: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" style={{ stroke: PAINT.ink }} strokeWidth="2" strokeLinecap="round" fill="none" /></svg>,
   play: <svg viewBox="0 0 22 22" aria-hidden="true"><path d="M7.5 4.6v12.8c0 .6.6 1 1.1.7l10-6.4c.5-.3.5-1 0-1.3l-10-6.5c-.5-.3-1.1.1-1.1.7Z" style={{ fill: PAINT.brand }} /></svg>,
   whatsapp: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.7 15L2 22l5.2-1.3A10 10 0 1 0 12 2Zm5.6 14.1c-.2.7-1.3 1.3-1.9 1.3-.5 0-1.1.2-3.6-.8-3-1.3-5-4.4-5.1-4.6-.2-.2-1.2-1.6-1.2-3.1s.8-2.2 1.1-2.5c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .7.5l.9 2.2c.1.2.1.4 0 .6l-.4.6-.3.3c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.3 1.3 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l.9-1c.2-.2.4-.2.6-.1l2.1 1c.3.1.5.2.5.3.1.2.1.6-.1 1Z" style={{ fill: PAINT.whatsapp }} /></svg>,
   chev: <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M6.75 4.5 11.25 9l-4.5 4.5" {...S} style={{ stroke: PAINT.ink700 }} /></svg>,
@@ -94,18 +88,6 @@ export default function Landing({ page }) {
   const [posts, setPosts] = useState([]);
   const [openLearn, setOpenLearn] = useState(0);
   const [openFaq, setOpenFaq] = useState(-1);
-  // The site frame's menu and login (story 2.1, requirement 13): the burger opens
-  // SiteMenu and Log In opens the login popup in place, so the visitor stays here.
-  const router = useRouter();
-  const session = useFrameSession();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [loginOpen, setLoginOpen] = useState(false);
-  const logIn = () => {
-    if (session.kind === 'client') router.push('/profile');
-    else if (session.kind === 'staff') router.push(session.dashboard);
-    else setLoginOpen(true);
-  };
-
   useEffect(() => {
     let live = true;
     (async () => {
@@ -167,18 +149,7 @@ export default function Landing({ page }) {
   return (
     <>
     <div className={css.root}>
-      {/* ───────── header ───────── */}
       <div className={css.wrap}>
-        <header className={css.head}>
-          <Link href="/" className={css.logo} aria-label="Koott home">
-            <Logo size="hero" label="" />
-          </Link>
-          <div className={css.headRight}>
-            <button type="button" className={css.login} onClick={logIn}>Log In</button>
-            <button type="button" className={css.burger} data-lp-burger="" aria-label="Menu" onClick={() => setMenuOpen(true)}>{I.burger}</button>
-          </div>
-        </header>
-
         {/* ───────── hero ───────── */}
         <section className={css.hero}>
           <div className={css.video}>
@@ -464,8 +435,6 @@ export default function Landing({ page }) {
       </section>
     </div>
     {/* Outside the page root, so its resets don't reach the frame's parts. */}
-    <SiteMenu isOpen={menuOpen} onOpenChange={setMenuOpen} onLogIn={() => setLoginOpen(true)} />
-    {loginOpen ? <AuthModal open={loginOpen} onClose={() => setLoginOpen(false)} /> : null}
     </>
   );
 }

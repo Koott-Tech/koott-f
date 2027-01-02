@@ -23,7 +23,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { AccountSkeleton } from '@/components/skeletons/Skeletons';
 
 /**
- * The site header is fixed and reserves no space of its own, hence the 63px.
+ * The site header is fixed and reserves no space of its own, hence its height as room here (1 px less: the two overlap).
  * Below 768 no account screen shows the site header (it draws its own back bar,
  * or PageShell draws a BackBar; see AccountFrame), so no room is kept there.
  * `position: relative` because these pages centre their loading state with
@@ -34,9 +34,9 @@ import { AccountSkeleton } from '@/components/skeletons/Skeletons';
  * columns on a laptop) gives the wider shell.
  */
 const Shell = ({ wide, children }) => (
-  <div className="koott-shell-own" style={{ paddingTop: 63, minHeight: 'calc(100vh - 63px)', background: '#fff' }}>
+  <div className="koott-shell-own" style={{ paddingTop: 'calc(var(--spacing-k-header-height) - 1px)', minHeight: 'calc(100vh - var(--spacing-k-header-height) + 1px)', background: '#fff' }}>
     <style>{'@media (max-width:767px){.koott-shell-own{padding-top:0!important}}'}</style>
-    <div style={{ position: 'relative', maxWidth: wide ? 1228 : 1024, margin: '0 auto', minHeight: 'calc(100vh - 63px)' }}>
+    <div style={{ position: 'relative', maxWidth: wide ? 1228 : 1024, margin: '0 auto', minHeight: 'calc(100vh - var(--spacing-k-header-height) + 1px)' }}>
       {children}
     </div>
   </div>

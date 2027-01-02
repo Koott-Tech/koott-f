@@ -7,7 +7,7 @@
 
 .root {
   /* The bar's height: the chip row sticks right under it. */
-  --listing-bar: 72px;
+  --listing-bar: var(--spacing-k-header-height);
   background: var(--k-neutral-0);
 }
 
@@ -32,8 +32,11 @@
   position: sticky;
   top: 0;
   z-index: 20;
-  padding: 0;
 }
+/* The page is a column: the bar reaches out of its gutter, so its parts sit
+   where they do on every other page. */
+.page .bar { padding-inline: 0; }
+@media (min-width: 768px) and (max-width: 1099.98px) { .page .bar { padding-inline: 8px; } }
 
 .visuallyHidden {
   position: absolute;

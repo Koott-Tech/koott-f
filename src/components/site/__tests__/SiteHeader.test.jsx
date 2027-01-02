@@ -42,35 +42,23 @@ beforeEach(() => {
 });
 
 describe('SiteHeader: labels and links', () => {
-  test('menu button, logo, the four links and Log in', () => {
+  test('the homepage\'s navbar: menu button, logo, the five links, Log in, Book a session', () => {
     render(<SiteHeader />);
     const header = screen.getByRole('banner');
     expect(within(header).getByRole('button', { name: 'Menu' })).toBeInTheDocument();
     expect(within(header).getByRole('link', { name: 'Koott home' })).toHaveAttribute('href', '/');
     const nav = within(header).getByRole('navigation', { name: 'Main' });
-    const links = within(nav).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')]);
-    expect(links).toEqual([
-      ['Find a therapist', '/book-malayali-psychologists'],
-      ['How it works', '/#how'],
-      ['Blog', '/blog'],
-      ['About Koott', '/about-us'],
-    ]);
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Therapists', 'Services', 'Conditions', 'Resources', 'About us']);
     expect(within(header).getByRole('button', { name: 'Log in' })).toBeInTheDocument();
+    expect(within(header).getByRole('link', { name: 'Book a session' })).toBeInTheDocument();
     expect(header).toHaveAttribute('data-site-header', 'solid');
   });
 
-  test("the current page's link has aria-current=page; How it works never does", () => {
-    mockPathname = '/blog/some-post';
+  test("the current page's link has aria-current=page", () => {
+    mockPathname = '/about-us';
     render(<SiteHeader />);
-    expect(screen.getByRole('link', { name: 'Blog' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('link', { name: 'About Koott' })).not.toHaveAttribute('aria-current');
-    expect(screen.getByRole('link', { name: 'How it works' })).not.toHaveAttribute('aria-current');
-  });
-
-  test('transparent variant', () => {
-    render(<SiteHeader variant="transparent" />);
-    expect(screen.getByRole('banner')).toHaveAttribute('data-site-header', 'transparent');
-    expect(screen.getByRole('link', { name: 'Koott home' }).querySelectorAll('img')[1]).toHaveAttribute('src', '/design/logo/wordmark-light.svg');
+    expect(screen.getByRole('link', { name: 'About us' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Services' })).not.toHaveAttribute('aria-current');
   });
 });
 
@@ -110,34 +98,27 @@ describe('SiteHeader: Log in', () => {
 });
 
 describe('SiteHeader: signed in', () => {
-  test('a client: the avatar, My sessions, and the account menu', async () => {
+  test('a client: My sessions in place of Log in', () => {
     mockAuth = authFor(client);
     render(<SiteHeader />);
     expect(screen.queryByRole('button', { name: 'Log in' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'My sessions' })).toHaveAttribute('href', '/profile/sessions');
-    await userEvent.click(screen.getByRole('button', { name: 'Account menu' }));
-    const menu = screen.getByRole('menu');
-    expect(within(menu).getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['My sessions', 'Account', 'Log out']);
-    await userEvent.click(within(menu).getByRole('menuitem', { name: 'Account' }));
-    expect(mockPush).toHaveBeenCalledWith('/profile');
   });
 
-  test('Log out signs out through the AuthProvider and returns to /', async () => {
+  test('Log out is in the menu: signs out through the AuthProvider and returns to /', async () => {
     mockAuth = authFor(client);
     render(<SiteHeader />);
-    await userEvent.click(screen.getByRole('button', { name: 'Account menu' }));
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Log out' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
     expect(mockAuth.logout).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenCalledWith('/');
   });
 
-  test('staff: Dashboard (their portal) and Log out', async () => {
+  test('staff: Dashboard (their portal)', () => {
     mockAuth = authFor(admin);
     render(<SiteHeader />);
     expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/admin');
     expect(screen.queryByRole('link', { name: 'My sessions' })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Account menu' }));
-    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Dashboard', 'Log out']);
   });
 
   test('a signed-in staff member opening ?login=1 goes on to their portal, with no popup', () => {
@@ -162,7 +143,7 @@ describe('SiteHeader: signed in', () => {
 });
 
 describe('SiteHeader: server HTML is never personal (AD-5)', () => {
-  test('signed in, the server HTML is the signed-out header; after hydration the avatar shows', async () => {
+  test('signed in, the server HTML is the signed-out header; after hydration My sessions shows', async () => {
     mockAuth = authFor(client);
     const html = renderToString(<SiteHeader />);
     expect(html).toContain('Log in');
@@ -178,12 +159,9 @@ describe('SiteHeader: server HTML is never personal (AD-5)', () => {
       await act(async () => { root = hydrateRoot(host, <SiteHeader />); });
       expect(errors).not.toHaveBeenCalled();
       errors.mockRestore();
-      expect(within(host).getByRole('button', { name: 'Account menu' })).toBeInTheDocument();
       expect(within(host).getByRole('link', { name: 'My sessions' })).toBeInTheDocument();
     } finally {
       errors.mockRestore();
-      // Unmount the hydrated header (D8): left mounted, its fixed bar kept
-      // listening to scroll and answered the later hide-on-scroll tests.
       if (root) await act(async () => { root.unmount(); });
       host.remove();
     }
@@ -196,36 +174,11 @@ describe('SiteHeader: server HTML is never personal (AD-5)', () => {
   });
 });
 
-describe('SiteHeader: hides on scroll down, back on scroll up', () => {
-  const scrollTo = async (y) => {
-    window.scrollY = y;
-    await act(async () => {
-      window.dispatchEvent(new Event('scroll'));
-      await new Promise((r) => requestAnimationFrame(r));
-    });
-  };
-
-  test('down past the top hides it; up shows it; never while the menu is open', async () => {
-    render(<SiteHeader />);
-    const header = screen.getByRole('banner');
-    await scrollTo(0);
-    await scrollTo(400);
-    expect(header.className).toMatch(/hidden/);
-    // D7a: <html> says so, for the bars pinned under it.
-    expect(document.documentElement).toHaveAttribute('data-k-header-hidden');
-    await scrollTo(300);
-    expect(header.className).not.toMatch(/hidden/);
-    expect(document.documentElement).not.toHaveAttribute('data-k-header-hidden');
-
-    await userEvent.click(screen.getByRole('button', { name: 'Menu' }));
-    await scrollTo(800);
-    expect(header.className).not.toMatch(/hidden/);
-  });
-
-  test('position="static" never hides', async () => {
-    render(<SiteHeader position="static" />);
-    await scrollTo(0);
-    await scrollTo(600);
-    expect(screen.getByRole('banner').className).not.toMatch(/hidden/);
-  });
+test('SiteHeader stays in place while the page scrolls, like the homepage\'s', async () => {
+  render(<SiteHeader />);
+  const before = screen.getByRole('banner').className;
+  window.scrollY = 800;
+  await act(async () => { window.dispatchEvent(new Event('scroll')); await new Promise((r) => requestAnimationFrame(r)); });
+  expect(screen.getByRole('banner').className).toBe(before);
+  window.scrollY = 0;
 });

@@ -7,7 +7,7 @@
 .page {
   box-sizing: border-box;
   min-height: 100dvh;
-  padding-top: 63px; /* the fixed site header from 768 (app/book/layout.js) */
+  padding-top: calc(var(--spacing-k-header-height) - 1px); /* the fixed site header from 768 (app/book/layout.js) */
   background: var(--color-k-surface-page);
   color: var(--color-k-text-primary);
   font-family: var(--font-k-sans);
@@ -29,7 +29,7 @@
   flex-direction: column;
   width: 100%;
   max-width: 402px;
-  min-height: calc(100dvh - 63px); /* the bar sits at the foot of a short step */
+  min-height: calc(100dvh - var(--spacing-k-header-height) + 1px); /* the bar sits at the foot of a short step */
   overflow-x: clip; /* a step slides in from the edge (.km-step) */
   margin: 0 auto;
   padding: 0 var(--spacing-k-16);
@@ -128,7 +128,6 @@
 .layout { display: block; }
 .asideCol,
 .aside { display: none; }
-.stuckMark { display: block; height: 0; }
 
 @media (min-width: 1024px) {
   .layout {
@@ -143,8 +142,7 @@
   .layout .column { margin: 0; }
   .bar { view-transition-name: none; }
   .layout.isSingle { grid-template-columns: minmax(0, 402px); }
-  /* The aside's column: its room above sits here, so the stuck mark rests
-     exactly where the aside does (D7b, extra a). */
+  /* The aside's column: its room above sits here. */
   .asideCol {
     display: block;
     padding-top: calc(56px + var(--spacing-k-48));
@@ -152,16 +150,8 @@
   .aside {
     display: block;
     position: sticky;
-    top: 96px;
-    transition: transform var(--km-dur-enter) var(--km-ease-out);
+    top: calc(var(--spacing-k-header-height) + var(--spacing-k-32));
   }
-  /* Pinned, it slides up with the hidden site header, on its duration and curve. */
-  :global(html[data-k-header-hidden]) .aside[data-stuck] {
-    transform: translateY(calc(-1 * var(--spacing-k-header-height)));
-  }
-}
-@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
-  .aside { transition: none; }
 }
 
 .asideCard {

@@ -23,7 +23,7 @@
 :where(.root) :where(a){text-decoration:none;color:inherit;}
 :where(.root) :where(img){display:block;}
 
-.page{--home-bar:66px;padding-top:var(--home-bar);background:var(--color-k-surface-page);}
+.page{--home-bar:var(--spacing-k-header-height);padding-top:var(--home-bar);background:var(--color-k-surface-page);}
 
 .visuallyHidden{
   position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;
@@ -31,12 +31,10 @@
 }
 
 /* ───────── the bar (top and fixed) ─────────
-   The bar itself is the shared TopBar (composites, story 4.1); Home sets only its
-   height and its gutters (below, at 768 and 1100). D2.1: Figma's header
-   10639:9607 is 66 tall (16 round a 34 button) on white, over the hero card. */
-.topbar{height:var(--home-bar);padding:0 16px;}
+   The bar itself is the shared TopBar (composites), the same on every page; Home
+   only places it, over the hero card. */
 
-/* The bar is fixed at the top, so the page keeps its 66 as its own top padding:
+/* The bar is fixed at the top, so the page keeps its height as its own top padding:
    the hero starts under the bar, its card 4 below it as Figma draws (header
    10639:9607 at 62–128, hero card 10704:14788 at 132). D9.2 had dropped this
    padding with the band's old offset, so the bar covered the hero's top. The
@@ -188,7 +186,6 @@
    and the menu's own links in the bar once there is space for them. */
 @media (min-width:768px){
   .root{--home-gutter:32px;--home-content:744px;--home-cardgap:24px;--home-cardmin:320px;}
-  .topbar{padding:0 var(--home-gutter);}
   /* The band paints the full width; its search and chips keep the content width. */
   .finderSearch,.finder .chipRow{max-width:calc(var(--home-content) + 2 * var(--home-gutter));margin:0 auto;}
   .finderSearch{padding:12px var(--home-gutter) 0;box-shadow:0 0 0 100vmax var(--k-neutral-0);clip-path:inset(0 -100vmax);}
@@ -227,12 +224,6 @@
   }
   /* The bar (10759:5603): 88 tall, white, logo · links (40 apart, Medium 16/22)
      · Log In and Book a session (44 tall, 12 apart), spread across the page. */
-  .page{--home-bar:88px;}
-  .topbar{padding-left:var(--home-edge);padding-right:var(--home-edge);}
-  .topbar > a{margin-right:0;}
-  .topbar nav{position:static;transform:none;gap:40px;margin:0 auto;}
-  .topbar nav a{font-size:16px;font-weight:500;line-height:22px;color:var(--k-neutral-900);}
-  .topbar > nav + button{height:44px;padding:0 22px;border-color:var(--k-neutral-200);font-size:15px;font-weight:600;line-height:20px;}
 
   /* "Find your Malayali psychologist" (10759:5672): the h2 96 + 20 down, 48/56. */
   .listH2{padding:116px 24px 0;font-size:48px;line-height:56px;letter-spacing:-.01em;color:var(--k-neutral-900);}

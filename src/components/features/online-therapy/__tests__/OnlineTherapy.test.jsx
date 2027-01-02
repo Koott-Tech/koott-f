@@ -12,12 +12,6 @@ import { FAQ_TABS, HERO, TOPICS } from '../content';
 const push = jest.fn();
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 
-let session = { kind: 'signed-out' };
-jest.mock('../../../site/useFrameSession', () => ({ useFrameSession: () => session }));
-jest.mock('../../../site/SiteMenu', () => ({
-  SiteMenu: ({ isOpen }) => (isOpen ? <div role="dialog" aria-label="Site menu" /> : null),
-}));
-jest.mock('../../login/AuthModal', () => ({ __esModule: true, default: ({ open }) => (open ? <div role="dialog" aria-label="Log in" /> : null) }));
 jest.mock('../../../composites/TherapistCard', () => ({
   TherapistCard: ({ therapist, bookHref }) => <div data-therapist-card><a href={bookHref}>{`Book ${therapist.name}`}</a></div>,
 }));
@@ -46,7 +40,6 @@ const initial = {
 
 beforeEach(() => {
   push.mockClear();
-  session = { kind: 'signed-out' };
 });
 
 test('one h1, the hero words, and "Find my therapist" opens the listing', () => {
@@ -127,18 +120,10 @@ test('FAQ: each tab shows its own questions, the first open; a question opens an
   expect(screen.getByRole('tab', { name: 'Your therapist' })).toHaveAttribute('aria-selected', 'true');
 });
 
-test('the burger opens SiteMenu; Log In opens the login popup, or takes a signed-in visitor to their page', async () => {
-  const user = userEvent.setup();
-  const { unmount } = render(<OnlineTherapy initial={initial} />);
-  await user.click(screen.getByRole('button', { name: 'Menu' }));
-  expect(screen.getByRole('dialog', { name: 'Site menu' })).toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Log in' }));
-  expect(screen.getByRole('dialog', { name: 'Log in' })).toBeInTheDocument();
-  unmount();
-  session = { kind: 'client', name: 'Asha' };
+test('it draws no navbar of its own: PageShell gives it the site\'s', () => {
   render(<OnlineTherapy initial={initial} />);
-  await user.click(screen.getByRole('button', { name: 'Log in' }));
-  expect(push).toHaveBeenCalledWith('/profile');
+  expect(screen.queryByRole('button', { name: 'Menu' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Log in' })).not.toBeInTheDocument();
 });
 
 test('no list from the server: a note and the link to everyone, no crash', () => {
@@ -147,10 +132,10 @@ test('no list from the server: a note and the link to everyone, no crash', () =>
   expect(screen.getByRole('link', { name: 'See all therapists' })).toBeInTheDocument();
 });
 
-test('the route: a server page on PageShell header="none", metadata as koott.in serves it, public reads only', () => {
+test('the route: a server page on PageShell, metadata as koott.in serves it, public reads only', () => {
   const source = fs.readFileSync(path.join(process.cwd(), 'src/app/ad-malayalipsychologist/page.js'), 'utf8');
   expect(source).not.toMatch(/'use client'/);
-  expect(source).toMatch(/<PageShell header="none">\s*<OnlineTherapy initial=\{initial\} \/>/);
+  expect(source).toMatch(/<PageShell>\s*<OnlineTherapy initial=\{initial\} \/>/);
   expect(source).not.toMatch(/cookies\(|headers\(|clientApi|staffApi/);
   const { metadata } = require(path.join(process.cwd(), 'src/app/ad-malayalipsychologist/page.js'));
   expect(metadata.title).toEqual({ absolute: 'AD - Landing Page | Koott' });

@@ -74,32 +74,33 @@ describe('public routes (requirement 8)', () => {
   });
 });
 
-describe('Home and /lp draw their own top bar (requirements 9, 13)', () => {
+describe('the same navbar everywhere (2 January 2027)', () => {
   test('Home: no site header, the footer and WhatsApp', () => {
     const source = fs.readFileSync(path.join(process.cwd(), 'src/app/page.js'), 'utf8');
     // Story 3.15: the footer reaches up under Home's closing card.
     expect(source).toMatch(/<PageShell header="none" footerOverlap=\{HOME_FOOTER_OVERLAP\}>\s*<Home /);
   });
 
-  test('/lp: no site header, the footer and WhatsApp', () => {
+  test('/lp: the site header, the footer and WhatsApp', () => {
     const { type, props } = frameOf(layout('lp'));
     expect(type).toBe(PageShell);
-    expect(props).toMatchObject({ header: 'none' });
+    expect(props.header).toBeUndefined();
     expect(props.footer).toBeUndefined();
     expect(props.whatsapp).toBeUndefined();
   });
 
-  test.each([['features/home/Home.jsx'], ['features/landing/Landing.jsx']])('%s opens SiteMenu, not Menu2', (file) => {
+  test.each([['features/home/Home.jsx'], ['features/listing/Listing.jsx']])('%s places the one TopBar and opens SiteMenu, not Menu2', (file) => {
     const source = fs.readFileSync(path.join(process.cwd(), 'src/components', file), 'utf8');
     expect(source).toMatch(/<SiteMenu isOpen=\{menuOpen\} onOpenChange=\{setMenuOpen\}/);
+    expect(source).toMatch(/<TopBar\b/);
     expect(source).not.toMatch(/Menu2/);
   });
 
-  test('/lp: the burger is a button, and Log In no longer links to /profile', () => {
-    const source = fs.readFileSync(path.join(process.cwd(), 'src/components/features/landing/Landing.jsx'), 'utf8');
-    expect(source).toMatch(/<button type="button" className=\{css\.burger\} data-lp-burger="" aria-label="Menu" onClick=/);
-    expect(source).toMatch(/<button type="button" className=\{css\.login\} onClick=\{logIn\}>Log In<\/button>/);
-    expect(source).not.toMatch(/href="\/profile" className=\{css\.login\}/);
+  test.each([['landing/Landing'], ['online-therapy/OnlineTherapy']])('%s draws no navbar of its own', (name) => {
+    for (const ext of ['jsx', 'module.css']) {
+      const source = fs.readFileSync(path.join(process.cwd(), `src/components/features/${name}.${ext}`), 'utf8');
+      expect(source).not.toMatch(/burger|topbar|Koott home/);
+    }
   });
 });
 

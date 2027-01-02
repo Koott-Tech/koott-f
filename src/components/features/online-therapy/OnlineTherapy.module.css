@@ -35,6 +35,7 @@
 /* ───────── hero ───────── */
 .hero{
   position:relative;display:flex;flex-direction:column;align-items:center;overflow:hidden;
+  padding-top:var(--spacing-k-header-height); /* the fixed navbar */
   background:var(--color-k-surface-warm);
 }
 /* The white curve the page rises into, behind the lower part of the round art: its crown
@@ -43,22 +44,6 @@
   content:"";position:absolute;left:-62%;right:-62%;bottom:0;height:118px;
   border-radius:50% 50% 0 0 / 34px 34px 0 0;background:var(--k-neutral-0);pointer-events:none;
 }
-.topbar{
-  position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;
-  align-self:stretch;height:72px;padding:0 16px;
-}
-.burger{display:flex;width:24px;height:24px;color:var(--k-forest);}
-/* Story 3.11: a 44 × 44 hit area around the small mark (WCAG 2.5.8); it draws nothing. */
-.burger{position:relative;}
-.burger::after{content:"";position:absolute;inset:min(0px,calc((100% - var(--spacing-k-tap-min)) / 2));}
-.burger svg{width:24px;height:24px;stroke:currentColor;stroke-width:2;stroke-linecap:round;fill:none;}
-.logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);}
-.login{
-  display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 12px;
-  border-radius:9999px;background:var(--k-neutral-0);border:1px solid var(--line);
-  color:var(--k-forest);font-size:14px;font-weight:500;line-height:16px;white-space:nowrap;
-}
-.login:focus-visible{border-radius:9999px;}
 .heroInner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;width:100%;}
 .heroCopy{display:flex;flex-direction:column;align-items:center;gap:32px;width:100%;padding:48px var(--pad) 51px;}
 .heroText{display:flex;flex-direction:column;gap:20px;text-align:center;color:var(--k-forest);}
@@ -330,7 +315,6 @@
    rows where they fit. */
 @media (min-width:768px){
   .root{--pad:32px;--ot-content:744px;}
-  .topbar{padding:0 var(--pad);}
   .heroCopy{max-width:calc(560px + 2 * var(--pad));}
   .h1{font-size:44px;line-height:52px;letter-spacing:-.88px;}
   .sectionHead{max-width:calc(var(--ot-content) + 2 * var(--pad));}

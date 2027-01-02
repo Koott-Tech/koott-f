@@ -30,8 +30,7 @@ export const revalidate = 60;
 export default async function AdLandingPage() {
   const initial = await getHomeTherapists();
   return (
-    // The page draws its own bar (its menu button opens SiteMenu): the footer and WhatsApp as elsewhere.
-    <PageShell header="none">
+    <PageShell>
       <OnlineTherapy initial={initial} />
     </PageShell>
   );

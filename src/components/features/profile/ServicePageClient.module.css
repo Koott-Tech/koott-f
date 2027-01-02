@@ -1,7 +1,7 @@
 /* The site header is fixed from 768 and reserves no space of its own, so the page
-   keeps its 63 px. On a phone there is no site header here
+   keeps that room, less 1 px. On a phone there is no site header here
    (app/service-page/layout.js), so no room is kept and the bar sticks at 0. */
 .own { padding-top: 0; }
 @media (min-width: 768px) {
-  .own { padding-top: 63px; }
+  .own { padding-top: calc(var(--spacing-k-header-height) - 1px); }
 }

@@ -5,7 +5,7 @@
 /* "Open roles" (10312:10123): white, 72 / 24, 20 apart; the heading 600 28/34. */
 .roles{display:flex;flex-direction:column;align-items:center;gap:20px;padding:72px var(--sp-pad, 24px);background:var(--k-neutral-0);}
 .roles > *{width:100%;max-width:720px;}
-.rolesTitle{font-size:28px;line-height:34px;font-weight:600;letter-spacing:-0.42px;text-align:center;color:var(--color-k-text-primary);scroll-margin-top:80px;}
+.rolesTitle{font-size:28px;line-height:34px;font-weight:600;letter-spacing:-0.42px;text-align:center;color:var(--color-k-text-primary);scroll-margin-top:calc(var(--spacing-k-header-height) + 16px);}
 .rolesTitle:focus{outline:none;}
 .rolesTitle:focus-visible{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:4px;}
 

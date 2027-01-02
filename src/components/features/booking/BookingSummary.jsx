@@ -1,8 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
 import { SESSION_MINUTES, dateLabel, timeLabel } from '@/lib/sessionSlots';
-import { useStuck } from '@/lib/useStuck';
 import { inr } from '@/lib/format';
 import { MODE_LABEL, PLACE_LABEL, TYPE_TITLE, readType } from './constants';
 import b from './Booking.module.css';
@@ -15,19 +13,13 @@ const NOT_YET = <i>Not chosen yet</i>;
  *
  * `paid`: a session of a package already held (story 2.4), so no Total and nothing to pay.
  *
- * D7b (extra a): it is sticky under the site header. A zero-height mark right
- * before it (lib/useStuck) marks it data-stuck once pinned, and then, while the
- * header is slid away (html[data-k-header-hidden]), it slides up with it by the
- * header's height (transform only). Presentation only.
+ * It is sticky under the site header. Presentation only.
  */
 export function BookingSummary({ name, photo, role, kind, minutes = SESSION_MINUTES[kind] || 50, slot, tz, sessionMode, sessionPlace, plan, paid = false }) {
   const n = plan ? readType(plan).sessions : 0;
   const how = sessionPlace === 'in_person' ? PLACE_LABEL.in_person : sessionMode ? MODE_LABEL[sessionMode] : null;
-  const mark = useRef(null);
-  useStuck(mark);
   return (
     <div className={b.asideCol}>
-      <i ref={mark} className={b.stuckMark} aria-hidden="true" />
       <aside className={b.aside} aria-label="Your booking so far">
         <div className={b.asideCard}>
           <div className={b.asideWho}>

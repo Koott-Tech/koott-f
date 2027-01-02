@@ -76,9 +76,9 @@ const ROUTES = [
     .map((path) => ({ path, ...ACCOUNT, backBar: true })),
   ...['/payment/success', '/payment/failure', '/auth/callback'].map((path) => ({ path, client: true, ...APP })),
   // Requirement 13.
-  { path: '/lp/anxiety-treatment', header: 'none', footer: true, whatsapp: true },
+  { path: '/lp/anxiety-treatment', header: 'all', footer: true, whatsapp: true },
   // Story 3.10: Online therapy v2 draws its own bar, like /lp.
-  { path: '/ad-malayalipsychologist', header: 'none', footer: true, whatsapp: true },
+  { path: '/ad-malayalipsychologist', header: 'all', footer: true, whatsapp: true },
 ];
 
 /**
@@ -243,11 +243,9 @@ test.describe('the frame journey (requirement 18)', () => {
         await expect(page.getByRole('button', WHATSAPP)).toHaveAttribute('aria-expanded', 'false');
       });
 
-      await test.step('SiteMenu opens; Tab stays inside; WhatsApp hidden while open; Esc returns focus', async () => {
-        // On a phone the header's Menu button opens it. From 1024 the header shows its
-        // links instead, and the same SiteMenu opens from /lp's burger.
-        if (width >= 1024) await open(page, '/lp/anxiety-treatment');
-        const opener = width >= 1024 ? page.locator('button[data-lp-burger]') : header.getByRole('button', { name: 'Menu' });
+      // The navbar's Menu button opens it; from 1100 the bar shows its links instead.
+      if (width < 1100) await test.step('SiteMenu opens; Tab stays inside; WhatsApp hidden while open; Esc returns focus', async () => {
+        const opener = header.getByRole('button', { name: 'Menu' });
         await opener.focus();
         await page.keyboard.press('Enter');
         const menu = page.getByRole('dialog', { name: 'Menu' });
@@ -264,16 +262,19 @@ test.describe('the frame journey (requirement 18)', () => {
         await expect(page.getByRole('button', WHATSAPP)).toHaveCount(1);
       });
 
-      await test.step('"How it works" lands on /#how', async () => {
+      if (width < 1100) await test.step('"How it works" lands on /#how', async () => {
         await open(page, '/faq');
-        if (width >= 1024) {
-          await header.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'How it works' }).click();
-        } else {
-          await header.getByRole('button', { name: 'Menu' }).click();
-          await page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: 'How it works' }).click();
-        }
+        await header.getByRole('button', { name: 'Menu' }).click();
+        await page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: 'How it works' }).click();
         await expect(page).toHaveURL(`${baseURL}/#how`);
         await expect(page.locator('#how')).toBeAttached();
+      });
+      else await test.step('the links and Book a session open their pages', async () => {
+        await open(page, '/faq');
+        await header.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Services' }).click();
+        await expect(page).toHaveURL(`${baseURL}/services`);
+        await header.getByRole('link', { name: 'Book a session' }).click();
+        await expect(page).toHaveURL(`${baseURL}/book-malayali-psychologists`);
       });
 
       await test.step('the footer shows on /faq', async () => {
@@ -297,7 +298,7 @@ test.describe('the frame journey (requirement 18)', () => {
         const header = html.slice(html.indexOf('<header'), html.indexOf('</header>') + 9);
         expect(header).toContain('data-site-header="solid"');
         expect(header).not.toContain('data-signed-in');
-        expect(header).toContain('>Log in<');
+        expect(header).toContain('>Log In<');
         // The fixture client's name, email and initials, and "My sessions", nowhere in the page.
         for (const text of [CLIENT_PROFILE.first_name, CLIENT_PROFILE.last_name, CLIENT_PROFILE.email, 'My sessions', 'Account menu']) {
           expect(html, text).not.toContain(text);
@@ -334,15 +335,12 @@ test.describe('the frame journey (requirement 18)', () => {
         expect(same, 'Home\'s server HTML differs for a signed-in visitor').toBe(true);
       });
 
-      await test.step('after hydration: the avatar, and My sessions beside it from 1024', async () => {
+      await test.step('after hydration: My sessions in place of Log in', async () => {
         await open(page, '/faq');
         const header = page.locator('header[data-site-header]');
         await expect(header).toHaveAttribute('data-signed-in', 'client');
-        await expect(header.getByRole('button', { name: 'Account menu' })).toBeVisible();
+        await expect(header.getByRole('link', { name: 'My sessions' })).toBeVisible();
         await expect(header.getByRole('button', { name: 'Log in' })).toHaveCount(0);
-        const mySessions = header.getByRole('link', { name: 'My sessions' });
-        if (width >= 1024) await expect(mySessions).toBeVisible();
-        else await expect(mySessions).toBeHidden();
       });
 
       await test.step('no footer on /profile or /book/<slug>', async () => {
@@ -357,12 +355,11 @@ test.describe('the frame journey (requirement 18)', () => {
       expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
     });
 
-    test(`/lp at ${width}: the burger opens SiteMenu`, async ({ page, baseURL }) => {
+    if (width < 1100) test(`/lp at ${width}: the Menu button opens SiteMenu`, async ({ page, baseURL }) => {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       const { api } = await startJourney(page, { baseURL });
       await open(page, '/lp/anxiety-treatment');
-      const burger = page.locator('button[data-lp-burger]');
-      await expect(burger).toHaveAttribute('aria-label', 'Menu');
+      const burger = page.locator('header[data-site-header]').getByRole('button', { name: 'Menu' });
       await burger.click();
       const menu = page.getByRole('dialog', { name: 'Menu' });
       await expect(menu).toBeVisible();
@@ -375,6 +372,29 @@ test.describe('the frame journey (requirement 18)', () => {
       await expect(burger).toBeFocused();
       expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
       expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+    });
+
+    test(`the navbar is the homepage's on every page at ${width}`, async ({ page, baseURL }) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await startJourney(page, { baseURL });
+      const look = async (path) => {
+        await open(page, path);
+        return page.locator('[data-top-bar]').evaluate((bar) => ({
+          top: bar.getBoundingClientRect().top,
+          height: bar.getBoundingClientRect().height,
+          parts: [...bar.querySelectorAll('button, a, svg, img')].map((el) => {
+            const r = el.getBoundingClientRect();
+            const c = getComputedStyle(el);
+            return [el.tagName === 'BUTTON' || el.tagName === 'A' ? 'press' : el.tagName, el.children.length ? '' : el.textContent,
+              Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height),
+              c.color, c.backgroundColor, c.borderTopColor, c.fontFamily, c.fontSize, c.fontWeight, c.letterSpacing].join(' ');
+          }),
+        }));
+      };
+      const home = await look('/');
+      for (const path of ['/book-malayali-psychologists', '/about-us', '/faq', '/services', '/counselling', '/content-library', '/blog', '/plans-pricing', '/lp/anxiety-treatment', '/ad-malayalipsychologist', '/auth/login']) {
+        await test.step(path, async () => expect(await look(path)).toEqual(home));
+      }
     });
   }
 });

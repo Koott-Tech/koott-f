@@ -418,14 +418,15 @@ for (const width of [390, 1280]) {
         expect(record.violations.filter((v) => !v.exception), 'axe violations in the frame sections').toEqual([]);
       });
 
-      await test.step('SiteHeader: 64 tall; Menu, logo and Log in on a phone; logo, four links and Log in from 1024', async () => {
+      await test.step('SiteHeader: the homepage\'s navbar, 66 tall; from 1100 88 with its five links', async () => {
         const solid = page.getByTestId('header-solid');
         const header = solid.locator('header');
-        expect(Math.round((await header.boundingBox()).height)).toBe(64);
+        const laptop = width >= 1100;
+        expect(Math.round((await header.boundingBox()).height)).toBe(laptop ? 88 : 66);
         await expect(solid.getByRole('link', { name: 'Koott home' })).toBeVisible();
         await expect(solid.getByRole('button', { name: 'Log in' })).toBeVisible();
         const nav = solid.getByRole('navigation', { name: 'Main' });
-        if (phone) {
+        if (!laptop) {
           await expect(solid.getByRole('button', { name: 'Menu' })).toBeVisible();
           await expect(nav).toBeHidden();
           // The logo sits in the centre.
@@ -434,27 +435,15 @@ for (const width of [390, 1280]) {
           expect(Math.abs(logo.x + logo.width / 2 - (box.x + box.width / 2))).toBeLessThan(2);
         } else {
           await expect(solid.getByRole('button', { name: 'Menu' })).toBeHidden();
-          await expect(nav.getByRole('link')).toHaveText(['Find a therapist', 'How it works', 'Blog', 'About Koott']);
-          await expect(nav.getByRole('link', { name: 'How it works' })).toHaveAttribute('href', '/#how');
+          await expect(nav.getByRole('link')).toHaveText(['Therapists', 'Services', 'Conditions', 'Resources', 'About us']);
+          await expect(solid.getByRole('link', { name: 'Book a session' })).toBeVisible();
         }
       });
 
-      await test.step('signed in: the avatar (My sessions beside it from 1024); staff: Dashboard; the slot keeps its width', async () => {
-        const client = page.getByTestId('header-client');
-        await expect(client.getByRole('button', { name: 'Account menu' })).toBeVisible();
-        await expect(client.getByRole('button', { name: 'Log in' })).toHaveCount(0);
-        if (phone) await expect(client.getByRole('link', { name: 'My sessions' })).toBeHidden();
-        else await expect(client.getByRole('link', { name: 'My sessions' })).toBeVisible();
-        if (!phone) await expect(page.getByTestId('header-staff').getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/admin');
-        const slotOut = await page.getByTestId('header-solid').locator('[data-account-slot]').boundingBox();
-        const slotIn = await client.locator('[data-account-slot]').boundingBox();
-        expect(slotIn.width).toBe(slotOut.width);
-        expect(slotIn.x).toBe(slotOut.x);
-
-        await client.getByRole('button', { name: 'Account menu' }).click();
-        await expect(page.getByRole('menuitem')).toHaveText(['My sessions', 'Account', 'Log out']);
-        await page.keyboard.press('Escape');
-        await expect(page.getByRole('menuitem')).toHaveCount(0);
+      await test.step('signed in: My sessions; staff: Dashboard', async () => {
+        await expect(page.getByTestId('header-client').getByRole('link', { name: 'My sessions' })).toBeVisible();
+        await expect(page.getByTestId('header-client').getByRole('button', { name: 'Log in' })).toHaveCount(0);
+        await expect(page.getByTestId('header-staff').getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/admin');
       });
 
       await test.step('SiteMenu: a panel from the left, Tab inside, Esc returns focus; WhatsApp hidden while open', async () => {
@@ -966,17 +955,17 @@ for (const width of [390, 1280]) {
       await expect(demo).toHaveAttribute('data-k-skin', 'dec12');
       await demo.scrollIntoViewIfNeeded();
 
-      await test.step('TopBar: 72 tall; the menu mark on phones, the links on a laptop; Log In', async () => {
+      await test.step('TopBar: 66 tall, 88 on a laptop; the menu mark on phones, the links on a laptop; Log In', async () => {
         const bar = demo.locator('[data-top-bar]');
-        expect((await bar.boundingBox()).height).toBe(72);
+        expect((await bar.boundingBox()).height).toBe(width < 1100 ? 66 : 88);
         await expect(bar.getByRole('button', { name: 'Log in' })).toBeVisible();
         await expect(bar.getByRole('link', { name: 'Koott home' })).toBeVisible();
         if (width < 1100) {
           await expect(bar.getByRole('button', { name: 'Menu' })).toBeVisible();
-          await expect(bar.getByRole('link', { name: 'How it works' })).toBeHidden();
+          await expect(bar.getByRole('link', { name: 'Services' })).toBeHidden();
         } else {
           await expect(bar.getByRole('button', { name: 'Menu' })).toBeHidden();
-          await expect(bar.getByRole('link', { name: 'How it works' })).toBeVisible();
+          await expect(bar.getByRole('link', { name: 'Services' })).toBeVisible();
         }
       });
 

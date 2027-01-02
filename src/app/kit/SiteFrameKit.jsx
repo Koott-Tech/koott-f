@@ -16,12 +16,12 @@ export const CLIENT_PREVIEW = { kind: 'client', name: 'Asha Menon' };
 export const STAFF_PREVIEW = { kind: 'staff', name: 'Asha Varma', dashboard: '/admin' };
 const SIGNED_OUT = { kind: 'signed-out' };
 
-function HeaderDemo({ label, variant = 'solid', preview, testId }) {
+function HeaderDemo({ label, preview, testId }) {
   return (
     <div className={styles.stack}>
       <span className={styles.cap}>{label}</span>
-      <div className={variant === 'transparent' ? styles.frameDemoDark : styles.frameDemo} data-testid={testId}>
-        <SiteHeader variant={variant} position="static" preview={preview} />
+      <div className={styles.frameDemo} data-testid={testId}>
+        <SiteHeader position="static" preview={preview} />
       </div>
     </div>
   );
@@ -43,12 +43,10 @@ function MenuDemo() {
 export function SiteFrameKit() {
   return (
     <>
-      <Section id="site-header" title="SiteHeader" note="64 tall. Phone: Menu, the logo, Log in. From 1024: the logo, four links, Log in. Signed in (after hydration): the avatar and its account menu, with My sessions or Dashboard beside it from 1024. Fixed on a page; hides on scroll down.">
-        <HeaderDemo label="Solid, signed out" preview={SIGNED_OUT} testId="header-solid" />
-        <HeaderDemo label="Solid, signed in" preview={CLIENT_PREVIEW} testId="header-client" />
-        <HeaderDemo label="Solid, staff" preview={STAFF_PREVIEW} testId="header-staff" />
-        <HeaderDemo label="Transparent, over a dark hero" variant="transparent" preview={SIGNED_OUT} testId="header-transparent" />
-        <HeaderDemo label="Transparent, signed in" variant="transparent" preview={CLIENT_PREVIEW} testId="header-transparent-client" />
+      <Section id="site-header" title="SiteHeader" note="The homepage's navbar (TopBar), the same on every page. Phones and tablets: Menu, the logo, Log In, 66 tall. From 1100: the logo, five links, Log In and Book a session, 88 tall. Signed in (after hydration): My sessions, or Dashboard for staff. Fixed on a page.">
+        <HeaderDemo label="Signed out" preview={SIGNED_OUT} testId="header-solid" />
+        <HeaderDemo label="Signed in" preview={CLIENT_PREVIEW} testId="header-client" />
+        <HeaderDemo label="Staff" preview={STAFF_PREVIEW} testId="header-staff" />
       </Section>
 
       <Section id="site-menu" title="SiteMenu" note="Full screen from the left, on Sheet. Tab stays inside; Esc and Close menu close it and focus goes back; a link closes it; Therapy types opens in place.">

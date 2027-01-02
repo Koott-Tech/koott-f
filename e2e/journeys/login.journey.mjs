@@ -47,7 +47,7 @@ test('log in with phone and code', async ({ page, baseURL }) => {
     await sheet.getByRole('textbox', { name: 'Digit 1 of 6' }).pressSequentially(LOGIN_CODE);
     await expect(sheet).toBeHidden();
     // Home reloads signed in: the hero's Log in has become My sessions.
-    await expect(page.getByRole('button', { name: 'My sessions', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'My sessions', exact: true })).toBeVisible();
     const verify = api.requests.filter((r) => r.path === '/phone-verification/verify');
     expect(verify.at(-1)?.body).toMatchObject({ phone: '+919876543210', code: LOGIN_CODE });
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('userData') || 'null'));

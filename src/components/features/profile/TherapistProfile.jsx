@@ -56,7 +56,7 @@ import {
 } from './profileData';
 import { isFullyBooked, packWith, tellMeText } from './clientPack';
 import { markSeen, storyId, useStoriesSeen } from './storiesSeen';
-import { isStuckEntry, useStuck } from '@/lib/useStuck';
+import { isStuckEntry } from '@/lib/useStuck';
 import { applyPinned } from './pinBar';
 import { getOpening, openingPreview } from '@/lib/profileOpening';
 import { RevealImg } from '@/components/primitives/RevealImg';
@@ -134,10 +134,6 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
   const [viewer, setViewer] = useState(null); // { mode, start, items? }
   const secs = useRef({});
   const nameRef = useRef(null);
-  // D7a (MO2 gap 7): data-stuck on the tabs once they are pinned (lib/useStuck),
-  // so they slide up with the site header only while pinned.
-  const tabsMark = useRef(null);
-  useStuck(tabsMark);
   const audio = useRef(null);
 
   const d = useMemo(() => ({ ...t, ...(details || {}) }), [t, details]);
@@ -385,7 +381,6 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
           </header>
 
           <div className={styles.sheet}>
-            <i className={styles.stuckMark} ref={tabsMark} aria-hidden="true" />
             <nav className={styles.tabs} aria-label="Profile sections" ref={(el) => { secs.current.tabs = el; }}>
               {tabs.map(([key, label]) => (
                 <button type="button" key={key} className={clsx(styles.tab, tab === key && styles.isOn)}

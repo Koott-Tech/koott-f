@@ -32,7 +32,7 @@ const CSS = `
 .cnd{
   --ink:#1C241F; --ink-2:#3D4842; --ink-soft:#535E58; --ink-mute:#6B746F; --line:#E3E7E5;
   --tile:#F5F7F6; --page:#F9FAFA; --green:#2E7D5A; --bright:#39AC71; --dark:#083226;
-  background:var(--page);color:var(--ink);min-height:100vh;padding:63px 0 0;
+  background:var(--page);color:var(--ink);min-height:100vh;padding:var(--spacing-k-header-height) 0 0;
   font-family:'Figtree',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;
 }
 .cnd *{box-sizing:border-box;}

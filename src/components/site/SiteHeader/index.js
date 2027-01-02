@@ -1,1 +1,1 @@
-export { SiteHeader, HEADER_VARIANTS, default } from './SiteHeader';
+export { SiteHeader, default } from './SiteHeader';

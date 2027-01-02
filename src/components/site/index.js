@@ -8,10 +8,10 @@
 // footer's content on the server. Their client stand-ins are here.
 export { FRAMES, HEADERS, LEGACY_GUTTERS, PAGE_SHELL_ATTR } from './PageShell/PageFrame';
 export { ClientPageShell } from './PageShell/ClientPageShell';
-export { SiteHeader, HEADER_VARIANTS } from './SiteHeader';
+export { SiteHeader } from './SiteHeader';
 export { SiteMenu } from './SiteMenu';
 export { SiteFooterView, footerContent } from './SiteFooter';
 export { WhatsAppButton, trackWhatsApp } from './WhatsAppButton';
 export { WHATSAPP_TEXT, WHATSAPP_NAME, WHATSAPP_TOOLTIP, WhatsAppGlyph, whatsappChatUrl } from './whatsapp';
 export { useFrameSession, useFrameLogout, frameSessionOf, displayNameOf, SIGNED_OUT } from './useFrameSession';
-export { HEADER_LINKS, MENU_LINKS, THERAPY_TYPES, CLIENT_LINKS, isCurrent } from './links';
+export { MENU_LINKS, THERAPY_TYPES, CLIENT_LINKS, isCurrent } from './links';

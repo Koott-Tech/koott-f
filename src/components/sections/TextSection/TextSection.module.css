@@ -1,4 +1,4 @@
-.section{padding:56px var(--sp-pad);scroll-margin-top:64px;}
+.section{padding:56px var(--sp-pad);scroll-margin-top:var(--spacing-k-header-height);}
 .column{display:flex;flex-direction:column;gap:16px;max-width:720px;margin:0 auto;}
 .title{padding-top:20px;font-size:24px;line-height:30px;font-weight:600;letter-spacing:-0.24px;color:var(--color-k-text-primary);}
 .sub{padding-top:8px;font-size:18px;line-height:30px;font-weight:600;color:var(--color-k-text-primary);}

@@ -2,7 +2,7 @@
 //   - a client signs in with phone and code: koott-b's answer sets the httpOnly
 //     `koott_session` cookie; localStorage, sessionStorage and document.cookie hold no
 //     session token, and the calls carry no Authorization header;
-//   - Log out (the header's account menu) calls POST /auth/logout, clears the cookie and the stored
+//   - Log out (the account page's menu) calls POST /auth/logout, clears the cookie and the stored
 //     profile, and the old session value no longer answers GET /auth/profile;
 //   - a staff member signs in with email and password (Remember me off): the same, and
 //     the cookie has no Max-Age (it ends with the browser);
@@ -61,7 +61,7 @@ test('a client signs in by phone: the session is an httpOnly cookie; Log out end
     await sheet.getByRole('button', { name: 'Continue' }).click();
     await sheet.getByRole('textbox', { name: 'Digit 1 of 6' }).pressSequentially(LOGIN_CODE);
     await expect(sheet).toBeHidden();
-    await expect(page.getByRole('button', { name: 'My sessions', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'My sessions', exact: true })).toBeVisible();
   });
 
   let token;
@@ -79,7 +79,7 @@ test('a client signs in by phone: the session is an httpOnly cookie; Log out end
 
   await test.step('Calls carry the cookie, never an Authorization header', async () => {
     await page.reload();
-    await expect(page.getByRole('button', { name: 'My sessions', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'My sessions', exact: true })).toBeVisible();
     // On load the stored profile is confirmed with the cookie.
     await expect.poll(() => api.requests.filter((r) => r.path === '/auth/profile').length).toBeGreaterThan(0);
     const profileCall = sent.find((r) => r.url().endsWith('/api/auth/profile'));
@@ -88,12 +88,11 @@ test('a client signs in by phone: the session is an httpOnly cookie; Log out end
     for (const req of sent) expect(Object.keys(await req.allHeaders())).not.toContain('authorization');
   });
 
-  await test.step('Log out (header account menu): POST /auth/logout, the cookie and the profile are gone', async () => {
-    // A laptop width, where the account page keeps the site header and its account menu.
+  await test.step('Log out (the account page): POST /auth/logout, the cookie and the profile are gone', async () => {
+    // A laptop width, where the navbar has no menu and the account page's menu logs out.
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/profile');
-    // SiteHeader's avatar (story 2.1): one account menu, "Log out" last.
-    await page.getByRole('button', { name: 'Account menu' }).click();
+    await page.getByRole('button', { name: 'Account options' }).click();
     await page.getByRole('menuitem', { name: 'Log out' }).click();
     await expect(page.getByRole('button', { name: 'Log in', exact: true })).toBeVisible();
     await expect.poll(() => api.requests.filter((r) => r.method === 'POST' && r.path === '/auth/logout').length).toBe(1);
@@ -169,7 +168,7 @@ test('an older build\'s stored token is dropped on the first load and signs nobo
 test('signIn() sets the cookie the way the mock login does and writes no token', async ({ page, baseURL }) => {
   const { api } = await startJourney(page, { baseURL, signedIn: true });
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'My sessions', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'My sessions', exact: true })).toBeVisible();
   const cookie = await sessionCookie(page);
   expect(cookie).toMatchObject({ httpOnly: true, sameSite: 'Lax', path: '/', value: sessionToken(USERS.client) });
   await expectNoTokenReadable(page, cookie.value);

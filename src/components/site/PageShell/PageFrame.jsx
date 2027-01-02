@@ -7,7 +7,7 @@ import styles from './PageShell.module.css';
 /** Desktop widths: reading 720, app 1100, marketing 1200; none keeps the page's own. */
 export const FRAMES = ['reading', 'app', 'marketing', 'none'];
 /** The header a route asks for; none when the page draws its own. */
-export const HEADERS = ['solid', 'transparent', 'none'];
+export const HEADERS = ['solid', 'none'];
 
 /**
  * The side padding `src/components/ConditionalPadding.jsx` would give a route
@@ -47,7 +47,7 @@ export const PAGE_SHELL_ATTR = 'data-page-shell';
  * with the content, the footer, the WhatsApp button. With `frame="none"`
  * `<main>` carries no class (ConditionalPadding's gutters with `legacyPadding`)
  * and the page keeps its own top room for the header;
- * any other frame centres its column and keeps the header's 64 itself when the
+ * any other frame centres its column and keeps the header's height itself when the
  * header is solid.
  *
  * Props: `frame` ('none'), `header` ('solid'), `phoneHeader` (true),
@@ -85,7 +85,6 @@ export function PageFrame({
     <>
       {header !== 'none' ? (
         <SiteHeader
-          variant={header}
           position={demo ? 'static' : 'fixed'}
           preview={demo ? demo.session || { kind: 'signed-out' } : undefined}
           className={clsx(headerFromMd && styles.fromMd)}

@@ -13,7 +13,7 @@ import ProfileShell from './ProfileShell';
  *
  * The solid header shows from 768 only; no footer (account screens never show
  * it); the contact button stays, but for `whatsapp={false}` (Account: the 31 Dec
- * design has none, and it would cover the last row's arrow; Help is on the page). ProfileShell (the sign-in guard and the 63px
+ * design has none, and it would cover the last row's arrow; Help is on the page). ProfileShell (the sign-in guard and the
  * room for the fixed header from 768) sits inside `<main>`, as it sat in the
  * content area before. ClientPageShell (story 2.2): /profile's page is a client
  * component, and the frame here has no footer.
