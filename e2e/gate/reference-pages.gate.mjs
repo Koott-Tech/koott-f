@@ -677,7 +677,7 @@ const BOOKING_STATES = [
     fromWidth: 1024,
     act: async (p) => {
       await bookingTo.review(p);
-      await p.getByRole('banner').getByRole('link', { name: 'Book a session' }).click();
+      await p.getByRole('banner').getByRole('link', { name: 'Koott home' }).click(); // the bar's link at every width
       await p.getByRole('dialog', { name: 'Leaving already?' }).waitFor({ state: 'visible' });
       await tick(p);
     },
