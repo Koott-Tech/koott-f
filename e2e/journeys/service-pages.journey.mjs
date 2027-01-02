@@ -72,7 +72,7 @@ for (const width of [390, 1280]) {
         await expect(page.getByText(/^You ticked 1 of \d+\./)).toBeVisible();
         await boxes.nth(1).check();
         await boxes.nth(2).check();
-        await expect(page.getByRole('link', { name: 'Book a session', exact: true })).toBeVisible();
+        await expect(page.getByRole('main').getByRole('link', { name: 'Book a session', exact: true })).toBeVisible();
       });
 
       await test.step('a FAQ opens and closes', async () => {
